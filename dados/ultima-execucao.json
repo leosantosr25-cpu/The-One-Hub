@@ -1,0 +1,34 @@
+{
+ "quando": "2026-12-19T12:09:04-03:00",
+ "chamadas_ia": 6,
+ "limite_atingido": false,
+ "parou_por_tempo": false,
+ "erro_ia": "",
+ "ofertas_novas": 283,
+ "lojas": {
+  "Tatico": {
+   "imagens": 40,
+   "imagens_novas": 40,
+   "imagens_lidas": 18,
+   "ofertas": 283
+  },
+  "Pro Brazilian": {
+   "imagens": 0,
+   "imagens_novas": 0,
+   "imagens_lidas": 0,
+   "ofertas": 0
+  },
+  "Assaí": {
+   "imagens": 10,
+   "imagens_novas": 4,
+   "imagens_lidas": 0,
+   "ofertas": 0
+  },
+  "Costa Atacadão": {
+   "imagens": 10,
+   "imagens_novas": 0,
+   "imagens_lidas": 0,
+   "ofertas": 0
+  }
+ }
+}

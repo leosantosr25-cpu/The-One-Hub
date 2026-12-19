@@ -1,0 +1,2457 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#e3e8ed">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/svg+xml" href="./icon.svg">
+    <link rel="apple-touch-icon" href="./icon.svg">
+    <title>Central de Compras da Casa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        violet: {
+                            50: '#eff4f4', 100: '#dce8e7', 200: '#bdd3d2', 300: '#92b6b4',
+                            400: '#649290', 500: '#467573', 600: '#365e5d', 700: '#2b4c4b',
+                            800: '#233e3e', 900: '#1d3333', 950: '#112020'
+                        },
+                        purple: {
+                            50: '#eef2f5', 100: '#dce4ea', 200: '#bfd0dc', 300: '#96b1c4',
+                            400: '#6c8ea6', 500: '#4f7189', 600: '#3e5a6e', 700: '#324959',
+                            800: '#283b48', 900: '#21303b', 950: '#151f27'
+                        },
+                        indigo: {
+                            50: '#eef2f6', 100: '#dde5ed', 200: '#bfd0df', 300: '#95b0c8',
+                            400: '#6b8dad', 500: '#4e6f8f', 600: '#3d5873', 700: '#32475d',
+                            800: '#293a4c', 900: '#22303f', 950: '#161f29'
+                        },
+                        fuchsia: {
+                            50: '#f6f1ed', 100: '#ebe0d7', 200: '#d8c3b2', 300: '#bfa088',
+                            400: '#a67e62', 500: '#8f654a', 600: '#785139', 700: '#62412e',
+                            800: '#503627', 900: '#422d22', 950: '#261913'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Firebase (login Google + banco em tempo real) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,600;0,700;0,800;1,700;1,800&family=Bangers&family=Barlow+Condensed:ital,wght@0,700;0,800;1,800;1,900&family=Fredoka:wght@400;600;700&family=Inter:wght@300;400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neu-bg: #e3e8ed;
+            --neu-inset: #d9e0e7;
+            --neu-shadow-out: 8px 8px 18px #c3cad2, -8px -8px 18px #fafcff;
+            --neu-shadow-sm: 4px 4px 9px #c4cbd3, -4px -4px 9px #fafcff;
+            --neu-shadow-in: inset 3px 3px 7px #c0c8d0, inset -3px -3px 7px #f8fbff;
+            --lime: #c5f01e;
+            --lime-deep: #a8d10f;
+            --ink: #1f2a35;
+        }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(1200px 600px at 100% -10%, #f3f6f9 0%, transparent 60%), var(--neu-bg) !important;
+            color: var(--ink);
+            -webkit-font-smoothing: antialiased;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Cards e painéis existentes ganham relevo Soft UI (cards com borda colorida de destaque ficam como estão) */
+        .neu-card,
+        main .bg-white.rounded-3xl:not([class*="border-2"]),
+        main .bg-white.rounded-2xl:not([class*="border-2"]) {
+            background: linear-gradient(145deg, #eff3f7, #e0e6ec) !important;
+            border: 1px solid rgba(255, 255, 255, 0.75) !important;
+            box-shadow: var(--neu-shadow-out) !important;
+        }
+        /* Campos afundados (não afeta campos já embutidos em caixas pequenas) */
+        .neu-inset,
+        main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([class*="focus:outline-none"]),
+        main select,
+        main textarea {
+            background: var(--neu-inset) !important;
+            border: 1px solid rgba(255, 255, 255, 0.55) !important;
+            box-shadow: var(--neu-shadow-in) !important;
+        }
+        main input:focus, main select:focus, main textarea:focus {
+            outline: none;
+            box-shadow: var(--neu-shadow-in), 0 0 0 2px rgba(168, 209, 15, 0.55) !important;
+        }
+
+        .neu-sidebar {
+            background: linear-gradient(160deg, #f4f7fa 0%, #e1e6ec 100%);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 10px 10px 24px #c0c7cf, -8px -8px 20px #fbfdff;
+        }
+        .neu-banner {
+            background: linear-gradient(135deg, #2f4a49 0%, #1f3534 100%);
+            box-shadow: 10px 10px 22px #bcc3cb, -8px -8px 18px #f9fbff, inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        }
+        .neu-icon-btn {
+            background: linear-gradient(145deg, #f1f5f9, #dde4ea);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: var(--neu-shadow-sm);
+            transition: box-shadow .15s ease, transform .15s ease;
+        }
+        .neu-icon-btn:hover { transform: translateY(-1px); }
+        .neu-icon-btn:active { box-shadow: var(--neu-shadow-in); transform: none; }
+        .neu-pill-accent {
+            background: linear-gradient(145deg, #3f716f, #2b4f4e);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 4px 4px 10px rgba(34, 45, 56, 0.25);
+        }
+        .neu-pill-lime {
+            background: linear-gradient(145deg, #d3f63f, #b5de14);
+            color: var(--ink);
+            border: 1px solid rgba(255, 255, 255, 0.55);
+            box-shadow: 4px 4px 10px rgba(120, 150, 10, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        }
+        .neu-pill-lime:hover { filter: brightness(1.04); }
+        .neu-nav-active {
+            background: linear-gradient(145deg, #d3f63f, #b5de14);
+            color: var(--ink);
+            box-shadow: 4px 4px 10px rgba(120, 150, 10, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+        }
+        .neu-mobile-nav {
+            background: linear-gradient(145deg, #f4f7fa, #e2e7ed);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 8px 8px 20px rgba(150, 160, 172, 0.55), -6px -6px 16px rgba(255, 255, 255, 0.9);
+        }
+        /* Modais e pop-ups: cantos e sombras mais refinados */
+        .fixed > .bg-white.rounded-3xl, form.bg-white.rounded-3xl {
+            box-shadow: 0 24px 60px rgba(28, 40, 52, 0.28) !important;
+        }
+
+        /* ============================================================
+           TEMA COMIC / GRAPHIC NOVEL (ativo por e-mail)
+           ============================================================ */
+        body.tema-comic {
+            --ink: #15130f;
+            --graphite: #2b2822;
+            --paper: #efe4c8;
+            --sand: #dccaa0;
+            --bone: #fbf6e6;
+            --ochre: #d69a1b;
+            --blue: #2f6f9f;
+            --comic-bg-art: none;
+            font-family: 'Archivo', system-ui, sans-serif;
+            background-color: var(--paper) !important;
+            background-image:
+                radial-gradient(rgba(21, 19, 15, 0.22) 1px, transparent 1.4px),
+                radial-gradient(rgba(120, 90, 30, 0.1) 1px, transparent 1.4px) !important;
+            background-size: 9px 9px, 23px 23px !important;
+            background-position: 0 0, 4px 6px !important;
+            color: var(--ink) !important;
+        }
+        body.tema-comic::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background-image: var(--comic-bg-art);
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            opacity: 0.15;
+            mix-blend-mode: multiply;
+        }
+        body.tema-comic #root {
+            position: relative;
+            z-index: 1;
+        }
+        body.tema-comic h1,
+        body.tema-comic h2,
+        body.tema-comic h3,
+        body.tema-comic .font-display {
+            font-family: 'Bangers', Impact, sans-serif !important;
+            letter-spacing: 0.03em;
+            font-weight: 400 !important;
+        }
+        body.tema-comic .neu-card,
+        body.tema-comic main .bg-white.rounded-3xl,
+        body.tema-comic main .bg-white.rounded-2xl,
+        body.tema-comic .fixed > .bg-white.rounded-3xl,
+        body.tema-comic form.bg-white.rounded-3xl {
+            background: var(--bone) !important;
+            border: 3px solid var(--ink) !important;
+            border-radius: 6px 3px 7px 2px / 3px 7px 3px 6px !important;
+            box-shadow: 5px 5px 0 var(--ink) !important;
+            color: var(--ink);
+        }
+        body.tema-comic main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+        body.tema-comic main select,
+        body.tema-comic main textarea {
+            background: var(--bone) !important;
+            color: var(--ink) !important;
+            border: 2px solid var(--ink) !important;
+            border-radius: 2px 7px 3px 6px / 6px 3px 7px 2px !important;
+            box-shadow: 3px 3px 0 var(--ink) !important;
+        }
+        body.tema-comic main input:focus,
+        body.tema-comic main select:focus,
+        body.tema-comic main textarea:focus {
+            box-shadow: 3px 3px 0 var(--blue) !important;
+        }
+        body.tema-comic .neu-sidebar {
+            background: var(--graphite) !important;
+            color: var(--bone) !important;
+            border: 3px solid var(--ink) !important;
+            border-radius: 6px 3px 7px 2px / 3px 7px 3px 6px !important;
+            box-shadow: 6px 6px 0 var(--ink) !important;
+        }
+        body.tema-comic .neu-sidebar .text-slate-700,
+        body.tema-comic .neu-sidebar .text-slate-600,
+        body.tema-comic .neu-sidebar .text-slate-500,
+        body.tema-comic .neu-sidebar .text-slate-400 {
+            color: var(--sand) !important;
+        }
+        body.tema-comic .neu-sidebar .text-slate-800,
+        body.tema-comic .neu-sidebar h1,
+        body.tema-comic .neu-sidebar h2 {
+            color: var(--ochre) !important;
+        }
+        body.tema-comic .neu-banner {
+            background: var(--ochre) !important;
+            color: var(--ink) !important;
+            border: 3px solid var(--ink) !important;
+            border-radius: 6px 3px 7px 2px / 3px 7px 3px 6px !important;
+            box-shadow: 5px 5px 0 var(--ink) !important;
+        }
+        body.tema-comic .neu-banner * {
+            color: var(--ink) !important;
+        }
+        body.tema-comic .neu-icon-btn {
+            background: var(--bone) !important;
+            color: var(--ink) !important;
+            border: 2px solid var(--ink) !important;
+            border-radius: 4px !important;
+            box-shadow: 3px 3px 0 var(--ink) !important;
+        }
+        body.tema-comic .neu-icon-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 var(--ink) !important;
+        }
+        body.tema-comic .neu-pill-lime,
+        body.tema-comic .neu-nav-active {
+            background: var(--ochre) !important;
+            color: var(--ink) !important;
+            border: 2px solid var(--ink) !important;
+            border-radius: 4px !important;
+            box-shadow: 3px 3px 0 var(--ink) !important;
+        }
+        body.tema-comic .neu-pill-accent {
+            background: var(--ink) !important;
+            color: var(--ochre) !important;
+            border: 2px solid var(--ink) !important;
+            border-radius: 4px !important;
+            box-shadow: 3px 3px 0 var(--ochre) !important;
+        }
+        body.tema-comic .neu-mobile-nav {
+            background: var(--graphite) !important;
+            color: var(--bone) !important;
+            border: 3px solid var(--ink) !important;
+            border-radius: 6px !important;
+            box-shadow: 4px 4px 0 var(--ink) !important;
+        }
+
+        /* ============================================================
+           TEMA ADVENTURE TIME / STICKER (ativo por e-mail)
+           ============================================================ */
+        body.tema-aventura {
+            --cream: #fff8e6;
+            --paper: #fffdf5;
+            --ink: #1f3a5f;
+            --ink-soft: #4a6384;
+            --sky: #bfe6fa;
+            --grass: #7fd37d;
+            --mint: #c4ecd6;
+            --sun: #ffd966;
+            --coral: #ff8f85;
+            --orange: #ffa95c;
+            --lilac: #cdbcf5;
+            --comic-bg-art: none;
+            font-family: 'Nunito', system-ui, sans-serif;
+            background-color: var(--cream) !important;
+            background-image: radial-gradient(circle at 1px 1px, rgba(31, 58, 95, 0.11) 1.5px, transparent 0) !important;
+            background-size: 26px 26px !important;
+            color: var(--ink) !important;
+        }
+        body.tema-aventura::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background-image: var(--comic-bg-art);
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            opacity: 0.14;
+            mix-blend-mode: multiply;
+        }
+        body.tema-aventura #root {
+            position: relative;
+            z-index: 1;
+        }
+        body.tema-aventura h1,
+        body.tema-aventura h2,
+        body.tema-aventura h3,
+        body.tema-aventura .font-display {
+            font-family: 'Fredoka', system-ui, sans-serif !important;
+            letter-spacing: -0.01em;
+            font-weight: 700 !important;
+        }
+        body.tema-aventura .neu-card,
+        body.tema-aventura main .bg-white.rounded-3xl,
+        body.tema-aventura main .bg-white.rounded-2xl,
+        body.tema-aventura .fixed > .bg-white.rounded-3xl,
+        body.tema-aventura form.bg-white.rounded-3xl {
+            background: var(--paper) !important;
+            border: 3px solid var(--ink) !important;
+            border-radius: 22px 28px 20px 30px / 28px 20px 30px 22px !important;
+            box-shadow: 4px 4px 0 var(--ink) !important;
+            color: var(--ink);
+        }
+        body.tema-aventura main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+        body.tema-aventura main select,
+        body.tema-aventura main textarea {
+            background: var(--paper) !important;
+            color: var(--ink) !important;
+            border: 2.5px solid var(--ink) !important;
+            border-radius: 16px 20px 14px 22px / 20px 14px 22px 16px !important;
+            box-shadow: 3px 3px 0 var(--ink) !important;
+        }
+        body.tema-aventura main input:focus,
+        body.tema-aventura main select:focus,
+        body.tema-aventura main textarea:focus {
+            box-shadow: 3px 3px 0 var(--orange) !important;
+        }
+        body.tema-aventura .neu-sidebar {
+            background: var(--sky) !important;
+            color: var(--ink) !important;
+            border: 3px solid var(--ink) !important;
+            border-radius: 24px 30px 22px 32px / 30px 22px 32px 24px !important;
+            box-shadow: 5px 5px 0 var(--ink) !important;
+        }
+        body.tema-aventura .neu-banner {
+            background: linear-gradient(135deg, var(--sun) 0%, var(--sky) 100%) !important;
+            color: var(--ink) !important;
+            border: 3px solid var(--ink) !important;
+            border-radius: 22px 28px 20px 30px / 28px 20px 30px 22px !important;
+            box-shadow: 4px 4px 0 var(--ink) !important;
+        }
+        body.tema-aventura .neu-banner * {
+            color: var(--ink) !important;
+        }
+        body.tema-aventura .neu-icon-btn {
+            background: var(--paper) !important;
+            color: var(--ink) !important;
+            border: 2.5px solid var(--ink) !important;
+            border-radius: 16px !important;
+            box-shadow: 3px 3px 0 var(--ink) !important;
+        }
+        body.tema-aventura .neu-icon-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 var(--ink) !important;
+        }
+        body.tema-aventura .neu-pill-lime,
+        body.tema-aventura .neu-nav-active {
+            background: var(--sun) !important;
+            color: var(--ink) !important;
+            border: 2.5px solid var(--ink) !important;
+            border-radius: 16px !important;
+            box-shadow: 3px 3px 0 var(--ink) !important;
+        }
+        body.tema-aventura .neu-pill-accent {
+            background: var(--grass) !important;
+            color: var(--ink) !important;
+            border: 2.5px solid var(--ink) !important;
+            border-radius: 16px !important;
+            box-shadow: 3px 3px 0 var(--ink) !important;
+        }
+        body.tema-aventura .neu-mobile-nav {
+            background: var(--sky) !important;
+            color: var(--ink) !important;
+            border: 3px solid var(--ink) !important;
+            border-radius: 22px !important;
+            box-shadow: 4px 4px 0 var(--ink) !important;
+        }
+
+        /* ============================================================
+           ABA FINANCEIRA — ESTILOS BASE (PADRÃO / FALLBACK)
+           ============================================================ */
+        .fin-scope {
+            --fin-ink: #1f2a35;
+            --fin-muted: #64748b;
+            --fin-surface: #ffffff;
+            --fin-surface-alt: #f4f7fa;
+            --fin-hero-bg: #1e293b;
+            --fin-hero-ink: #ffffff;
+            --fin-accent: #467573;
+            --fin-green: #2f855a;
+            --fin-red: #c53030;
+            --fin-orange: #dd6b20;
+            --fin-blue: #2b6cb0;
+            --fin-ochre: #d69e2e;
+            --fin-border: rgba(255, 255, 255, 0.78);
+            --fin-border-w: 1px;
+            --fin-shadow: 8px 8px 18px #c3cad2, -8px -8px 18px #fafcff;
+            --fin-shadow-sm: 4px 4px 10px #c4cbd3, -4px -4px 10px #fafcff;
+            --fin-radius: 22px;
+        }
+        .fin-card {
+            background: var(--fin-surface);
+            border: var(--fin-border-w) solid var(--fin-border);
+            border-radius: var(--fin-radius);
+            box-shadow: var(--fin-shadow);
+            color: var(--fin-ink);
+        }
+        .fin-hero-card {
+            background: var(--fin-hero-bg);
+            color: var(--fin-hero-ink);
+            border: var(--fin-border-w) solid var(--fin-border);
+            border-radius: var(--fin-radius);
+            box-shadow: var(--fin-shadow);
+            position: relative;
+            overflow: hidden;
+        }
+        .fin-banner {
+            background: linear-gradient(135deg, #2f4a49 0%, #1f3534 100%);
+            color: #ffffff;
+            border-radius: var(--fin-radius);
+            box-shadow: var(--fin-shadow);
+        }
+        .fin-kicker {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 3px 9px;
+            border-radius: 6px;
+            background: #1f2a35;
+            color: #d3f63f;
+        }
+        .fin-section-title {
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            line-height: 1.05;
+        }
+        .fin-num {
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.02em;
+        }
+        .fin-icon-box {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            color: #ffffff;
+        }
+        .fin-bar-track {
+            width: 100%;
+            height: 10px;
+            background: rgba(15, 23, 42, 0.1);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .fin-bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width .35s ease;
+        }
+        .fin-btn {
+            border-radius: 14px;
+            font-weight: 700;
+            transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
+        }
+        .fin-btn:active { transform: translateY(1px); }
+        .fin-chip {
+            border-radius: 999px;
+            font-weight: 700;
+            transition: all .15s ease;
+        }
+        .fin-hatch-bg {
+            background: repeating-linear-gradient(
+                -45deg,
+                rgba(15, 23, 42, 0.03),
+                rgba(15, 23, 42, 0.03) 6px,
+                transparent 6px,
+                transparent 12px
+            );
+        }
+
+        /* ============================================================
+           ESTÉTICA FINANCEIRA EXCLUSIVA: leosantos.r25@gmail.com (tema-comic)
+           Fiel aos prints: cartões creme, borda preta grossa, sombra sólida,
+           halftone mostarda, títulos itálicos condensed, tags inclinadas.
+           ============================================================ */
+        body.tema-comic .fin-scope {
+            --fin-ink: #141310;
+            --fin-muted: #5a5242;
+            --fin-surface: #fbf7ea;
+            --fin-surface-alt: #f1e7cc;
+            --fin-hero-bg: #151410;
+            --fin-hero-ink: #fbf7ea;
+            --fin-accent: #e0a319;
+            --fin-green: #4c8c32;
+            --fin-red: #c9382b;
+            --fin-orange: #db5c26;
+            --fin-blue: #2d6b99;
+            --fin-ochre: #dfa31c;
+            --fin-border: #141310;
+            --fin-border-w: 3px;
+            --fin-shadow: 5px 5px 0 #141310;
+            --fin-shadow-sm: 3px 3px 0 #141310;
+            --fin-radius: 4px;
+            font-family: 'Archivo', system-ui, sans-serif;
+        }
+        body.tema-comic .fin-scope .fin-banner {
+            background-color: #e2a418 !important;
+            background-image: radial-gradient(rgba(20, 19, 16, 0.2) 1.2px, transparent 1.2px) !important;
+            background-size: 8px 8px !important;
+            color: #141310 !important;
+            border: 3px solid #141310 !important;
+            border-radius: 4px !important;
+            box-shadow: 5px 5px 0 #141310 !important;
+        }
+        body.tema-comic .fin-scope .fin-card {
+            background: #fbf7ea !important;
+            border: 3px solid #141310 !important;
+            border-radius: 4px !important;
+            box-shadow: 5px 5px 0 #141310 !important;
+        }
+        body.tema-comic .fin-scope .fin-hero-card {
+            background: #151410 !important;
+            color: #fbf7ea !important;
+            border: 3px solid #141310 !important;
+            border-radius: 4px !important;
+            box-shadow: 6px 6px 0 #141310 !important;
+        }
+        body.tema-comic .fin-scope .fin-kicker {
+            background: #141310 !important;
+            color: #e6ad24 !important;
+            border-radius: 2px !important;
+            transform: rotate(-1.5deg);
+            box-shadow: 2px 2px 0 rgba(20, 19, 16, 0.25);
+        }
+        body.tema-comic .fin-scope .fin-section-title,
+        body.tema-comic .fin-scope .fin-display,
+        body.tema-comic .fin-scope .fin-num-big {
+            font-family: 'Barlow Condensed', 'Bangers', Impact, sans-serif !important;
+            font-style: italic !important;
+            font-weight: 900 !important;
+            letter-spacing: 0.01em !important;
+            text-transform: uppercase;
+        }
+        body.tema-comic .fin-scope .fin-title-green {
+            display: inline-block;
+            background: #4c8c32;
+            color: #141310 !important;
+            padding: 2px 14px 4px 10px;
+            box-shadow: 4px 4px 0 #141310;
+            border: 2.5px solid #141310;
+        }
+        body.tema-comic .fin-scope .fin-title-underline {
+            position: relative;
+            display: inline-block;
+            z-index: 1;
+        }
+        body.tema-comic .fin-scope .fin-title-underline::after {
+            content: '';
+            position: absolute;
+            left: -2px;
+            right: -6px;
+            bottom: 2px;
+            height: 9px;
+            background: #e2a418;
+            z-index: -1;
+            transform: rotate(-0.8deg);
+        }
+        body.tema-comic .fin-scope .fin-icon-box {
+            border: 2.5px solid #141310 !important;
+            border-radius: 3px !important;
+            box-shadow: 2.5px 2.5px 0 #141310 !important;
+        }
+        body.tema-comic .fin-scope .fin-bar-track {
+            height: 11px;
+            background: #e6dac0 !important;
+            border: 2px solid #141310 !important;
+            border-radius: 2px !important;
+        }
+        body.tema-comic .fin-scope .fin-bar-fill {
+            border-radius: 0 !important;
+            border-right: 2px solid #141310;
+        }
+        body.tema-comic .fin-scope .fin-btn {
+            border: 2.5px solid #141310 !important;
+            border-radius: 3px !important;
+            box-shadow: 3px 3px 0 #141310 !important;
+        }
+        body.tema-comic .fin-scope .fin-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 #141310 !important;
+        }
+        body.tema-comic .fin-scope .fin-chip {
+            border: 2px solid #141310 !important;
+            border-radius: 3px !important;
+            box-shadow: 2px 2px 0 #141310 !important;
+        }
+        body.tema-comic .fin-scope .fin-tag-outline {
+            border: 2px solid #141310 !important;
+            border-radius: 2px !important;
+            background: #fbf7ea !important;
+            color: #141310 !important;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        body.tema-comic .fin-scope .fin-hatch-bg {
+            background: repeating-linear-gradient(
+                -45deg,
+                rgba(20, 19, 16, 0.055),
+                rgba(20, 19, 16, 0.055) 4px,
+                transparent 4px,
+                transparent 10px
+            );
+        }
+        body.tema-comic .fin-scope .fin-divider {
+            border-color: #141310 !important;
+            border-width: 2px !important;
+        }
+        body.tema-comic .fin-scope .fin-pill-badge {
+            border: 2px solid #141310 !important;
+            border-radius: 3px !important;
+            box-shadow: 2px 2px 0 #141310 !important;
+            transform: rotate(-1deg);
+        }
+
+        /* ============================================================
+           ESTÉTICA FINANCEIRA EXCLUSIVA: anatherezafnbf@gmail.com
+           Tema Hora de Aventura / Sticker Book (body.tema-aventura)
+           ============================================================ */
+        body.tema-aventura .fin-scope {
+            --fin-ink: #1f3a5f;
+            --fin-muted: #4a6384;
+            --fin-surface: #fffdf5;
+            --fin-surface-alt: #fff4d2;
+            --fin-hero-bg: #1f3a5f;
+            --fin-hero-ink: #fffdf5;
+            --fin-accent: #ffd966;
+            --fin-green: #68c96b;
+            --fin-red: #ff7b72;
+            --fin-orange: #ff9e4f;
+            --fin-blue: #5db7e8;
+            --fin-ochre: #ffd24c;
+            --fin-lilac: #cdbcf5;
+            --fin-mint: #c4ecd6;
+            --fin-border: #1f3a5f;
+            --fin-border-w: 3px;
+            --fin-shadow: 4px 4px 0 #1f3a5f;
+            --fin-shadow-sm: 3px 3px 0 #1f3a5f;
+            --fin-radius: 24px;
+            font-family: 'Nunito', system-ui, sans-serif;
+        }
+        body.tema-aventura .fin-scope .fin-banner {
+            background-color: #bfe6fa !important;
+            background-image:
+                radial-gradient(circle at 14% 25%, rgba(255, 255, 255, 0.65) 14px, transparent 15px),
+                radial-gradient(circle at 18% 20%, rgba(255, 255, 255, 0.65) 18px, transparent 19px),
+                radial-gradient(circle at 86% 24%, rgba(255, 255, 255, 0.5) 16px, transparent 17px),
+                linear-gradient(125deg, #bfe6fa 0%, #d9f3ff 45%, #fff0b3 78%, #ffd966 100%) !important;
+            color: #1f3a5f !important;
+            border: 3px solid #1f3a5f !important;
+            border-radius: 24px 30px 22px 28px / 28px 22px 30px 24px !important;
+            box-shadow: 5px 5px 0 #1f3a5f !important;
+        }
+        body.tema-aventura .fin-scope .fin-card {
+            background: #fffdf5 !important;
+            border: 3px solid #1f3a5f !important;
+            border-radius: 22px 28px 20px 30px / 28px 20px 30px 22px !important;
+            box-shadow: 4px 4px 0 #1f3a5f !important;
+        }
+        body.tema-aventura .fin-scope .fin-hero-card {
+            background: linear-gradient(145deg, #244570 0%, #193152 100%) !important;
+            color: #fffdf5 !important;
+            border: 3px solid #1f3a5f !important;
+            border-radius: 24px 30px 22px 28px / 28px 22px 30px 24px !important;
+            box-shadow: 5px 5px 0 #1f3a5f !important;
+        }
+        body.tema-aventura .fin-scope .fin-kicker {
+            background: #cdbcf5 !important;
+            color: #1f3a5f !important;
+            border: 2px solid #1f3a5f !important;
+            border-radius: 999px !important;
+            box-shadow: 2px 2px 0 #1f3a5f !important;
+            transform: rotate(-1deg);
+            font-weight: 800;
+        }
+        body.tema-aventura .fin-scope .fin-section-title,
+        body.tema-aventura .fin-scope .fin-display,
+        body.tema-aventura .fin-scope .fin-num-big {
+            font-family: 'Fredoka', system-ui, sans-serif !important;
+            font-weight: 700 !important;
+            letter-spacing: -0.01em !important;
+        }
+        body.tema-aventura .fin-scope .fin-title-green {
+            display: inline-block;
+            background: #7fd37d;
+            color: #1f3a5f !important;
+            padding: 4px 16px 5px 16px;
+            border: 3px solid #1f3a5f;
+            border-radius: 18px 22px 16px 24px / 22px 16px 24px 18px;
+            box-shadow: 4px 4px 0 #1f3a5f;
+        }
+        body.tema-aventura .fin-scope .fin-title-underline {
+            position: relative;
+            display: inline-block;
+            z-index: 1;
+        }
+        body.tema-aventura .fin-scope .fin-title-underline::after {
+            content: '';
+            position: absolute;
+            left: -4px;
+            right: -6px;
+            bottom: 2px;
+            height: 11px;
+            background: #ffd966;
+            border-radius: 999px;
+            z-index: -1;
+        }
+        body.tema-aventura .fin-scope .fin-icon-box {
+            border: 2.5px solid #1f3a5f !important;
+            border-radius: 15px !important;
+            box-shadow: 2.5px 2.5px 0 #1f3a5f !important;
+        }
+        body.tema-aventura .fin-scope .fin-bar-track {
+            height: 12px;
+            border: 2.5px solid #1f3a5f !important;
+            background: #e6f4fc !important;
+            border-radius: 999px !important;
+        }
+        body.tema-aventura .fin-scope .fin-bar-fill {
+            border-radius: 999px !important;
+            border-right: 2px solid #1f3a5f;
+        }
+        body.tema-aventura .fin-scope .fin-btn {
+            border: 2.5px solid #1f3a5f !important;
+            border-radius: 16px !important;
+            box-shadow: 3px 3px 0 #1f3a5f !important;
+        }
+        body.tema-aventura .fin-scope .fin-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 #1f3a5f !important;
+        }
+        body.tema-aventura .fin-scope .fin-chip {
+            border: 2px solid #1f3a5f !important;
+            border-radius: 999px !important;
+            box-shadow: 2px 2px 0 #1f3a5f !important;
+        }
+        body.tema-aventura .fin-scope .fin-tag-outline {
+            border: 2px solid #1f3a5f !important;
+            border-radius: 999px !important;
+            background: #c4ecd6 !important;
+            color: #1f3a5f !important;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        body.tema-aventura .fin-scope .fin-hatch-bg {
+            background-color: rgba(191, 230, 250, 0.22);
+            background-image: radial-gradient(circle at 2px 2px, rgba(31, 58, 95, 0.13) 1.5px, transparent 0);
+            background-size: 16px 16px;
+            border-radius: 16px 16px 0 0;
+        }
+        body.tema-aventura .fin-scope .fin-pill-badge {
+            border: 2px solid #1f3a5f !important;
+            border-radius: 999px !important;
+            box-shadow: 2px 2px 0 #1f3a5f !important;
+        }
+
+        /* ============================================================
+           ABA CASA (COMPARTILHADA) — ESTILOS BASE (SOFT-UI / FALLBACK)
+           ============================================================ */
+        .casa-scope {
+            --casa-bg: transparent;
+            --casa-surface: linear-gradient(145deg, #eff3f7, #e0e6ec);
+            --casa-surface-alt: #dce4ec;
+            --casa-ink: #1f2a35;
+            --casa-muted: #5b6878;
+            --casa-border: rgba(255, 255, 255, 0.78);
+            --casa-border-w: 1px;
+            --casa-shadow: 8px 8px 18px #c3cad2, -8px -8px 18px #fafcff;
+            --casa-shadow-sm: 4px 4px 9px #c4cbd3, -4px -4px 9px #fafcff;
+            --casa-radius: 22px;
+            --casa-accent: #467573;
+            --casa-accent-ink: #ffffff;
+            --casa-secondary: #2b6cb0;
+            --casa-danger: #c53030;
+            --casa-warn: #d97706;
+            --casa-ok: #2f855a;
+        }
+        .casa-banner {
+            background: linear-gradient(135deg, #2f4a49 0%, #1f3534 100%);
+            color: #ffffff;
+            border: var(--casa-border-w) solid rgba(255, 255, 255, 0.18);
+            border-radius: var(--casa-radius);
+            box-shadow: var(--casa-shadow);
+            position: relative;
+            overflow: hidden;
+        }
+        .casa-card {
+            background: var(--casa-surface);
+            color: var(--casa-ink);
+            border: var(--casa-border-w) solid var(--casa-border);
+            border-radius: var(--casa-radius);
+            box-shadow: var(--casa-shadow);
+        }
+        .casa-card-alt {
+            background: var(--casa-surface-alt);
+            color: var(--casa-ink);
+            border: var(--casa-border-w) solid var(--casa-border);
+            border-radius: calc(var(--casa-radius) - 4px);
+            box-shadow: var(--casa-shadow-sm);
+        }
+        .casa-modal {
+            background: #eef3f7;
+            color: var(--casa-ink);
+            border: var(--casa-border-w) solid var(--casa-border);
+            border-radius: var(--casa-radius);
+            box-shadow: 0 24px 60px rgba(28, 40, 52, 0.28);
+        }
+        .casa-hero-stat {
+            background: var(--casa-surface);
+            color: var(--casa-ink);
+            border: var(--casa-border-w) solid var(--casa-border);
+            border-radius: var(--casa-radius);
+            box-shadow: var(--casa-shadow-sm);
+            transition: transform .15s ease;
+        }
+        .casa-hero-stat:hover { transform: translateY(-1px); }
+        .casa-btn {
+            border-radius: 14px;
+            font-weight: 700;
+            transition: transform .12s ease, filter .12s ease, box-shadow .12s ease;
+        }
+        .casa-btn:active { transform: translateY(1px); }
+        .casa-chip {
+            border-radius: 999px;
+            font-weight: 700;
+            transition: all .15s ease;
+        }
+        .casa-badge {
+            border-radius: 999px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .casa-kicker {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 3px 9px;
+            border-radius: 6px;
+            background: #1f2a35;
+            color: #d3f63f;
+        }
+        .casa-title {
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            line-height: 1.08;
+        }
+
+        /* ============================================================
+           ABA CASA — ESTÉTICA BORDERLANDS (leosantos.r25@gmail.com)
+           Cel-shaded / HQ: grafite escuro, amarelo Vault, ciano, alerta laranja
+           ============================================================ */
+        body.tema-comic .casa-scope {
+            --casa-bg: #141619;
+            --casa-surface: #1E2229;
+            --casa-surface-alt: #141619;
+            --casa-ink: #F4F1E8;
+            --casa-muted: #A6ADBA;
+            --casa-border: #08090B;
+            --casa-border-w: 3px;
+            --casa-shadow: 5px 5px 0 #08090B;
+            --casa-shadow-sm: 3px 3px 0 #08090B;
+            --casa-radius: 4px;
+            --casa-accent: #F5B800;
+            --casa-accent-ink: #141619;
+            --casa-secondary: #00D8FF;
+            --casa-danger: #FF4D2E;
+            --casa-warn: #F5B800;
+            --casa-ok: #4ADE80;
+            font-family: 'Archivo', system-ui, sans-serif;
+            color: var(--casa-ink);
+        }
+        body.tema-comic .casa-scope .casa-banner {
+            background-color: #141619 !important;
+            background-image:
+                linear-gradient(135deg, rgba(245, 184, 0, 0.14) 0%, transparent 55%),
+                radial-gradient(rgba(245, 184, 0, 0.22) 1.2px, transparent 1.2px) !important;
+            background-size: 100% 100%, 9px 9px !important;
+            color: #F4F1E8 !important;
+            border: 3px solid #08090B !important;
+            border-top: 6px solid #F5B800 !important;
+            border-radius: 4px !important;
+            box-shadow: 6px 6px 0 #08090B !important;
+        }
+        body.tema-comic .casa-scope .casa-card,
+        body.tema-comic .casa-scope .casa-modal {
+            background: #1E2229 !important;
+            color: #F4F1E8 !important;
+            border: 3px solid #08090B !important;
+            border-radius: 4px !important;
+            box-shadow: 5px 5px 0 #08090B !important;
+        }
+        body.tema-comic .casa-scope .casa-card-alt,
+        body.tema-comic .casa-scope .casa-hero-stat {
+            background: #141619 !important;
+            color: #F4F1E8 !important;
+            border: 2.5px solid #08090B !important;
+            border-radius: 3px !important;
+            box-shadow: 3px 3px 0 #08090B !important;
+        }
+        body.tema-comic .casa-scope .casa-title {
+            font-family: 'Barlow Condensed', 'Bangers', Impact, sans-serif !important;
+            font-style: italic !important;
+            font-weight: 900 !important;
+            letter-spacing: 0.02em !important;
+            text-transform: uppercase;
+        }
+        body.tema-comic .casa-scope .casa-kicker {
+            background: #F5B800 !important;
+            color: #141619 !important;
+            border: 2px solid #08090B !important;
+            border-radius: 2px !important;
+            box-shadow: 2px 2px 0 #08090B !important;
+            transform: rotate(-1deg);
+        }
+        body.tema-comic .casa-scope .casa-btn {
+            border: 2.5px solid #08090B !important;
+            border-radius: 3px !important;
+            box-shadow: 3px 3px 0 #08090B !important;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        body.tema-comic .casa-scope .casa-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 #08090B !important;
+        }
+        body.tema-comic .casa-scope .casa-chip,
+        body.tema-comic .casa-scope .casa-badge {
+            border: 2px solid #08090B !important;
+            border-radius: 3px !important;
+            box-shadow: 2px 2px 0 #08090B !important;
+        }
+        body.tema-comic .casa-scope input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+        body.tema-comic .casa-scope select,
+        body.tema-comic .casa-scope textarea {
+            background: #141619 !important;
+            color: #F4F1E8 !important;
+            border: 2px solid #08090B !important;
+            border-radius: 3px !important;
+            box-shadow: 3px 3px 0 #08090B !important;
+        }
+        body.tema-comic .casa-scope input::placeholder,
+        body.tema-comic .casa-scope textarea::placeholder {
+            color: #7D8594 !important;
+        }
+        body.tema-comic .casa-scope input:focus,
+        body.tema-comic .casa-scope select:focus,
+        body.tema-comic .casa-scope textarea:focus {
+            box-shadow: 3px 3px 0 #00D8FF !important;
+            border-color: #00D8FF !important;
+        }
+
+        /* ============================================================
+           ABA CASA — ESTÉTICA HORA DE AVENTURA (anatherezafnbf / anatehrezafnbf)
+           Terra de Ooo / Reino Doce: cantos arredondados, azul Finn, dourado Jake, verde grama, rosa chiclete
+           ============================================================ */
+        body.tema-aventura .casa-scope {
+            --casa-bg: #FFF8E6;
+            --casa-surface: #FFFDF5;
+            --casa-surface-alt: #EBF7FF;
+            --casa-ink: #1F3A5F;
+            --casa-muted: #4A6384;
+            --casa-border: #1F3A5F;
+            --casa-border-w: 3px;
+            --casa-shadow: 4px 4px 0 #1F3A5F;
+            --casa-shadow-sm: 3px 3px 0 #1F3A5F;
+            --casa-radius: 24px;
+            --casa-accent: #29A8DF;
+            --casa-accent-ink: #FFFDF5;
+            --casa-secondary: #FF7EB6;
+            --casa-danger: #FF7B72;
+            --casa-warn: #F7C631;
+            --casa-ok: #6BCB77;
+            font-family: 'Nunito', system-ui, sans-serif;
+            color: var(--casa-ink);
+        }
+        body.tema-aventura .casa-scope .casa-banner {
+            background-color: #BFE6FA !important;
+            background-image:
+                radial-gradient(circle at 12% 24%, rgba(255, 255, 255, 0.72) 14px, transparent 15px),
+                radial-gradient(circle at 16% 18%, rgba(255, 255, 255, 0.72) 18px, transparent 19px),
+                radial-gradient(circle at 88% 22%, rgba(255, 255, 255, 0.55) 16px, transparent 17px),
+                linear-gradient(125deg, #BFE6FA 0%, #E0F5FF 48%, #FFF2B8 82%, #F7C631 100%) !important;
+            color: #1F3A5F !important;
+            border: 3px solid #1F3A5F !important;
+            border-radius: 24px 30px 22px 28px / 28px 22px 30px 24px !important;
+            box-shadow: 5px 5px 0 #1F3A5F !important;
+        }
+        body.tema-aventura .casa-scope .casa-card,
+        body.tema-aventura .casa-scope .casa-modal {
+            background: #FFFDF5 !important;
+            color: #1F3A5F !important;
+            border: 3px solid #1F3A5F !important;
+            border-radius: 22px 28px 20px 30px / 28px 20px 30px 22px !important;
+            box-shadow: 4px 4px 0 #1F3A5F !important;
+        }
+        body.tema-aventura .casa-scope .casa-card-alt,
+        body.tema-aventura .casa-scope .casa-hero-stat {
+            background: #EBF7FF !important;
+            color: #1F3A5F !important;
+            border: 2.5px solid #1F3A5F !important;
+            border-radius: 18px 22px 16px 24px / 22px 16px 24px 18px !important;
+            box-shadow: 3px 3px 0 #1F3A5F !important;
+        }
+        body.tema-aventura .casa-scope .casa-title {
+            font-family: 'Fredoka', system-ui, sans-serif !important;
+            font-weight: 700 !important;
+        }
+        body.tema-aventura .casa-scope .casa-kicker {
+            background: #FF7EB6 !important;
+            color: #1F3A5F !important;
+            border: 2px solid #1F3A5F !important;
+            border-radius: 999px !important;
+            box-shadow: 2px 2px 0 #1F3A5F !important;
+        }
+        body.tema-aventura .casa-scope .casa-btn {
+            border: 2.5px solid #1F3A5F !important;
+            border-radius: 16px !important;
+            box-shadow: 3px 3px 0 #1F3A5F !important;
+        }
+        body.tema-aventura .casa-scope .casa-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 #1F3A5F !important;
+        }
+        body.tema-aventura .casa-scope .casa-chip,
+        body.tema-aventura .casa-scope .casa-badge {
+            border: 2px solid #1F3A5F !important;
+            border-radius: 999px !important;
+            box-shadow: 2px 2px 0 #1F3A5F !important;
+        }
+
+        /* ============================================================
+           ABA LAZER & SOCIAL (INDIVIDUAL) — ESTILOS BASE (SOFT-UI)
+           ============================================================ */
+        .lazer-scope {
+            --lazer-bg: transparent;
+            --lazer-surface: linear-gradient(145deg, #eff3f7, #e0e6ec);
+            --lazer-surface-alt: #dce4ec;
+            --lazer-ink: #1f2a35;
+            --lazer-muted: #5b6878;
+            --lazer-border: rgba(255, 255, 255, 0.78);
+            --lazer-border-w: 1px;
+            --lazer-shadow: 8px 8px 18px #c3cad2, -8px -8px 18px #fafcff;
+            --lazer-shadow-sm: 4px 4px 9px #c4cbd3, -4px -4px 9px #fafcff;
+            --lazer-radius: 22px;
+            --lazer-accent: #467573;
+            --lazer-accent-ink: #ffffff;
+            --lazer-secondary: #2b6cb0;
+            --lazer-danger: #c53030;
+            --lazer-warn: #d97706;
+            --lazer-ok: #2f855a;
+        }
+        .lazer-banner {
+            background: linear-gradient(135deg, #2f4a49 0%, #1f3534 100%);
+            color: #ffffff;
+            border: var(--lazer-border-w) solid rgba(255, 255, 255, 0.18);
+            border-radius: var(--lazer-radius);
+            box-shadow: var(--lazer-shadow);
+            position: relative;
+            overflow: hidden;
+        }
+        .lazer-card {
+            background: var(--lazer-surface);
+            color: var(--lazer-ink);
+            border: var(--lazer-border-w) solid var(--lazer-border);
+            border-radius: var(--lazer-radius);
+            box-shadow: var(--lazer-shadow);
+        }
+        .lazer-card-alt {
+            background: var(--lazer-surface-alt);
+            color: var(--lazer-ink);
+            border: var(--lazer-border-w) solid var(--lazer-border);
+            border-radius: calc(var(--lazer-radius) - 4px);
+            box-shadow: var(--lazer-shadow-sm);
+        }
+        .lazer-modal {
+            background: #eef3f7;
+            color: var(--lazer-ink);
+            border: var(--lazer-border-w) solid var(--lazer-border);
+            border-radius: var(--lazer-radius);
+            box-shadow: 0 24px 60px rgba(28, 40, 52, 0.28);
+        }
+        .lazer-stat {
+            background: var(--lazer-surface);
+            color: var(--lazer-ink);
+            border: var(--lazer-border-w) solid var(--lazer-border);
+            border-radius: var(--lazer-radius);
+            box-shadow: var(--lazer-shadow-sm);
+            transition: transform .15s ease;
+        }
+        .lazer-stat:hover { transform: translateY(-1px); }
+        .lazer-btn {
+            border-radius: 14px;
+            font-weight: 700;
+            transition: transform .12s ease, filter .12s ease, box-shadow .12s ease;
+        }
+        .lazer-btn:active { transform: translateY(1px); }
+        .lazer-chip {
+            border-radius: 999px;
+            font-weight: 700;
+            transition: all .15s ease;
+        }
+        .lazer-badge {
+            border-radius: 999px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .lazer-kicker {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 3px 9px;
+            border-radius: 6px;
+            background: #1f2a35;
+            color: #d3f63f;
+        }
+        .lazer-title {
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            line-height: 1.08;
+        }
+        .lazer-bar-track {
+            width: 100%;
+            height: 9px;
+            background: rgba(15, 23, 42, 0.12);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .lazer-bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width .35s ease;
+        }
+
+        /* ============================================================
+           ABA LAZER & SOCIAL — BORDERLANDS (leosantos.r25@gmail.com)
+           ============================================================ */
+        body.tema-comic .lazer-scope {
+            --lazer-bg: #141619;
+            --lazer-surface: #1E2229;
+            --lazer-surface-alt: #141619;
+            --lazer-ink: #F4F1E8;
+            --lazer-muted: #A6ADBA;
+            --lazer-border: #08090B;
+            --lazer-border-w: 3px;
+            --lazer-shadow: 5px 5px 0 #08090B;
+            --lazer-shadow-sm: 3px 3px 0 #08090B;
+            --lazer-radius: 4px;
+            --lazer-accent: #F5B800;
+            --lazer-accent-ink: #141619;
+            --lazer-secondary: #00D8FF;
+            --lazer-danger: #FF4D2E;
+            --lazer-warn: #F5B800;
+            --lazer-ok: #4ADE80;
+            font-family: 'Archivo', system-ui, sans-serif;
+            color: var(--lazer-ink);
+        }
+        body.tema-comic .lazer-scope .lazer-banner {
+            background-color: #141619 !important;
+            background-image:
+                linear-gradient(135deg, rgba(0, 216, 255, 0.12) 0%, rgba(245, 184, 0, 0.14) 60%, transparent 100%),
+                radial-gradient(rgba(245, 184, 0, 0.22) 1.2px, transparent 1.2px) !important;
+            background-size: 100% 100%, 9px 9px !important;
+            color: #F4F1E8 !important;
+            border: 3px solid #08090B !important;
+            border-top: 6px solid #F5B800 !important;
+            border-radius: 4px !important;
+            box-shadow: 6px 6px 0 #08090B !important;
+        }
+        body.tema-comic .lazer-scope .lazer-card,
+        body.tema-comic .lazer-scope .lazer-modal {
+            background: #1E2229 !important;
+            color: #F4F1E8 !important;
+            border: 3px solid #08090B !important;
+            border-radius: 4px !important;
+            box-shadow: 5px 5px 0 #08090B !important;
+        }
+        body.tema-comic .lazer-scope .lazer-card-alt,
+        body.tema-comic .lazer-scope .lazer-stat {
+            background: #141619 !important;
+            color: #F4F1E8 !important;
+            border: 2.5px solid #08090B !important;
+            border-radius: 3px !important;
+            box-shadow: 3px 3px 0 #08090B !important;
+        }
+        body.tema-comic .lazer-scope .lazer-title {
+            font-family: 'Barlow Condensed', 'Bangers', Impact, sans-serif !important;
+            font-style: italic !important;
+            font-weight: 900 !important;
+            letter-spacing: 0.02em !important;
+            text-transform: uppercase;
+        }
+        body.tema-comic .lazer-scope .lazer-kicker {
+            background: #F5B800 !important;
+            color: #141619 !important;
+            border: 2px solid #08090B !important;
+            border-radius: 2px !important;
+            box-shadow: 2px 2px 0 #08090B !important;
+            transform: rotate(-1deg);
+        }
+        body.tema-comic .lazer-scope .lazer-btn {
+            border: 2.5px solid #08090B !important;
+            border-radius: 3px !important;
+            box-shadow: 3px 3px 0 #08090B !important;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        body.tema-comic .lazer-scope .lazer-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 #08090B !important;
+        }
+        body.tema-comic .lazer-scope .lazer-chip,
+        body.tema-comic .lazer-scope .lazer-badge {
+            border: 2px solid #08090B !important;
+            border-radius: 3px !important;
+            box-shadow: 2px 2px 0 #08090B !important;
+        }
+        body.tema-comic .lazer-scope .lazer-bar-track {
+            background: #141619 !important;
+            border: 2px solid #08090B !important;
+            border-radius: 2px !important;
+            height: 11px;
+        }
+        body.tema-comic .lazer-scope .lazer-bar-fill {
+            border-radius: 0 !important;
+        }
+        body.tema-comic .lazer-scope input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+        body.tema-comic .lazer-scope select,
+        body.tema-comic .lazer-scope textarea {
+            background: #141619 !important;
+            color: #F4F1E8 !important;
+            border: 2px solid #08090B !important;
+            border-radius: 3px !important;
+            box-shadow: 3px 3px 0 #08090B !important;
+        }
+        body.tema-comic .lazer-scope input::placeholder,
+        body.tema-comic .lazer-scope textarea::placeholder {
+            color: #7D8594 !important;
+        }
+        body.tema-comic .lazer-scope input:focus,
+        body.tema-comic .lazer-scope select:focus,
+        body.tema-comic .lazer-scope textarea:focus {
+            box-shadow: 3px 3px 0 #00D8FF !important;
+            border-color: #00D8FF !important;
+        }
+
+        /* ============================================================
+           ABA LAZER & SOCIAL — HORA DE AVENTURA (Ana)
+           ============================================================ */
+        body.tema-aventura .lazer-scope {
+            --lazer-bg: #FFF8E6;
+            --lazer-surface: #FFFDF5;
+            --lazer-surface-alt: #EBF7FF;
+            --lazer-ink: #1F3A5F;
+            --lazer-muted: #4A6384;
+            --lazer-border: #1F3A5F;
+            --lazer-border-w: 3px;
+            --lazer-shadow: 4px 4px 0 #1F3A5F;
+            --lazer-shadow-sm: 3px 3px 0 #1F3A5F;
+            --lazer-radius: 24px;
+            --lazer-accent: #29A8DF;
+            --lazer-accent-ink: #FFFDF5;
+            --lazer-secondary: #FF7EB6;
+            --lazer-danger: #FF7B72;
+            --lazer-warn: #F7C631;
+            --lazer-ok: #6BCB77;
+            font-family: 'Nunito', system-ui, sans-serif;
+            color: var(--lazer-ink);
+        }
+        body.tema-aventura .lazer-scope .lazer-banner {
+            background-color: #BFE6FA !important;
+            background-image:
+                radial-gradient(circle at 12% 24%, rgba(255, 255, 255, 0.72) 14px, transparent 15px),
+                radial-gradient(circle at 16% 18%, rgba(255, 255, 255, 0.72) 18px, transparent 19px),
+                radial-gradient(circle at 88% 22%, rgba(255, 255, 255, 0.55) 16px, transparent 17px),
+                linear-gradient(125deg, #BFE6FA 0%, #FFE4F2 48%, #FFF2B8 82%, #F7C631 100%) !important;
+            color: #1F3A5F !important;
+            border: 3px solid #1F3A5F !important;
+            border-radius: 24px 30px 22px 28px / 28px 22px 30px 24px !important;
+            box-shadow: 5px 5px 0 #1F3A5F !important;
+        }
+        body.tema-aventura .lazer-scope .lazer-card,
+        body.tema-aventura .lazer-scope .lazer-modal {
+            background: #FFFDF5 !important;
+            color: #1F3A5F !important;
+            border: 3px solid #1F3A5F !important;
+            border-radius: 22px 28px 20px 30px / 28px 20px 30px 22px !important;
+            box-shadow: 4px 4px 0 #1F3A5F !important;
+        }
+        body.tema-aventura .lazer-scope .lazer-card-alt,
+        body.tema-aventura .lazer-scope .lazer-stat {
+            background: #EBF7FF !important;
+            color: #1F3A5F !important;
+            border: 2.5px solid #1F3A5F !important;
+            border-radius: 18px 22px 16px 24px / 22px 16px 24px 18px !important;
+            box-shadow: 3px 3px 0 #1F3A5F !important;
+        }
+        body.tema-aventura .lazer-scope .lazer-title {
+            font-family: 'Fredoka', system-ui, sans-serif !important;
+            font-weight: 700 !important;
+        }
+        body.tema-aventura .lazer-scope .lazer-kicker {
+            background: #FF7EB6 !important;
+            color: #1F3A5F !important;
+            border: 2px solid #1F3A5F !important;
+            border-radius: 999px !important;
+            box-shadow: 2px 2px 0 #1F3A5F !important;
+        }
+        body.tema-aventura .lazer-scope .lazer-btn {
+            border: 2.5px solid #1F3A5F !important;
+            border-radius: 16px !important;
+            box-shadow: 3px 3px 0 #1F3A5F !important;
+        }
+        body.tema-aventura .lazer-scope .lazer-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 #1F3A5F !important;
+        }
+        body.tema-aventura .lazer-scope .lazer-chip,
+        body.tema-aventura .lazer-scope .lazer-badge {
+            border: 2px solid #1F3A5F !important;
+            border-radius: 999px !important;
+            box-shadow: 2px 2px 0 #1F3A5F !important;
+        }
+        body.tema-aventura .lazer-scope .lazer-bar-track {
+            height: 11px;
+            background: #E6F4FC !important;
+            border: 2px solid #1F3A5F !important;
+            border-radius: 999px !important;
+        }
+
+        /* ============================================================
+           ABA ROTINA (AGENDA INTELIGENTE) — BASE SOFT UI (PADRÃO)
+           ============================================================ */
+        .rotina-scope {
+            --rotina-bg: transparent;
+            --rotina-surface: linear-gradient(145deg, #eff3f7, #e0e6ec);
+            --rotina-surface-alt: #dce4ec;
+            --rotina-ink: #1f2a35;
+            --rotina-muted: #5b6878;
+            --rotina-border: rgba(255, 255, 255, 0.78);
+            --rotina-border-w: 1px;
+            --rotina-shadow: 8px 8px 18px #c3cad2, -8px -8px 18px #fafcff;
+            --rotina-shadow-sm: 4px 4px 9px #c4cbd3, -4px -4px 9px #fafcff;
+            --rotina-radius: 22px;
+            color: var(--rotina-ink);
+        }
+        .rotina-banner {
+            background: linear-gradient(135deg, #2f4a49 0%, #1f3534 100%);
+            color: #ffffff;
+            border: var(--rotina-border-w) solid rgba(255, 255, 255, 0.18);
+            border-radius: var(--rotina-radius);
+            box-shadow: var(--rotina-shadow);
+        }
+        .rotina-card,
+        .rotina-modal {
+            background: var(--rotina-surface);
+            color: var(--rotina-ink);
+            border: var(--rotina-border-w) solid var(--rotina-border);
+            border-radius: var(--rotina-radius);
+            box-shadow: var(--rotina-shadow);
+        }
+        .rotina-card-alt {
+            background: var(--rotina-surface-alt);
+            color: var(--rotina-ink);
+            border: var(--rotina-border-w) solid var(--rotina-border);
+            border-radius: calc(var(--rotina-radius) - 6px);
+            box-shadow: var(--rotina-shadow-sm);
+        }
+        .rotina-kicker {
+            background: #c5f01e;
+            color: #1f2a35;
+            border-radius: 999px;
+        }
+        .rotina-btn {
+            border-radius: 14px;
+            box-shadow: var(--rotina-shadow-sm);
+            transition: transform .15s ease, box-shadow .15s ease;
+        }
+        .rotina-btn:hover { transform: translateY(-1px); }
+        .rotina-btn:active { transform: none; }
+        .rotina-chip,
+        .rotina-badge {
+            border-radius: 999px;
+        }
+        .rotina-bar-track {
+            height: 9px;
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+        .rotina-bar-fill {
+            border-radius: 999px;
+            transition: width .25s ease;
+        }
+        .rotina-drop-active {
+            outline: 2px dashed #467573 !important;
+            transform: scale(1.01);
+        }
+
+        /* ============================================================
+           ABA ROTINA — TEMA COMIC / GRAPHIC NOVEL (Leo)
+           ============================================================ */
+        body.tema-comic .rotina-scope {
+            --rotina-bg: #141619;
+            --rotina-surface: #1E2229;
+            --rotina-surface-alt: #141619;
+            --rotina-ink: #F4F1E8;
+            --rotina-muted: #A6ADBA;
+            --rotina-border: #08090B;
+            --rotina-border-w: 3px;
+            --rotina-shadow: 5px 5px 0 #08090B;
+            --rotina-shadow-sm: 3px 3px 0 #08090B;
+            --rotina-radius: 4px;
+            color: #F4F1E8;
+        }
+        body.tema-comic .rotina-scope .rotina-banner {
+            background: linear-gradient(135deg, #1E2229 0%, #141619 100%) !important;
+            color: #F4F1E8 !important;
+            border: 3px solid #08090B !important;
+            border-top: 6px solid #F5B800 !important;
+            border-radius: 4px !important;
+            box-shadow: 6px 6px 0 #08090B !important;
+        }
+        body.tema-comic .rotina-scope .rotina-card,
+        body.tema-comic .rotina-scope .rotina-modal {
+            background: #1E2229 !important;
+            color: #F4F1E8 !important;
+            border: 3px solid #08090B !important;
+            border-radius: 4px !important;
+            box-shadow: 5px 5px 0 #08090B !important;
+        }
+        body.tema-comic .rotina-scope .rotina-card-alt {
+            background: #141619 !important;
+            color: #F4F1E8 !important;
+            border: 2.5px solid #08090B !important;
+            border-radius: 3px !important;
+            box-shadow: 3px 3px 0 #08090B !important;
+        }
+        body.tema-comic .rotina-scope .rotina-title {
+            font-family: 'Barlow Condensed', 'Bangers', Impact, sans-serif !important;
+            font-style: italic !important;
+            font-weight: 900 !important;
+            letter-spacing: 0.02em !important;
+            text-transform: uppercase;
+        }
+        body.tema-comic .rotina-scope .rotina-kicker {
+            background: #F5B800 !important;
+            color: #141619 !important;
+            border: 2px solid #08090B !important;
+            border-radius: 2px !important;
+            box-shadow: 2px 2px 0 #08090B !important;
+            transform: rotate(-1deg);
+        }
+        body.tema-comic .rotina-scope .rotina-btn {
+            border: 2.5px solid #08090B !important;
+            border-radius: 3px !important;
+            box-shadow: 3px 3px 0 #08090B !important;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        body.tema-comic .rotina-scope .rotina-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 #08090B !important;
+        }
+        body.tema-comic .rotina-scope .rotina-chip,
+        body.tema-comic .rotina-scope .rotina-badge {
+            border: 2px solid #08090B !important;
+            border-radius: 3px !important;
+            box-shadow: 2px 2px 0 #08090B !important;
+        }
+        body.tema-comic .rotina-scope .rotina-bar-track {
+            background: #141619 !important;
+            border: 2px solid #08090B !important;
+            border-radius: 2px !important;
+            height: 11px;
+        }
+        body.tema-comic .rotina-scope .rotina-bar-fill {
+            border-radius: 0 !important;
+        }
+        body.tema-comic .rotina-scope input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+        body.tema-comic .rotina-scope select,
+        body.tema-comic .rotina-scope textarea {
+            background: #141619 !important;
+            color: #F4F1E8 !important;
+            border: 2px solid #08090B !important;
+            border-radius: 3px !important;
+            box-shadow: 3px 3px 0 #08090B !important;
+        }
+        body.tema-comic .rotina-scope .rotina-drop-active {
+            outline: 3px dashed #00D8FF !important;
+        }
+
+        /* ============================================================
+           ABA ROTINA — HORA DE AVENTURA / STICKER (Ana)
+           ============================================================ */
+        body.tema-aventura .rotina-scope {
+            --rotina-bg: #FFF8E6;
+            --rotina-surface: #FFFDF5;
+            --rotina-surface-alt: #EBF7FF;
+            --rotina-ink: #1F3A5F;
+            --rotina-muted: #4A6384;
+            --rotina-border: #1F3A5F;
+            --rotina-border-w: 3px;
+            --rotina-shadow: 4px 4px 0 #1F3A5F;
+            --rotina-shadow-sm: 3px 3px 0 #1F3A5F;
+            --rotina-radius: 24px;
+            font-family: 'Nunito', system-ui, sans-serif;
+            color: #1F3A5F;
+        }
+        body.tema-aventura .rotina-scope .rotina-banner {
+            background-color: #BFE6FA !important;
+            background-image:
+                radial-gradient(circle at 12% 24%, rgba(255, 255, 255, 0.72) 14px, transparent 15px),
+                radial-gradient(circle at 16% 18%, rgba(255, 255, 255, 0.72) 18px, transparent 19px),
+                radial-gradient(circle at 88% 22%, rgba(255, 255, 255, 0.55) 16px, transparent 17px),
+                linear-gradient(125deg, #BFE6FA 0%, #FFE4F2 48%, #FFF2B8 82%, #F7C631 100%) !important;
+            color: #1F3A5F !important;
+            border: 3px solid #1F3A5F !important;
+            border-radius: 24px 30px 22px 28px / 28px 22px 30px 24px !important;
+            box-shadow: 5px 5px 0 #1F3A5F !important;
+        }
+        body.tema-aventura .rotina-scope .rotina-card,
+        body.tema-aventura .rotina-scope .rotina-modal {
+            background: #FFFDF5 !important;
+            color: #1F3A5F !important;
+            border: 3px solid #1F3A5F !important;
+            border-radius: 22px 28px 20px 30px / 28px 20px 30px 22px !important;
+            box-shadow: 4px 4px 0 #1F3A5F !important;
+        }
+        body.tema-aventura .rotina-scope .rotina-card-alt {
+            background: #EBF7FF !important;
+            color: #1F3A5F !important;
+            border: 2.5px solid #1F3A5F !important;
+            border-radius: 18px 22px 16px 24px / 22px 16px 24px 18px !important;
+            box-shadow: 3px 3px 0 #1F3A5F !important;
+        }
+        body.tema-aventura .rotina-scope .rotina-title {
+            font-family: 'Fredoka', system-ui, sans-serif !important;
+            font-weight: 700 !important;
+        }
+        body.tema-aventura .rotina-scope .rotina-kicker {
+            background: #FF7EB6 !important;
+            color: #1F3A5F !important;
+            border: 2px solid #1F3A5F !important;
+            border-radius: 999px !important;
+            box-shadow: 2px 2px 0 #1F3A5F !important;
+        }
+        body.tema-aventura .rotina-scope .rotina-btn {
+            border: 2.5px solid #1F3A5F !important;
+            border-radius: 16px !important;
+            box-shadow: 3px 3px 0 #1F3A5F !important;
+        }
+        body.tema-aventura .rotina-scope .rotina-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 #1F3A5F !important;
+        }
+        body.tema-aventura .rotina-scope .rotina-chip,
+        body.tema-aventura .rotina-scope .rotina-badge {
+            border: 2px solid #1F3A5F !important;
+            border-radius: 999px !important;
+            box-shadow: 2px 2px 0 #1F3A5F !important;
+        }
+        body.tema-aventura .rotina-scope .rotina-bar-track {
+            height: 11px;
+            background: #E6F4FC !important;
+            border: 2px solid #1F3A5F !important;
+            border-radius: 999px !important;
+        }
+        body.tema-aventura .rotina-scope .rotina-drop-active {
+            outline: 3px dashed #29A8DF !important;
+        }
+
+        /* ============================================================
+           ABA INÍCIO (PADRÃO / COMIC / AVENTURA)
+           ============================================================ */
+        body.inicio-ativa::before {
+            opacity: 0.05 !important;
+        }
+        .inicio-hero,
+        .inicio-card,
+        .inicio-modal {
+            background: linear-gradient(145deg, #eff3f7, #e0e6ec);
+            border: 1px solid rgba(255, 255, 255, 0.78);
+            border-radius: 26px;
+            box-shadow: var(--neu-shadow-out);
+            color: var(--ink);
+        }
+        .inicio-hero-art {
+            border-radius: 22px;
+            border: 2px solid rgba(255, 255, 255, 0.85);
+            box-shadow: var(--neu-shadow-sm);
+        }
+        .inicio-kicker {
+            background: var(--lime);
+            color: var(--ink);
+            border-radius: 999px;
+        }
+        .inicio-segmented {
+            background: var(--neu-inset);
+            border-radius: 999px;
+            box-shadow: var(--neu-shadow-in);
+        }
+        .inicio-seg-btn {
+            border-radius: 999px;
+            color: #475569;
+        }
+        .inicio-seg-btn.ativo {
+            background: linear-gradient(145deg, #d3f63f, #b5de14);
+            color: var(--ink);
+            box-shadow: 2px 2px 6px rgba(120, 150, 10, 0.35);
+        }
+        .inicio-btn,
+        .inicio-ring-legend,
+        .inicio-action-btn,
+        .inicio-alert-pill,
+        .inicio-chip {
+            border-radius: 999px;
+        }
+        .inicio-btn,
+        .inicio-ring-legend,
+        .inicio-action-btn {
+            background: linear-gradient(145deg, #f1f5f9, #dde4ea);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: var(--neu-shadow-sm);
+            color: var(--ink);
+        }
+        .inicio-btn.ativo,
+        .inicio-action-btn.destaque {
+            background: linear-gradient(145deg, #d3f63f, #b5de14);
+            color: var(--ink);
+        }
+        .inicio-badge {
+            border-radius: 999px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+        }
+        .inicio-chip {
+            background: #2f4a49;
+            color: #ffffff;
+        }
+
+        /* Tema Comic na aba Início */
+        body.tema-comic .inicio-hero,
+        body.tema-comic .inicio-card,
+        body.tema-comic .inicio-modal {
+            background: #1E2229 !important;
+            color: #F4F1E8 !important;
+            border: 3px solid #08090B !important;
+            border-radius: 6px !important;
+            box-shadow: 5px 5px 0 #08090B !important;
+        }
+        body.tema-comic .inicio-hero-art {
+            border: 3px solid #08090B !important;
+            border-radius: 4px !important;
+            box-shadow: 4px 4px 0 #F5B800 !important;
+        }
+        body.tema-comic .inicio-title {
+            font-family: 'Barlow Condensed', 'Bangers', Impact, sans-serif !important;
+            font-style: italic !important;
+            font-weight: 900 !important;
+            text-transform: uppercase;
+            letter-spacing: 0.02em !important;
+        }
+        body.tema-comic .inicio-kicker {
+            background: #F5B800 !important;
+            color: #141619 !important;
+            border: 2px solid #08090B !important;
+            border-radius: 2px !important;
+            box-shadow: 2px 2px 0 #08090B !important;
+            transform: rotate(-1.5deg);
+        }
+        body.tema-comic .inicio-segmented {
+            background: #141619 !important;
+            border: 2px solid #08090B !important;
+            border-radius: 4px !important;
+            box-shadow: none !important;
+        }
+        body.tema-comic .inicio-seg-btn {
+            color: #A6ADBA !important;
+            border-radius: 2px !important;
+        }
+        body.tema-comic .inicio-seg-btn.ativo {
+            background: #F5B800 !important;
+            color: #141619 !important;
+            box-shadow: none !important;
+        }
+        body.tema-comic .inicio-btn,
+        body.tema-comic .inicio-ring-legend,
+        body.tema-comic .inicio-action-btn {
+            background: #141619 !important;
+            color: #F4F1E8 !important;
+            border: 2px solid #08090B !important;
+            border-radius: 4px !important;
+            box-shadow: 3px 3px 0 #08090B !important;
+        }
+        body.tema-comic .inicio-btn.ativo,
+        body.tema-comic .inicio-action-btn.destaque {
+            background: #F5B800 !important;
+            color: #141619 !important;
+        }
+        body.tema-comic .inicio-badge,
+        body.tema-comic .inicio-alert-pill,
+        body.tema-comic .inicio-chip {
+            border: 2px solid #08090B !important;
+            border-radius: 3px !important;
+            box-shadow: 2px 2px 0 #08090B !important;
+        }
+        body.tema-comic .inicio-badge {
+            transform: rotate(-2deg);
+        }
+        body.tema-comic .inicio-modal input,
+        body.tema-comic .inicio-modal select {
+            background: #141619 !important;
+            color: #F4F1E8 !important;
+            border: 2px solid #08090B !important;
+            border-radius: 4px !important;
+        }
+
+        /* Tema Aventura na aba Início */
+        body.tema-aventura .inicio-hero,
+        body.tema-aventura .inicio-card,
+        body.tema-aventura .inicio-modal {
+            background: #FFFDF5 !important;
+            color: #1F3A5F !important;
+            border: 3px solid #1F3A5F !important;
+            border-radius: 22px 28px 20px 28px / 28px 20px 28px 22px !important;
+            box-shadow: 4px 4px 0 #1F3A5F !important;
+        }
+        body.tema-aventura .inicio-hero {
+            background: linear-gradient(125deg, #E6F6FF 0%, #FFFDF5 58%, #FFF4C2 100%) !important;
+        }
+        body.tema-aventura .inicio-hero-art {
+            border: 3px solid #1F3A5F !important;
+            border-radius: 20px !important;
+            box-shadow: 3px 3px 0 #1F3A5F !important;
+        }
+        body.tema-aventura .inicio-title {
+            font-family: 'Fredoka', system-ui, sans-serif !important;
+            font-weight: 700 !important;
+        }
+        body.tema-aventura .inicio-kicker {
+            background: #FF7EB6 !important;
+            color: #1F3A5F !important;
+            border: 2px solid #1F3A5F !important;
+            box-shadow: 2px 2px 0 #1F3A5F !important;
+        }
+        body.tema-aventura .inicio-segmented {
+            background: #EBF7FF !important;
+            border: 2px solid #1F3A5F !important;
+            box-shadow: none !important;
+        }
+        body.tema-aventura .inicio-seg-btn {
+            color: #4A6384 !important;
+        }
+        body.tema-aventura .inicio-seg-btn.ativo {
+            background: #F7C631 !important;
+            color: #1F3A5F !important;
+            border: 2px solid #1F3A5F !important;
+            box-shadow: none !important;
+        }
+        body.tema-aventura .inicio-btn,
+        body.tema-aventura .inicio-ring-legend,
+        body.tema-aventura .inicio-action-btn {
+            background: #FFFDF5 !important;
+            color: #1F3A5F !important;
+            border: 2px solid #1F3A5F !important;
+            box-shadow: 3px 3px 0 #1F3A5F !important;
+        }
+        body.tema-aventura .inicio-btn.ativo,
+        body.tema-aventura .inicio-action-btn.destaque {
+            background: #6BCB77 !important;
+            color: #1F3A5F !important;
+        }
+        body.tema-aventura .inicio-badge,
+        body.tema-aventura .inicio-alert-pill,
+        body.tema-aventura .inicio-chip {
+            border: 2px solid #1F3A5F !important;
+            box-shadow: 2px 2px 0 #1F3A5F !important;
+        }
+        body.tema-aventura .inicio-chip {
+            background: #29A8DF !important;
+            color: #FFFDF5 !important;
+        }
+        body.tema-aventura .inicio-modal input,
+        body.tema-aventura .inicio-modal select {
+            background: #EBF7FF !important;
+            color: #1F3A5F !important;
+            border: 2px solid #1F3A5F !important;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased pb-24 md:pb-8">
+    <div id="root"></div>
+
+    <script>
+        (function () {
+            var firebaseConfig = {
+                apiKey: "AIzaSyA0pd5yT4zc7e36kqww4iFdOFg0qbAL4ao",
+                authDomain: "central-compras-3305a.firebaseapp.com",
+                projectId: "central-compras-3305a",
+                appId: "1:1014698573272:web:e1f69c5496e1790e0d86ad"
+            };
+
+            var cloudOk = !!firebaseConfig.apiKey && firebaseConfig.apiKey.indexOf('COLE') !== 0;
+            var limpar = function (obj) { return JSON.parse(JSON.stringify(obj)); };
+
+            if (cloudOk) {
+                try {
+                    firebase.initializeApp(firebaseConfig);
+                    var auth = firebase.auth();
+                    var db = firebase.firestore();
+                    var col = function (nome, escopo) {
+                        var esc = (typeof escopo === 'object' && escopo) ? escopo.escopo : escopo;
+                        if (esc === 'pessoal') {
+                            var uid = (typeof escopo === 'object' && escopo && escopo.uid) || (auth.currentUser && auth.currentUser.uid);
+                            if (!uid) throw new Error('Usuário não autenticado para escopo pessoal.');
+                            return db.collection('usuarios').doc(String(uid)).collection(nome);
+                        }
+                        return db.collection('casas').doc('familia').collection(nome);
+                    };
+
+                    window.CloudBackend = {
+                        mode: 'nuvem',
+                        onAuthChange: function (cb) { return auth.onAuthStateChanged(cb); },
+                        signIn: async function () {
+                            var provider = new firebase.auth.GoogleAuthProvider();
+                            try {
+                                await auth.signInWithPopup(provider);
+                            } catch (e) {
+                                if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') {
+                                    return auth.signInWithRedirect(provider);
+                                }
+                                if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') throw e;
+                            }
+                        },
+                        signOut: function () { return auth.signOut(); },
+                        subscribeCollection: function (nome, onData, onErr, escopo) {
+                            return col(nome, escopo).onSnapshot(function (snap) {
+                                onData(snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }));
+                            }, onErr);
+                        },
+                        saveDoc: function (nome, id, data, escopo) {
+                            return col(nome, escopo).doc(String(id)).set(limpar(data), { merge: true });
+                        },
+                        removeDoc: function (nome, id, escopo) {
+                            return col(nome, escopo).doc(String(id)).delete();
+                        },
+                        batchOps: async function (ops, escopo) {
+                            var lista = ops || [];
+                            for (var i = 0; i < lista.length; i += 450) {
+                                var batch = db.batch();
+                                lista.slice(i, i + 450).forEach(function (op) {
+                                    var ref = col(op.col, op.escopo || escopo).doc(String(op.id));
+                                    if (op.type === 'delete') batch.delete(ref);
+                                    else batch.set(ref, limpar(op.data), { merge: true });
+                                });
+                                await batch.commit();
+                            }
+                        }
+                    };
+                } catch (e) {
+                    console.error('Erro ao iniciar o Firebase', e);
+                    cloudOk = false;
+                }
+            }
+
+            if (!cloudOk) {
+                var listeners = {};
+                var prefixo = function (escopo) {
+                    var esc = (typeof escopo === 'object' && escopo) ? escopo.escopo : escopo;
+                    if (esc === 'pessoal') {
+                        var uid = (typeof escopo === 'object' && escopo && escopo.uid) || 'local';
+                        return 'cc2_pessoal_' + uid + '_';
+                    }
+                    return 'cc2_';
+                };
+                var chave = function (nome, escopo) { return prefixo(escopo) + nome; };
+                var ler = function (nome, escopo) { try { return JSON.parse(localStorage.getItem(chave(nome, escopo)) || '{}'); } catch (e) { return {}; } };
+                var gravar = function (nome, obj, escopo) {
+                    try { localStorage.setItem(chave(nome, escopo), JSON.stringify(obj)); }
+                    catch (e) { alert('Armazenamento do navegador cheio. Remova fotos ou exporte um backup.'); }
+                };
+                var lista = function (nome, escopo) {
+                    var o = ler(nome, escopo);
+                    return Object.keys(o).map(function (id) { return Object.assign({ id: id }, o[id]); });
+                };
+                var emitir = function (k) {
+                    (listeners[k] || []).forEach(function (fn) {
+                        var o = {};
+                        try { o = JSON.parse(localStorage.getItem(k) || '{}'); } catch (e) {}
+                        fn(Object.keys(o).map(function (id) { return Object.assign({ id: id }, o[id]); }));
+                    });
+                };
+                window.addEventListener('storage', function (e) {
+                    if (e.key && e.key.indexOf('cc2_') === 0) emitir(e.key);
+                });
+
+                window.CloudBackend = {
+                    mode: 'local',
+                    onAuthChange: function (cb) { setTimeout(function () { cb({ uid: 'local', email: '' }); }, 0); return function () {}; },
+                    signIn: async function () {},
+                    signOut: async function () {},
+                    subscribeCollection: function (nome, onData, onErr, escopo) {
+                        var k = chave(nome, escopo);
+                        listeners[k] = listeners[k] || [];
+                        listeners[k].push(onData);
+                        setTimeout(function () { onData(lista(nome, escopo)); }, 0);
+                        return function () { listeners[k] = listeners[k].filter(function (f) { return f !== onData; }); };
+                    },
+                    saveDoc: async function (nome, id, data, escopo) {
+                        var o = ler(nome, escopo);
+                        o[String(id)] = Object.assign({}, o[String(id)] || {}, limpar(data));
+                        gravar(nome, o, escopo);
+                        emitir(chave(nome, escopo));
+                    },
+                    removeDoc: async function (nome, id, escopo) {
+                        var o = ler(nome, escopo);
+                        delete o[String(id)];
+                        gravar(nome, o, escopo);
+                        emitir(chave(nome, escopo));
+                    },
+                    batchOps: async function (ops, escopo) {
+                        var cols = {};
+                        (ops || []).forEach(function (op) {
+                            var esc = op.escopo || escopo;
+                            var o = ler(op.col, esc);
+                            if (op.type === 'delete') delete o[String(op.id)];
+                            else o[String(op.id)] = Object.assign({}, o[String(op.id)] || {}, limpar(op.data));
+                            gravar(op.col, o, esc);
+                            cols[chave(op.col, esc)] = true;
+                        });
+                        Object.keys(cols).forEach(emitir);
+                    }
+                };
+            }
+
+            if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+                window.addEventListener('load', function () {
+                    navigator.serviceWorker.register('./sw.js').catch(function () {});
+                });
+            }
+        })();
+    </script>
+
+    <script type="text/babel" src="./core/utils.jsx"></script>
+    <script type="text/babel" src="./modulos/inicio.jsx"></script>
+    <script type="text/babel" src="./modulos/compras.jsx"></script>
+    <script type="text/babel" src="./modulos/treinos.jsx"></script>
+    <script type="text/babel" src="./modulos/estudos/estudos_core.jsx"></script>
+    <script type="text/babel" src="./modulos/estudos/estudos_painel.jsx"></script>
+    <script type="text/babel" src="./modulos/estudos/estudos_academico.jsx"></script>
+    <script type="text/babel" src="./modulos/estudos/estudos_planejamento.jsx"></script>
+    <script type="text/babel" src="./modulos/estudos/estudos_recursos.jsx"></script>
+    <script type="text/babel" src="./modulos/estudos/estudos.jsx"></script>
+    <script type="text/babel" src="./modulos/financas.jsx"></script>
+    <script type="text/babel" src="./modulos/casa.jsx"></script>
+    <script type="text/babel" src="./modulos/lazer.jsx"></script>
+    <script type="text/babel" src="./modulos/rotina/rotina_core.jsx"></script>
+    <script type="text/babel" src="./modulos/rotina/rotina.jsx"></script>
+    <script type="text/babel" src="./modulos/dieta.jsx"></script>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        const { CB, Icon, ModuloInicio, ModuloCompras, ModuloTreinos, ModuloEstudos, ModuloFinancas, ModuloCasa, ModuloLazer, ModuloRotina, ModuloDieta } = window;
+
+        const AREAS_HUB = [
+            { id: 'inicio', nome: 'Início', icone: 'layout-grid' },
+            { id: 'rotina', nome: 'Rotina', icone: 'calendar' },
+            { id: 'compras', nome: 'Compras & Estoque', icone: 'shopping-bag' },
+            { id: 'treinos', nome: 'Treinos', icone: 'dumbbell' },
+            { id: 'dieta', nome: 'Dieta', icone: 'utensils' },
+            { id: 'estudos', nome: 'Estudos', icone: 'graduation-cap' },
+            { id: 'financas', nome: 'Finanças', icone: 'wallet' },
+            { id: 'casa', nome: 'Casa', icone: 'home' },
+            { id: 'lazer', nome: 'Lazer & Social', icone: 'sparkles' }
+        ];
+
+        function MiniTimerGlobal({ timerEstudo, onAbrirEstudos }) {
+            const [agora, setAgora] = useState(Date.now());
+            useEffect(() => {
+                if (!timerEstudo || !timerEstudo.rodando) return;
+                const id = setInterval(() => setAgora(Date.now()), 1000);
+                return () => clearInterval(id);
+            }, [timerEstudo && timerEstudo.rodando]);
+            if (!timerEstudo) return null;
+            const seg = (Number(timerEstudo.acumulado_seg) || 0) + (timerEstudo.rodando && timerEstudo.ultimo_inicio_ms ? Math.max(0, Math.floor((agora - timerEstudo.ultimo_inicio_ms) / 1000)) : 0);
+            const txt = window.EstudosCore ? window.EstudosCore.formatarCronometro(seg) : `${Math.floor(seg / 60)}m`;
+            return (
+                <button
+                    onClick={onAbrirEstudos}
+                    className="fixed bottom-20 md:bottom-6 right-4 z-50 neu-pill-lime px-4 py-2.5 rounded-full text-xs font-bold shadow-xl flex items-center gap-2"
+                    title="Voltar para o cronômetro de Estudos"
+                >
+                    <Icon name="clock" className="w-4 h-4" />
+                    <span className="font-mono">{txt}</span>
+                    <span className="hidden sm:inline max-w-[120px] truncate">• {timerEstudo.materia_nome || 'Estudo'}</span>
+                </button>
+            );
+        }
+
+        function MiniTimerDescansoGlobal({ descansoTreino, setDescansoTreino, visivel, onAbrirTreinos }) {
+            const [agora, setAgora] = useState(Date.now());
+            useEffect(() => {
+                if (!descansoTreino || !descansoTreino.fim_ms || descansoTreino.notificado) return;
+                setAgora(Date.now());
+                const id = setInterval(() => setAgora(Date.now()), 500);
+                return () => clearInterval(id);
+            }, [descansoTreino && descansoTreino.fim_ms, descansoTreino && descansoTreino.notificado]);
+
+            const restanteSeg = (descansoTreino && descansoTreino.fim_ms)
+                ? Math.max(0, Math.ceil((descansoTreino.fim_ms - agora) / 1000))
+                : 0;
+
+            useEffect(() => {
+                if (!descansoTreino || !descansoTreino.fim_ms || descansoTreino.notificado) return;
+                if (restanteSeg <= 0) {
+                    if (window.notificarFimDescanso) window.notificarFimDescanso(descansoTreino);
+                    setDescansoTreino(prev => prev ? { ...prev, notificado: true } : null);
+                }
+            }, [restanteSeg, descansoTreino, setDescansoTreino]);
+
+            if (!visivel || !descansoTreino) return null;
+
+            const pronto = Boolean(descansoTreino.notificado) || restanteSeg <= 0;
+            const mm = String(Math.floor(restanteSeg / 60)).padStart(2, '0');
+            const ss = String(restanteSeg % 60).padStart(2, '0');
+
+            return (
+                <div className={`fixed bottom-20 md:bottom-6 left-4 md:left-[264px] z-50 rounded-full shadow-xl flex items-center gap-2 px-3.5 py-2 text-xs font-bold border border-white/70 ${pronto ? 'bg-emerald-600 text-white animate-pulse' : 'neu-pill-accent'}`}>
+                    <button onClick={onAbrirTreinos} className="flex items-center gap-2" title="Voltar para Treinos">
+                        <Icon name="dumbbell" className="w-4 h-4" />
+                        <span className="font-mono">{pronto ? 'Descanso pronto!' : `${mm}:${ss}`}</span>
+                        {descansoTreino.exercicio && (
+                            <span className="hidden sm:inline max-w-[130px] truncate opacity-90">• {descansoTreino.exercicio}</span>
+                        )}
+                    </button>
+                    <button
+                        onClick={() => setDescansoTreino(null)}
+                        className="ml-1 w-5 h-5 rounded-full bg-black/20 hover:bg-black/35 flex items-center justify-center text-[11px]"
+                        title="Fechar timer de descanso"
+                    >
+                        ×
+                    </button>
+                </div>
+            );
+        }
+
+        const TEMA_POR_EMAIL = {
+            'leosantos.r25@gmail.com': 'comic',
+            'anatherezafnbf@gmail.com': 'aventura',
+            'anatehrezafnbf@gmail.com': 'aventura',
+        };
+
+        const ARTES_COMIC = [
+            { id: '', nome: 'Papel (Sem arte)', src: '' },
+            { id: 'central', nome: 'Central', src: 'art/central.jpg' },
+            { id: 'compras', nome: 'Compras', src: 'art/compras.jpg' },
+            { id: 'estudos', nome: 'Estudos', src: 'art/estudos.jpg' },
+            { id: 'treinos', nome: 'Treinos', src: 'art/treinos.jpg' },
+            { id: 'casa', nome: 'Casa', src: 'art/casa.jpg' },
+            { id: 'rotina', nome: 'Rotina', src: 'art/rotina.jpg' },
+            { id: 'financas', nome: 'Finanças', src: 'art/financas.jpg' },
+            { id: 'projetos', nome: 'Projetos', src: 'art/projetos.jpg' },
+            { id: 'desenvolvimento', nome: 'Desenv.', src: 'art/desenvolvimento.jpg' },
+            { id: 'lazer', nome: 'Lazer', src: 'art/lazer.jpg' },
+            { id: 'social', nome: 'Social', src: 'art/social.jpg' },
+        ];
+
+        const ARTES_AVENTURA = [
+            { id: '', nome: 'Creme (Sem arte)', src: '' },
+            { id: 'mascote', nome: 'Mascote', src: 'art/aventura/mascote.jpg' },
+            { id: 'compras', nome: 'Compras', src: 'art/aventura/compras.jpg' },
+            { id: 'estudos', nome: 'Estudos', src: 'art/aventura/estudos.jpg' },
+            { id: 'treinos', nome: 'Treinos', src: 'art/aventura/treinos.jpg' },
+            { id: 'casa', nome: 'Casa', src: 'art/aventura/casa.jpg' },
+            { id: 'rotina', nome: 'Rotina', src: 'art/aventura/rotina.jpg' },
+            { id: 'financas', nome: 'Finanças', src: 'art/aventura/financas.jpg' },
+            { id: 'projetos', nome: 'Projetos', src: 'art/aventura/projetos.jpg' },
+            { id: 'desenvolvimento', nome: 'Desenv.', src: 'art/aventura/desenvolvimento.jpg' },
+            { id: 'lazer', nome: 'Lazer', src: 'art/aventura/lazer.jpg' },
+            { id: 'social', nome: 'Social', src: 'art/aventura/social.jpg' },
+        ];
+
+        const ARTES_POR_TEMA = {
+            comic: ARTES_COMIC,
+            aventura: ARTES_AVENTURA,
+        };
+
+        const TEMA_CLASSES = ['tema-comic', 'tema-aventura'];
+
+        function App() {
+            const [user, setUser] = useState(null);
+            const [authPronto, setAuthPronto] = useState(false);
+            const [erroLogin, setErroLogin] = useState('');
+            const [toast, setToast] = useState(null);
+            const [moduloAtivo, setModuloAtivo] = useState('inicio');
+            const [destinoSubAba, setDestinoSubAba] = useState(null);
+            const [timerEstudo, setTimerEstudo] = useState(null);
+            const [descansoTreino, setDescansoTreino] = useState(null);
+            const [arteFundo, setArteFundo] = useState('');
+            const [seletorFundoAberto, setSeletorFundoAberto] = useState(false);
+
+            const abrirModulo = (id, subAba = null, acao = null) => {
+                setModuloAtivo(id);
+                if (subAba || acao) {
+                    setDestinoSubAba({ modulo: id, aba: subAba, acao, token: Date.now() });
+                } else {
+                    setDestinoSubAba(null);
+                }
+            };
+
+            const temaAtivo = TEMA_POR_EMAIL[((user && user.email) || '').toLowerCase()] || 'padrao';
+            const artesTema = ARTES_POR_TEMA[temaAtivo] || null;
+            const temSeletorFundo = Boolean(artesTema);
+
+            const mostrarToast = (msg, tipo = 'sucesso') => {
+                setToast({ msg, tipo });
+                setTimeout(() => setToast(null), 3500);
+            };
+
+            const executar = async (fn, erroMsg = 'Não foi possível concluir a operação.') => {
+                try { await fn(); return true; }
+                catch (err) { console.error(err); mostrarToast(erroMsg, 'erro'); return false; }
+            };
+
+            const sair = () => { if (confirm('Sair da sua conta neste aparelho?')) CB.signOut(); };
+
+            useEffect(() => {
+                return CB.onAuthChange((u) => {
+                    setUser(u || null);
+                    setAuthPronto(true);
+                });
+            }, []);
+
+            // Persistência isolada por UID do tema e imagem de fundo
+            useEffect(() => {
+                TEMA_CLASSES.forEach((c) => document.body.classList.remove(c));
+                if (temaAtivo !== 'padrao') document.body.classList.add(`tema-${temaAtivo}`);
+                return () => TEMA_CLASSES.forEach((c) => document.body.classList.remove(c));
+            }, [temaAtivo]);
+
+            useEffect(() => {
+                document.body.classList.toggle('inicio-ativa', moduloAtivo === 'inicio');
+                return () => document.body.classList.remove('inicio-ativa');
+            }, [moduloAtivo]);
+
+            useEffect(() => {
+                if (!user || !user.uid || !temSeletorFundo) return;
+                const padraoTema = temaAtivo === 'comic' ? 'central' : 'mascote';
+                try {
+                    const salvo = localStorage.getItem(`cc2_${temaAtivo}_bg_${user.uid}`);
+                    setArteFundo(salvo !== null ? salvo : padraoTema);
+                } catch (e) { setArteFundo(padraoTema); }
+            }, [user && user.uid, temaAtivo, temSeletorFundo]);
+
+            useEffect(() => {
+                if (!artesTema) {
+                    document.body.style.setProperty('--comic-bg-art', 'none');
+                    return;
+                }
+                const item = artesTema.find((a) => a.id === arteFundo);
+                document.body.style.setProperty('--comic-bg-art', item && item.src ? `url('${item.src}')` : 'none');
+                if (user && user.uid) {
+                    try { localStorage.setItem(`cc2_${temaAtivo}_bg_${user.uid}`, arteFundo); } catch (e) {}
+                }
+            }, [artesTema, temaAtivo, arteFundo, user && user.uid]);
+
+            // Persistência isolada por UID do cronômetro de estudos
+            useEffect(() => {
+                if (!user || !user.uid) { setTimerEstudo(null); return; }
+                try {
+                    const salvo = localStorage.getItem(`cc2_estudo_timer_${user.uid}`);
+                    setTimerEstudo(salvo ? JSON.parse(salvo) : null);
+                } catch (e) { setTimerEstudo(null); }
+            }, [user && user.uid]);
+
+            useEffect(() => {
+                if (!user || !user.uid) return;
+                try {
+                    const k = `cc2_estudo_timer_${user.uid}`;
+                    if (timerEstudo) localStorage.setItem(k, JSON.stringify(timerEstudo));
+                    else localStorage.removeItem(k);
+                } catch (e) {}
+            }, [timerEstudo, user && user.uid]);
+
+            // Persistência isolada por UID do timer de descanso de Treinos
+            useEffect(() => {
+                if (!user || !user.uid) { setDescansoTreino(null); return; }
+                try {
+                    const salvo = localStorage.getItem(`cc2_treino_descanso_${user.uid}`);
+                    if (!salvo) { setDescansoTreino(null); return; }
+                    const parsed = JSON.parse(salvo);
+                    if (!parsed || !parsed.fim_ms || (Date.now() - parsed.fim_ms > 30 * 60 * 1000)) {
+                        localStorage.removeItem(`cc2_treino_descanso_${user.uid}`);
+                        setDescansoTreino(null);
+                    } else if (Date.now() >= parsed.fim_ms && !parsed.notificado) {
+                        const atrasoMs = Date.now() - parsed.fim_ms;
+                        if (atrasoMs < 15000 && window.notificarFimDescanso) {
+                            window.notificarFimDescanso(parsed);
+                        }
+                        setDescansoTreino({ ...parsed, notificado: true });
+                    } else {
+                        setDescansoTreino(parsed);
+                    }
+                } catch (e) { setDescansoTreino(null); }
+            }, [user && user.uid]);
+
+            useEffect(() => {
+                if (!user || !user.uid) return;
+                try {
+                    const k = `cc2_treino_descanso_${user.uid}`;
+                    if (descansoTreino) localStorage.setItem(k, JSON.stringify(descansoTreino));
+                    else localStorage.removeItem(k);
+                } catch (e) {}
+            }, [descansoTreino, user && user.uid]);
+
+            if (!authPronto) return <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">Carregando...</div>;
+
+            if (!user) {
+                return (
+                    <div className="min-h-screen flex items-center justify-center p-6 bg-slate-50">
+                        <div className="bg-white rounded-3xl shadow-lg p-8 max-w-sm w-full text-center space-y-4 border border-slate-200">
+                            <div className="mx-auto bg-violet-700 w-14 h-14 rounded-2xl flex items-center justify-center text-2xl">🛒</div>
+                            <h1 className="text-xl font-bold text-violet-800">Central de Compras da Casa</h1>
+                            <p className="text-xs text-slate-500">Entre com a conta Google autorizada para sincronizar seus dados em todos os aparelhos.</p>
+                            {erroLogin && <p className="text-xs text-rose-600">{erroLogin}</p>}
+                            <button onClick={async () => { try { setErroLogin(''); await CB.signIn(); } catch (e) { setErroLogin('Erro ao entrar: ' + e.message); } }} className="w-full bg-violet-700 hover:bg-violet-600 text-white py-3 rounded-xl text-sm font-bold shadow">
+                                Entrar com Google
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <>
+                    {toast && (
+                        <div className={`fixed top-4 right-4 z-[60] text-white px-4 py-3 rounded-2xl shadow-xl flex items-center space-x-2 ${toast.tipo === 'erro' ? 'bg-rose-700' : 'bg-violet-700'}`}>
+                            <Icon name={toast.tipo === 'erro' ? 'alert-circle' : 'check-circle'} className="w-5 h-5" />
+                            <span className="font-medium text-xs sm:text-sm">{toast.msg}</span>
+                        </div>
+                    )}
+
+                    <div className={(moduloAtivo === 'compras' || moduloAtivo === 'treinos' || moduloAtivo === 'estudos' || moduloAtivo === 'financas' || moduloAtivo === 'casa' || moduloAtivo === 'lazer' || moduloAtivo === 'rotina' || moduloAtivo === 'dieta') ? 'md:pl-[264px]' : ''}>
+                        <div className="max-w-6xl mx-auto px-4 md:px-7 pt-3 flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1 whitespace-nowrap">Áreas:</span>
+                                {AREAS_HUB.map(area => (
+                                    <button
+                                        key={area.id}
+                                        onClick={() => abrirModulo(area.id)}
+                                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap ${
+                                            moduloAtivo === area.id
+                                                ? 'neu-pill-lime font-bold'
+                                                : 'neu-icon-btn text-slate-600 hover:text-slate-900'
+                                        }`}
+                                    >
+                                        <Icon name={area.icone} className="w-3.5 h-3.5" />
+                                        <span>{area.nome}</span>
+                                    </button>
+                                ))}
+                            </div>
+
+                            {temSeletorFundo && (
+                                <div className="relative shrink-0">
+                                    <button
+                                        type="button"
+                                        onClick={() => setSeletorFundoAberto((v) => !v)}
+                                        className="neu-icon-btn flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold whitespace-nowrap"
+                                        title="Alterar imagem de fundo"
+                                    >
+                                        <span>🖼️</span>
+                                        <span className="hidden sm:inline">Fundo</span>
+                                    </button>
+                                    {seletorFundoAberto && (
+                                        <div className="neu-card absolute right-0 top-10 z-50 w-64 p-3">
+                                            <div className="flex items-center justify-between mb-2">
+                                                <span className="font-display text-base uppercase">Imagem de Fundo</span>
+                                                <button type="button" onClick={() => setSeletorFundoAberto(false)} className="text-xs font-bold px-1.5 py-0.5">✕</button>
+                                            </div>
+                                            <div className="grid grid-cols-3 gap-1.5 max-h-60 overflow-y-auto">
+                                                {artesTema.map((art) => (
+                                                    <button
+                                                        key={art.id || 'none'}
+                                                        type="button"
+                                                        onClick={() => { setArteFundo(art.id); setSeletorFundoAberto(false); }}
+                                                        className={`p-1 text-[10px] font-bold text-center transition border-2 border-current rounded ${
+                                                            arteFundo === art.id ? 'neu-pill-lime' : 'bg-white/80 hover:bg-white'
+                                                        }`}
+                                                    >
+                                                        {art.src ? (
+                                                            <img src={art.src} alt={art.nome} className="w-full h-10 object-cover rounded-sm mb-1 border border-current" />
+                                                        ) : (
+                                                            <div className="w-full h-10 flex items-center justify-center bg-black/5 rounded-sm mb-1 border border-current text-xs">∅</div>
+                                                        )}
+                                                        <span className="block truncate">{art.nome}</span>
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {moduloAtivo === 'inicio' && (
+                        <ModuloInicio
+                            user={user}
+                            temaAtivo={temaAtivo}
+                            mostrarToast={mostrarToast}
+                            executar={executar}
+                            sair={sair}
+                            onAbrirModulo={abrirModulo}
+                            timerEstudo={timerEstudo}
+                            descansoTreino={descansoTreino}
+                        />
+                    )}
+                    {moduloAtivo === 'compras' && (
+                        <ModuloCompras
+                            user={user}
+                            mostrarToast={mostrarToast}
+                            executar={executar}
+                            sair={sair}
+                            subAbaInicial={destinoSubAba && destinoSubAba.modulo === 'compras' ? destinoSubAba : null}
+                        />
+                    )}
+                    {moduloAtivo === 'treinos' && (
+                        <ModuloTreinos
+                            user={user}
+                            mostrarToast={mostrarToast}
+                            executar={executar}
+                            sair={sair}
+                            descansoTreino={descansoTreino}
+                            setDescansoTreino={setDescansoTreino}
+                            subAbaInicial={destinoSubAba && destinoSubAba.modulo === 'treinos' ? destinoSubAba : null}
+                        />
+                    )}
+                    {moduloAtivo === 'estudos' && (
+                        <ModuloEstudos
+                            user={user}
+                            mostrarToast={mostrarToast}
+                            executar={executar}
+                            sair={sair}
+                            timerEstudo={timerEstudo}
+                            setTimerEstudo={setTimerEstudo}
+                            subAbaInicial={destinoSubAba && destinoSubAba.modulo === 'estudos' ? destinoSubAba : null}
+                        />
+                    )}
+                    {moduloAtivo === 'financas' && (
+                        <ModuloFinancas
+                            user={user}
+                            temaAtivo={temaAtivo}
+                            mostrarToast={mostrarToast}
+                            executar={executar}
+                            sair={sair}
+                            subAbaInicial={destinoSubAba && destinoSubAba.modulo === 'financas' ? destinoSubAba : null}
+                        />
+                    )}
+                    {moduloAtivo === 'casa' && (
+                        <ModuloCasa
+                            user={user}
+                            temaAtivo={temaAtivo}
+                            mostrarToast={mostrarToast}
+                            executar={executar}
+                            sair={sair}
+                            subAbaInicial={destinoSubAba && destinoSubAba.modulo === 'casa' ? destinoSubAba : null}
+                        />
+                    )}
+                    {moduloAtivo === 'lazer' && (
+                        <ModuloLazer
+                            user={user}
+                            temaAtivo={temaAtivo}
+                            mostrarToast={mostrarToast}
+                            executar={executar}
+                            sair={sair}
+                            subAbaInicial={destinoSubAba && destinoSubAba.modulo === 'lazer' ? destinoSubAba : null}
+                        />
+                    )}
+                    {moduloAtivo === 'rotina' && (
+                        <ModuloRotina
+                            user={user}
+                            temaAtivo={temaAtivo}
+                            mostrarToast={mostrarToast}
+                            executar={executar}
+                            sair={sair}
+                            onAbrirModulo={abrirModulo}
+                            subAbaInicial={destinoSubAba && destinoSubAba.modulo === 'rotina' ? destinoSubAba : null}
+                        />
+                    )}
+                    {moduloAtivo === 'dieta' && ModuloDieta && (
+                        <ModuloDieta
+                            user={user}
+                            temaAtivo={temaAtivo}
+                            mostrarToast={mostrarToast}
+                            executar={executar}
+                            sair={sair}
+                            subAbaInicial={destinoSubAba && destinoSubAba.modulo === 'dieta' ? destinoSubAba : null}
+                        />
+                    )}
+                    {moduloAtivo !== 'estudos' && (
+                        <MiniTimerGlobal
+                            timerEstudo={timerEstudo}
+                            onAbrirEstudos={() => setModuloAtivo('estudos')}
+                        />
+                    )}
+                    <MiniTimerDescansoGlobal
+                        descansoTreino={descansoTreino}
+                        setDescansoTreino={setDescansoTreino}
+                        visivel={moduloAtivo !== 'treinos'}
+                        onAbrirTreinos={() => setModuloAtivo('treinos')}
+                    />
+                    {window.MonitorLembreteAguaGlobal && (
+                        <window.MonitorLembreteAguaGlobal user={user} mostrarToast={mostrarToast} />
+                    )}
+                </>
+            );
+        }
+
+        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+</body>
+</html>
