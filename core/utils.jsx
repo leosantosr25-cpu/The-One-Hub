@@ -152,7 +152,7 @@ function calcularDiasParaVencer(dataStr) {
 async function chamarGeminiJSON(apiKey, parts, opts = {}) {
     const chave = (apiKey || localStorage.getItem('gemini_api_key') || '').trim();
     if (!chave) throw new Error('Chave GEMINI_API_KEY não configurada nas Configurações.');
-    const modelos = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+    const modelos = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
     let ultimoErro = null;
     for (const mod of modelos) {
         try {

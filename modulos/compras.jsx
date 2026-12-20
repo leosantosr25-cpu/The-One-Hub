@@ -317,13 +317,7 @@ function ModuloCompras({ user, mostrarToast, executar, sair, subAbaInicial }) {
             assinar('shopping_list', setListaCompras, null),
             CB.subscribeCollection('receitas_pessoais', (d) => {
                 setReceitasPessoais(d.sort((a, b) => (a.nome || '').localeCompare(b.nome || '')));
-            }, (err) => console.warn('Erro receitas_pessoais:', err)),
-            CB.subscribeCollection('settings', (docs) => {
-                const ia = docs.find(x => x.id === 'ia');
-                if (ia && ia.gemini_key && !localStorage.getItem('gemini_api_key')) {
-                    localStorage.setItem('gemini_api_key', ia.gemini_key);
-                }
-            }, () => {})
+            }, (err) => console.warn('Erro receitas_pessoais:', err))
         ];
         return () => unsubs.forEach(u => u());
     }, [uid]);
@@ -2627,11 +2621,10 @@ function ModalCompra({ compraParaEditar, focoNF, produtos, lotesValidade, histor
 
         let apiKey = localStorage.getItem('gemini_api_key') || '';
         if (!apiKey) {
-            apiKey = prompt('Digite sua chave GEMINI_API_KEY do Google AI Studio para ler cupons fiscais:') || '';
+            apiKey = prompt('Opcional: digite sua chave GEMINI_API_KEY do Google AI Studio para ler cupons fiscais (fica salva apenas neste dispositivo):') || '';
             if (apiKey.trim()) {
                 apiKey = apiKey.trim();
                 localStorage.setItem('gemini_api_key', apiKey);
-                CB.saveDoc('settings', 'ia', { gemini_key: apiKey });
             } else {
                 return;
             }
@@ -3103,9 +3096,14 @@ function ModalConfig({ user, modoLocal, dados, onClose, mostrarToast }) {
     const [apiKey, setApiKey] = useState(localStorage.getItem('gemini_api_key') || '');
 
     const salvarApiKey = () => {
-        localStorage.setItem('gemini_api_key', apiKey.trim());
-        CB.saveDoc('settings', 'ia', { gemini_key: apiKey.trim() });
-        mostrarToast('Chave da IA salva com sucesso!');
+        const limpa = apiKey.trim();
+        if (limpa) {
+            localStorage.setItem('gemini_api_key', limpa);
+            mostrarToast('Chave da IA salva localmente neste dispositivo!');
+        } else {
+            localStorage.removeItem('gemini_api_key');
+            mostrarToast('Chave da IA removida deste dispositivo.');
+        }
     };
 
     const exportar = () => {
@@ -3152,7 +3150,7 @@ function ModalConfig({ user, modoLocal, dados, onClose, mostrarToast }) {
                 <h3 className="text-base font-bold text-slate-800">⚙️ Configurações e backup</h3>
                 
                 <div className="bg-slate-50 border p-3.5 rounded-2xl space-y-2">
-                    <label className="block text-xs font-bold text-slate-800">Chave GEMINI_API_KEY (IA):</label>
+                    <label className="block text-xs font-bold text-slate-800">Chave GEMINI_API_KEY (Opcional — IA):</label>
                     <div className="flex gap-2">
                         <input
                             type="password"
@@ -3163,7 +3161,7 @@ function ModalConfig({ user, modoLocal, dados, onClose, mostrarToast }) {
                         />
                         <button onClick={salvarApiKey} className="bg-violet-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold">Salvar</button>
                     </div>
-                    <p className="text-[10px] text-slate-500">Usada na baixa por voz/texto, leitura de notas fiscais (foto/PDF), sugestão de receitas e cruzamento de ofertas.</p>
+                    <p className="text-[10px] text-slate-500">Opcional: usada apenas para leitura de notas fiscais (foto/PDF), baixa por voz/texto e sugestão de receitas. Fica salva somente neste dispositivo (nunca na nuvem).</p>
                 </div>
 
                 {modoLocal ? (

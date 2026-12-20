@@ -614,16 +614,7 @@ Nomes em português, números sem unidade.`;
                 CB.subscribeCollection('treinos_sessoes', (d) => setTreinosSessoes(d), silencioso, escopo),
                 // Compartilhados (estoque da casa)
                 CB.subscribeCollection('products', (d) => setProdutos(d), silencioso),
-                CB.subscribeCollection('product_expiration', (d) => setLotes(d), silencioso),
-                CB.subscribeCollection('settings', (docs) => {
-                    const ia = docs.find((x) => x.id === 'ia');
-                    try {
-                        if (ia && ia.gemini_key && !localStorage.getItem('gemini_api_key')) {
-                            localStorage.setItem('gemini_api_key', ia.gemini_key);
-                            setKeyTick((v) => v + 1);
-                        }
-                    } catch (e) {}
-                }, silencioso)
+                CB.subscribeCollection('product_expiration', (d) => setLotes(d), silencioso)
             ];
             return () => unsubs.forEach((u) => u && u());
         }, [uid, escopo]);
@@ -1161,7 +1152,7 @@ Nomes em português, números sem unidade.`;
         const [k, setK] = useState('');
         return (
             <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3 space-y-2">
-                <p className="text-[11px] font-semibold text-amber-800">Para usar a IA, informe sua chave da Gemini API (a mesma usada na aba Compras).</p>
+                <p className="text-[11px] font-semibold text-amber-800">Opcional: para usar os recursos de IA, informe sua chave da Gemini API. Ela fica salva somente neste dispositivo (nunca no Firestore).</p>
                 <div className="flex gap-2">
                     <input className="dieta-modal-input" type="password" placeholder="Cole a GEMINI_API_KEY" value={k} onChange={(e) => setK(e.target.value)} />
                     <button
@@ -1169,7 +1160,6 @@ Nomes em português, números sem unidade.`;
                         onClick={() => {
                             if (!k.trim()) return;
                             try { localStorage.setItem('gemini_api_key', k.trim()); } catch (e) {}
-                            CB.saveDoc('settings', 'ia', { gemini_key: k.trim() }).catch(() => {});
                             onSalva();
                         }}
                         className="neu-pill-lime px-3 rounded-xl text-xs font-bold"

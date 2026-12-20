@@ -117,16 +117,7 @@
                 // Escopo Casa (Compartilhado)
                 CB.subscribeCollection('shopping_list', (d) => setShoppingList(d), falhaSilenciosa),
                 CB.subscribeCollection('product_expiration', (d) => setProductExpiration(d), falhaSilenciosa),
-                CB.subscribeCollection('casa_tarefas', (d) => setCasaTarefas(d), falhaSilenciosa),
-                CB.subscribeCollection('settings', (docs) => {
-                    const ia = docs.find((d) => d.id === 'ia');
-                    if (ia && ia.gemini_key) {
-                        if (!localStorage.getItem('gemini_api_key')) {
-                            localStorage.setItem('gemini_api_key', ia.gemini_key);
-                        }
-                        setGeminiKeyInput((prev) => prev || ia.gemini_key);
-                    }
-                }, falhaSilenciosa)
+                CB.subscribeCollection('casa_tarefas', (d) => setCasaTarefas(d), falhaSilenciosa)
             ];
             return () => unsubs.forEach((u) => u && u());
         }, [uid, escopoPessoal]);
@@ -912,12 +903,16 @@
             reader.readAsDataURL(blob);
         });
 
-        const salvarChaveGeminiRapida = async (chave) => {
+        const salvarChaveGeminiRapida = (chave) => {
             const limpa = (chave || '').trim();
             setGeminiKeyInput(limpa);
-            localStorage.setItem('gemini_api_key', limpa);
-            try { await CB.saveDoc('settings', 'ia', { gemini_key: limpa }); } catch (e) {}
-            mostrarToast('Chave Gemini salva!');
+            if (limpa) {
+                localStorage.setItem('gemini_api_key', limpa);
+                mostrarToast('Chave Gemini salva localmente neste dispositivo!');
+            } else {
+                localStorage.removeItem('gemini_api_key');
+                mostrarToast('Chave Gemini removida deste dispositivo.');
+            }
         };
 
         const analisarComandoVoz = async () => {
@@ -2032,6 +2027,7 @@
                                         Salvar
                                     </button>
                                 </div>
+                                <p className="text-[10px] opacity-70">Opcional — usada apenas em funções de IA e salva somente neste dispositivo.</p>
                             </div>
 
                             <div className="flex justify-end">
