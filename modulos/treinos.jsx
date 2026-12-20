@@ -413,7 +413,7 @@ function ModuloTreinos({ user, mostrarToast, executar, sair, descansoTreino: des
         const falha = (err) => {
             console.error(err);
             setErroNuvem(err && err.code === 'permission-denied'
-                ? 'Sem permissão no Firestore para usuarios/{uid}. Confira a regra no Firebase Console.'
+                ? 'Sem permissão no Firestore para users/{uid}. Confira a regra no Firebase Console.'
                 : 'Erro ao carregar treinos: ' + ((err && err.message) || 'desconhecido'));
             setLoading(false);
         };

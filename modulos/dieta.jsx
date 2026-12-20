@@ -586,7 +586,7 @@ Nomes em português, números sem unidade.`;
             const falha = (err) => {
                 console.error('Erro Dieta:', err);
                 setErroNuvem(err && err.code === 'permission-denied'
-                    ? 'Sem permissão no Firestore para usuarios/{uid}. Confira as regras no Firebase Console.'
+                    ? 'Sem permissão no Firestore para users/{uid}. Confira as regras no Firebase Console.'
                     : 'Erro ao sincronizar Dieta: ' + ((err && err.message) || 'desconhecido'));
                 setLoading(false);
             };

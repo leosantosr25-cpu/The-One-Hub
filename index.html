@@ -497,7 +497,7 @@
         }
 
         /* ============================================================
-           ESTÉTICA FINANCEIRA EXCLUSIVA: leosantos.r25@gmail.com (tema-comic)
+           ESTÉTICA FINANCEIRA: TEMA HQ / COMIC (tema-comic)
            Fiel aos prints: cartões creme, borda preta grossa, sombra sólida,
            halftone mostarda, títulos itálicos condensed, tags inclinadas.
            ============================================================ */
@@ -642,7 +642,7 @@
         }
 
         /* ============================================================
-           ESTÉTICA FINANCEIRA EXCLUSIVA: anatherezafnbf@gmail.com
+           ESTÉTICA FINANCEIRA: TEMA ILUSTRADO / AVENTURA (tema-aventura)
            Tema Hora de Aventura / Sticker Book (body.tema-aventura)
            ============================================================ */
         body.tema-aventura .fin-scope {
@@ -879,7 +879,7 @@
         }
 
         /* ============================================================
-           ABA CASA — ESTÉTICA BORDERLANDS (leosantos.r25@gmail.com)
+           ABA CASA — TEMA HQ / COMIC (tema-comic)
            Cel-shaded / HQ: grafite escuro, amarelo Vault, ciano, alerta laranja
            ============================================================ */
         body.tema-comic .casa-scope {
@@ -983,7 +983,7 @@
         }
 
         /* ============================================================
-           ABA CASA — ESTÉTICA HORA DE AVENTURA (anatherezafnbf / anatehrezafnbf)
+           ABA CASA — TEMA ILUSTRADO / AVENTURA (tema-aventura)
            Terra de Ooo / Reino Doce: cantos arredondados, azul Finn, dourado Jake, verde grama, rosa chiclete
            ============================================================ */
         body.tema-aventura .casa-scope {
@@ -1169,7 +1169,7 @@
         }
 
         /* ============================================================
-           ABA LAZER & SOCIAL — BORDERLANDS (leosantos.r25@gmail.com)
+           ABA LAZER & SOCIAL — TEMA HQ / COMIC (tema-comic)
            ============================================================ */
         body.tema-comic .lazer-scope {
             --lazer-bg: #141619;
@@ -1281,7 +1281,7 @@
         }
 
         /* ============================================================
-           ABA LAZER & SOCIAL — HORA DE AVENTURA (Ana)
+           ABA LAZER & SOCIAL — TEMA ILUSTRADO / AVENTURA (tema-aventura)
            ============================================================ */
         body.tema-aventura .lazer-scope {
             --lazer-bg: #FFF8E6;
@@ -1433,7 +1433,7 @@
         }
 
         /* ============================================================
-           ABA ROTINA — TEMA COMIC / GRAPHIC NOVEL (Leo)
+           ABA ROTINA — TEMA HQ / COMIC (tema-comic)
            ============================================================ */
         body.tema-comic .rotina-scope {
             --rotina-bg: #141619;
@@ -1526,7 +1526,7 @@
         }
 
         /* ============================================================
-           ABA ROTINA — HORA DE AVENTURA / STICKER (Ana)
+           ABA ROTINA — TEMA ILUSTRADO / AVENTURA (tema-aventura)
            ============================================================ */
         body.tema-aventura .rotina-scope {
             --rotina-bg: #FFF8E6;
@@ -1837,6 +1837,24 @@
 
             var cloudOk = !!firebaseConfig.apiKey && firebaseConfig.apiKey.indexOf('COLE') !== 0;
             var limpar = function (obj) { return JSON.parse(JSON.stringify(obj)); };
+            var activeHouseholdId = null;
+            var gerarCodigoConvite = function (len) {
+                var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                var n = len || 7;
+                var out = '';
+                for (var i = 0; i < n; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
+                return out;
+            };
+            var gerarHouseholdId = function () {
+                return 'hh_' + Date.now().toString(36) + '_' + gerarCodigoConvite(6).toLowerCase();
+            };
+            var normalizarCodigo = function (code) {
+                return String(code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+            };
+            var nomeUsuario = function (user) {
+                return (user && user.displayName && user.displayName.trim())
+                    || (user && user.email ? user.email.split('@')[0] : 'Usuário');
+            };
 
             if (cloudOk) {
                 try {
@@ -1848,9 +1866,11 @@
                         if (esc === 'pessoal') {
                             var uid = (typeof escopo === 'object' && escopo && escopo.uid) || (auth.currentUser && auth.currentUser.uid);
                             if (!uid) throw new Error('Usuário não autenticado para escopo pessoal.');
-                            return db.collection('usuarios').doc(String(uid)).collection(nome);
+                            return db.collection('users').doc(String(uid)).collection(nome);
                         }
-                        return db.collection('casas').doc('familia').collection(nome);
+                        var hhId = (typeof escopo === 'object' && escopo && escopo.householdId) || activeHouseholdId;
+                        if (!hhId) throw new Error('Nenhuma casa ativa selecionada.');
+                        return db.collection('households').doc(String(hhId)).collection(nome);
                     };
 
                     window.CloudBackend = {
@@ -1867,7 +1887,217 @@
                                 if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') throw e;
                             }
                         },
-                        signOut: function () { return auth.signOut(); },
+                        signOut: function () {
+                            activeHouseholdId = null;
+                            return auth.signOut();
+                        },
+                        getActiveHouseholdId: function () { return activeHouseholdId; },
+                        setActiveHouseholdId: function (id) { activeHouseholdId = id ? String(id) : null; },
+                        ensureUserProfile: async function (user) {
+                            if (!user || !user.uid) return null;
+                            var ref = db.collection('users').doc(String(user.uid));
+                            var snap = await ref.get();
+                            var now = new Date().toISOString();
+                            var base = {
+                                uid: String(user.uid),
+                                displayName: nomeUsuario(user),
+                                email: user.email || '',
+                                photoURL: user.photoURL || '',
+                                updatedAt: now
+                            };
+                            if (!snap.exists) {
+                                var novo = Object.assign({
+                                    activeHouseholdId: null,
+                                    householdIds: [],
+                                    theme: 'padrao',
+                                    createdAt: now
+                                }, base);
+                                await ref.set(limpar(novo));
+                                return novo;
+                            }
+                            await ref.set(limpar(base), { merge: true });
+                            return Object.assign({ id: snap.id }, snap.data(), base);
+                        },
+                        subscribeUserProfile: function (uid, onData, onErr) {
+                            return db.collection('users').doc(String(uid)).onSnapshot(function (snap) {
+                                onData(snap.exists ? Object.assign({ id: snap.id }, snap.data()) : null);
+                            }, onErr);
+                        },
+                        updateUserProfile: function (uid, data) {
+                            var payload = Object.assign({}, data || {}, { updatedAt: new Date().toISOString() });
+                            return db.collection('users').doc(String(uid)).set(limpar(payload), { merge: true });
+                        },
+                        subscribeHousehold: function (householdId, onData, onErr) {
+                            return db.collection('households').doc(String(householdId)).onSnapshot(function (snap) {
+                                onData(snap.exists ? Object.assign({ id: snap.id }, snap.data()) : null);
+                            }, onErr);
+                        },
+                        getHousehold: async function (householdId) {
+                            var snap = await db.collection('households').doc(String(householdId)).get();
+                            return snap.exists ? Object.assign({ id: snap.id }, snap.data()) : null;
+                        },
+                        createHousehold: async function (user, name) {
+                            var nomeLimpo = String(name || '').trim();
+                            if (!nomeLimpo) throw new Error('Informe um nome para a casa.');
+                            var hhId = gerarHouseholdId();
+                            var code = gerarCodigoConvite(7);
+                            var now = new Date().toISOString();
+                            var memberObj = {
+                                uid: user.uid,
+                                nome: nomeUsuario(user),
+                                email: user.email || '',
+                                photoURL: user.photoURL || '',
+                                role: 'owner',
+                                joinedAt: now
+                            };
+                            var membersMap = {};
+                            membersMap[user.uid] = memberObj;
+                            var household = {
+                                id: hhId,
+                                name: nomeLimpo,
+                                ownerUid: user.uid,
+                                memberUids: [user.uid],
+                                members: membersMap,
+                                inviteCode: code,
+                                createdAt: now,
+                                updatedAt: now
+                            };
+                            var invite = {
+                                code: code,
+                                householdId: hhId,
+                                householdName: nomeLimpo,
+                                createdBy: user.uid,
+                                active: true,
+                                createdAt: now
+                            };
+                            var batch = db.batch();
+                            batch.set(db.collection('households').doc(hhId), limpar(household));
+                            batch.set(db.collection('invites').doc(code), limpar(invite));
+                            batch.set(db.collection('users').doc(String(user.uid)), {
+                                activeHouseholdId: hhId,
+                                householdIds: firebase.firestore.FieldValue.arrayUnion(hhId),
+                                updatedAt: now
+                            }, { merge: true });
+                            await batch.commit();
+                            activeHouseholdId = hhId;
+                            return { householdId: hhId, inviteCode: code, household: household };
+                        },
+                        joinHouseholdByCode: async function (user, rawCode) {
+                            var code = normalizarCodigo(rawCode);
+                            if (code.length < 4) throw new Error('Código de convite inválido.');
+                            var invSnap = await db.collection('invites').doc(code).get();
+                            if (!invSnap.exists) throw new Error('Convite não encontrado.');
+                            var inv = invSnap.data() || {};
+                            if (!inv.active || !inv.householdId) throw new Error('Convite inválido ou expirado.');
+                            var hhId = String(inv.householdId);
+                            var now = new Date().toISOString();
+                            var memberObj = {
+                                uid: user.uid,
+                                nome: nomeUsuario(user),
+                                email: user.email || '',
+                                photoURL: user.photoURL || '',
+                                role: 'member',
+                                joinedAt: now
+                            };
+                            var patch = {
+                                memberUids: firebase.firestore.FieldValue.arrayUnion(user.uid),
+                                lastInviteUsed: code,
+                                updatedAt: now
+                            };
+                            patch['members.' + user.uid] = limpar(memberObj);
+                            await db.collection('households').doc(hhId).update(patch);
+                            await db.collection('users').doc(String(user.uid)).set({
+                                activeHouseholdId: hhId,
+                                householdIds: firebase.firestore.FieldValue.arrayUnion(hhId),
+                                updatedAt: now
+                            }, { merge: true });
+                            activeHouseholdId = hhId;
+                            return { householdId: hhId, householdName: inv.householdName || 'Casa' };
+                        },
+                        regenerateInviteCode: async function (householdId, oldCode, householdName, user) {
+                            var newCode = gerarCodigoConvite(7);
+                            var now = new Date().toISOString();
+                            var batch = db.batch();
+                            var oldNorm = normalizarCodigo(oldCode);
+                            if (oldNorm) batch.delete(db.collection('invites').doc(oldNorm));
+                            batch.set(db.collection('invites').doc(newCode), limpar({
+                                code: newCode,
+                                householdId: String(householdId),
+                                householdName: householdName || 'Minha Casa',
+                                createdBy: user.uid,
+                                active: true,
+                                createdAt: now
+                            }));
+                            batch.update(db.collection('households').doc(String(householdId)), {
+                                inviteCode: newCode,
+                                updatedAt: now
+                            });
+                            await batch.commit();
+                            return newCode;
+                        },
+                        renameHousehold: async function (householdId, newName, inviteCode) {
+                            var nomeLimpo = String(newName || '').trim();
+                            if (!nomeLimpo) throw new Error('Informe o novo nome da casa.');
+                            var now = new Date().toISOString();
+                            var batch = db.batch();
+                            batch.update(db.collection('households').doc(String(householdId)), {
+                                name: nomeLimpo,
+                                updatedAt: now
+                            });
+                            var codeNorm = normalizarCodigo(inviteCode);
+                            if (codeNorm) {
+                                batch.set(db.collection('invites').doc(codeNorm), { householdName: nomeLimpo }, { merge: true });
+                            }
+                            await batch.commit();
+                        },
+                        switchHousehold: async function (uid, householdId) {
+                            var hhId = String(householdId);
+                            activeHouseholdId = hhId;
+                            await db.collection('users').doc(String(uid)).set({
+                                activeHouseholdId: hhId,
+                                updatedAt: new Date().toISOString()
+                            }, { merge: true });
+                        },
+                        removeMember: async function (householdId, targetUid) {
+                            var patch = {
+                                memberUids: firebase.firestore.FieldValue.arrayRemove(String(targetUid)),
+                                updatedAt: new Date().toISOString()
+                            };
+                            patch['members.' + String(targetUid)] = firebase.firestore.FieldValue.delete();
+                            await db.collection('households').doc(String(householdId)).update(patch);
+                        },
+                        leaveHousehold: async function (user, household, userHouseholdIds) {
+                            var hhId = String(household.id);
+                            var uid = String(user.uid);
+                            var now = new Date().toISOString();
+                            var outros = (household.memberUids || []).filter(function (id) { return id !== uid; });
+                            var patch = {
+                                memberUids: firebase.firestore.FieldValue.arrayRemove(uid),
+                                updatedAt: now
+                            };
+                            patch['members.' + uid] = firebase.firestore.FieldValue.delete();
+                            if (household.ownerUid === uid && outros.length > 0) {
+                                var novoOwner = outros[0];
+                                patch.ownerUid = novoOwner;
+                                patch['members.' + novoOwner + '.role'] = 'owner';
+                            }
+                            var restantes = (userHouseholdIds || []).filter(function (id) { return id !== hhId; });
+                            var proxima = restantes[0] || null;
+                            var batch = db.batch();
+                            if (outros.length === 0 && household.inviteCode) {
+                                var codeNorm = normalizarCodigo(household.inviteCode);
+                                if (codeNorm) batch.delete(db.collection('invites').doc(codeNorm));
+                            }
+                            batch.update(db.collection('households').doc(hhId), patch);
+                            batch.set(db.collection('users').doc(uid), {
+                                householdIds: restantes,
+                                activeHouseholdId: proxima,
+                                updatedAt: now
+                            }, { merge: true });
+                            await batch.commit();
+                            activeHouseholdId = proxima;
+                            return proxima;
+                        },
                         subscribeCollection: function (nome, onData, onErr, escopo) {
                             return col(nome, escopo).onSnapshot(function (snap) {
                                 onData(snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }));
@@ -1900,13 +2130,23 @@
 
             if (!cloudOk) {
                 var listeners = {};
+                var metaListeners = { users: {}, households: {} };
+                var lerMeta = function (k) { try { return JSON.parse(localStorage.getItem('cc2_meta_' + k) || '{}'); } catch (e) { return {}; } };
+                var gravarMeta = function (k, obj) { try { localStorage.setItem('cc2_meta_' + k, JSON.stringify(obj)); } catch (e) {} };
+                var emitirMeta = function (tipo, id) {
+                    var mapa = lerMeta(tipo);
+                    var doc = mapa[id] ? Object.assign({ id: id }, mapa[id]) : null;
+                    ((metaListeners[tipo] && metaListeners[tipo][id]) || []).forEach(function (fn) { fn(doc); });
+                };
+
                 var prefixo = function (escopo) {
                     var esc = (typeof escopo === 'object' && escopo) ? escopo.escopo : escopo;
                     if (esc === 'pessoal') {
                         var uid = (typeof escopo === 'object' && escopo && escopo.uid) || 'local';
                         return 'cc2_pessoal_' + uid + '_';
                     }
-                    return 'cc2_';
+                    var hhId = (typeof escopo === 'object' && escopo && escopo.householdId) || activeHouseholdId || 'default';
+                    return 'cc2_hh_' + hhId + '_';
                 };
                 var chave = function (nome, escopo) { return prefixo(escopo) + nome; };
                 var ler = function (nome, escopo) { try { return JSON.parse(localStorage.getItem(chave(nome, escopo)) || '{}'); } catch (e) { return {}; } };
@@ -1931,9 +2171,226 @@
 
                 window.CloudBackend = {
                     mode: 'local',
-                    onAuthChange: function (cb) { setTimeout(function () { cb({ uid: 'local', email: '' }); }, 0); return function () {}; },
+                    onAuthChange: function (cb) {
+                        setTimeout(function () {
+                            cb({ uid: 'local', displayName: 'Usuário Local', email: 'local@device', photoURL: '' });
+                        }, 0);
+                        return function () {};
+                    },
                     signIn: async function () {},
                     signOut: async function () {},
+                    getActiveHouseholdId: function () { return activeHouseholdId; },
+                    setActiveHouseholdId: function (id) { activeHouseholdId = id ? String(id) : null; },
+                    ensureUserProfile: async function (user) {
+                        if (!user || !user.uid) return null;
+                        var users = lerMeta('users');
+                        var now = new Date().toISOString();
+                        if (!users[user.uid]) {
+                            users[user.uid] = {
+                                uid: user.uid,
+                                displayName: nomeUsuario(user),
+                                email: user.email || '',
+                                photoURL: user.photoURL || '',
+                                activeHouseholdId: null,
+                                householdIds: [],
+                                theme: 'padrao',
+                                createdAt: now,
+                                updatedAt: now
+                            };
+                        } else {
+                            users[user.uid] = Object.assign({}, users[user.uid], {
+                                displayName: nomeUsuario(user),
+                                email: user.email || '',
+                                photoURL: user.photoURL || '',
+                                updatedAt: now
+                            });
+                        }
+                        gravarMeta('users', users);
+                        emitirMeta('users', user.uid);
+                        return Object.assign({ id: user.uid }, users[user.uid]);
+                    },
+                    subscribeUserProfile: function (uid, onData) {
+                        metaListeners.users[uid] = metaListeners.users[uid] || [];
+                        metaListeners.users[uid].push(onData);
+                        setTimeout(function () {
+                            var u = lerMeta('users')[uid];
+                            onData(u ? Object.assign({ id: uid }, u) : null);
+                        }, 0);
+                        return function () {
+                            metaListeners.users[uid] = (metaListeners.users[uid] || []).filter(function (f) { return f !== onData; });
+                        };
+                    },
+                    updateUserProfile: async function (uid, data) {
+                        var users = lerMeta('users');
+                        users[uid] = Object.assign({}, users[uid] || {}, limpar(data || {}), { updatedAt: new Date().toISOString() });
+                        gravarMeta('users', users);
+                        emitirMeta('users', uid);
+                    },
+                    subscribeHousehold: function (householdId, onData) {
+                        metaListeners.households[householdId] = metaListeners.households[householdId] || [];
+                        metaListeners.households[householdId].push(onData);
+                        setTimeout(function () {
+                            var h = lerMeta('households')[householdId];
+                            onData(h ? Object.assign({ id: householdId }, h) : null);
+                        }, 0);
+                        return function () {
+                            metaListeners.households[householdId] = (metaListeners.households[householdId] || []).filter(function (f) { return f !== onData; });
+                        };
+                    },
+                    getHousehold: async function (householdId) {
+                        var h = lerMeta('households')[householdId];
+                        return h ? Object.assign({ id: householdId }, h) : null;
+                    },
+                    createHousehold: async function (user, name) {
+                        var nomeLimpo = String(name || '').trim();
+                        if (!nomeLimpo) throw new Error('Informe um nome para a casa.');
+                        var hhId = gerarHouseholdId();
+                        var code = gerarCodigoConvite(7);
+                        var now = new Date().toISOString();
+                        var membersMap = {};
+                        membersMap[user.uid] = {
+                            uid: user.uid, nome: nomeUsuario(user), email: user.email || '',
+                            photoURL: user.photoURL || '', role: 'owner', joinedAt: now
+                        };
+                        var household = {
+                            id: hhId, name: nomeLimpo, ownerUid: user.uid,
+                            memberUids: [user.uid], members: membersMap,
+                            inviteCode: code, createdAt: now, updatedAt: now
+                        };
+                        var households = lerMeta('households');
+                        households[hhId] = limpar(household);
+                        gravarMeta('households', households);
+                        var invites = lerMeta('invites');
+                        invites[code] = { code: code, householdId: hhId, householdName: nomeLimpo, createdBy: user.uid, active: true, createdAt: now };
+                        gravarMeta('invites', invites);
+                        var users = lerMeta('users');
+                        var u = users[user.uid] || { householdIds: [] };
+                        var ids = Array.isArray(u.householdIds) ? u.householdIds.slice() : [];
+                        if (ids.indexOf(hhId) === -1) ids.push(hhId);
+                        users[user.uid] = Object.assign({}, u, { activeHouseholdId: hhId, householdIds: ids, updatedAt: now });
+                        gravarMeta('users', users);
+                        activeHouseholdId = hhId;
+                        emitirMeta('households', hhId);
+                        emitirMeta('users', user.uid);
+                        return { householdId: hhId, inviteCode: code, household: household };
+                    },
+                    joinHouseholdByCode: async function (user, rawCode) {
+                        var code = normalizarCodigo(rawCode);
+                        if (code.length < 4) throw new Error('Código de convite inválido.');
+                        var invites = lerMeta('invites');
+                        var inv = invites[code];
+                        if (!inv || !inv.active || !inv.householdId) throw new Error('Convite não encontrado ou expirado.');
+                        var hhId = String(inv.householdId);
+                        var households = lerMeta('households');
+                        var hh = households[hhId];
+                        if (!hh) throw new Error('Casa não encontrada.');
+                        var now = new Date().toISOString();
+                        hh.memberUids = Array.isArray(hh.memberUids) ? hh.memberUids : [];
+                        if (hh.memberUids.indexOf(user.uid) === -1) hh.memberUids.push(user.uid);
+                        hh.members = hh.members || {};
+                        hh.members[user.uid] = {
+                            uid: user.uid, nome: nomeUsuario(user), email: user.email || '',
+                            photoURL: user.photoURL || '', role: 'member', joinedAt: now
+                        };
+                        hh.updatedAt = now;
+                        gravarMeta('households', households);
+                        var users = lerMeta('users');
+                        var u = users[user.uid] || { householdIds: [] };
+                        var ids = Array.isArray(u.householdIds) ? u.householdIds.slice() : [];
+                        if (ids.indexOf(hhId) === -1) ids.push(hhId);
+                        users[user.uid] = Object.assign({}, u, { activeHouseholdId: hhId, householdIds: ids, updatedAt: now });
+                        gravarMeta('users', users);
+                        activeHouseholdId = hhId;
+                        emitirMeta('households', hhId);
+                        emitirMeta('users', user.uid);
+                        return { householdId: hhId, householdName: hh.name || 'Casa' };
+                    },
+                    regenerateInviteCode: async function (householdId, oldCode, householdName, user) {
+                        var newCode = gerarCodigoConvite(7);
+                        var now = new Date().toISOString();
+                        var invites = lerMeta('invites');
+                        var oldNorm = normalizarCodigo(oldCode);
+                        if (oldNorm) delete invites[oldNorm];
+                        invites[newCode] = { code: newCode, householdId: householdId, householdName: householdName || 'Minha Casa', createdBy: user.uid, active: true, createdAt: now };
+                        gravarMeta('invites', invites);
+                        var households = lerMeta('households');
+                        if (households[householdId]) {
+                            households[householdId].inviteCode = newCode;
+                            households[householdId].updatedAt = now;
+                            gravarMeta('households', households);
+                            emitirMeta('households', householdId);
+                        }
+                        return newCode;
+                    },
+                    renameHousehold: async function (householdId, newName, inviteCode) {
+                        var nomeLimpo = String(newName || '').trim();
+                        if (!nomeLimpo) throw new Error('Informe o novo nome da casa.');
+                        var now = new Date().toISOString();
+                        var households = lerMeta('households');
+                        if (households[householdId]) {
+                            households[householdId].name = nomeLimpo;
+                            households[householdId].updatedAt = now;
+                            gravarMeta('households', households);
+                            emitirMeta('households', householdId);
+                        }
+                        var codeNorm = normalizarCodigo(inviteCode);
+                        if (codeNorm) {
+                            var invites = lerMeta('invites');
+                            if (invites[codeNorm]) {
+                                invites[codeNorm].householdName = nomeLimpo;
+                                gravarMeta('invites', invites);
+                            }
+                        }
+                    },
+                    switchHousehold: async function (uid, householdId) {
+                        activeHouseholdId = String(householdId);
+                        var users = lerMeta('users');
+                        users[uid] = Object.assign({}, users[uid] || {}, { activeHouseholdId: activeHouseholdId, updatedAt: new Date().toISOString() });
+                        gravarMeta('users', users);
+                        emitirMeta('users', uid);
+                    },
+                    removeMember: async function (householdId, targetUid) {
+                        var households = lerMeta('households');
+                        var hh = households[householdId];
+                        if (!hh) return;
+                        hh.memberUids = (hh.memberUids || []).filter(function (id) { return id !== targetUid; });
+                        if (hh.members) delete hh.members[targetUid];
+                        hh.updatedAt = new Date().toISOString();
+                        gravarMeta('households', households);
+                        emitirMeta('households', householdId);
+                    },
+                    leaveHousehold: async function (user, household, userHouseholdIds) {
+                        var hhId = String(household.id);
+                        var uid = String(user.uid);
+                        var now = new Date().toISOString();
+                        var households = lerMeta('households');
+                        var hh = households[hhId];
+                        if (hh) {
+                            var outros = (hh.memberUids || []).filter(function (id) { return id !== uid; });
+                            hh.memberUids = outros;
+                            if (hh.members) delete hh.members[uid];
+                            if (hh.ownerUid === uid && outros.length > 0) {
+                                hh.ownerUid = outros[0];
+                                if (hh.members && hh.members[outros[0]]) hh.members[outros[0]].role = 'owner';
+                            }
+                            hh.updatedAt = now;
+                            gravarMeta('households', households);
+                            emitirMeta('households', hhId);
+                            if (outros.length === 0 && hh.inviteCode) {
+                                var invites = lerMeta('invites');
+                                delete invites[normalizarCodigo(hh.inviteCode)];
+                                gravarMeta('invites', invites);
+                            }
+                        }
+                        var restantes = (userHouseholdIds || []).filter(function (id) { return id !== hhId; });
+                        var proxima = restantes[0] || null;
+                        var users = lerMeta('users');
+                        users[uid] = Object.assign({}, users[uid] || {}, { householdIds: restantes, activeHouseholdId: proxima, updatedAt: now });
+                        gravarMeta('users', users);
+                        activeHouseholdId = proxima;
+                        emitirMeta('users', uid);
+                        return proxima;
+                    },
                     subscribeCollection: function (nome, onData, onErr, escopo) {
                         var k = chave(nome, escopo);
                         listeners[k] = listeners[k] || [];
@@ -2079,11 +2536,11 @@
             );
         }
 
-        const TEMA_POR_EMAIL = {
-            'leosantos.r25@gmail.com': 'comic',
-            'anatherezafnbf@gmail.com': 'aventura',
-            'anatehrezafnbf@gmail.com': 'aventura',
-        };
+        const TEMAS_DISPONIVEIS = [
+            { id: 'padrao', nome: 'Padrão', emoji: '✨' },
+            { id: 'comic', nome: 'HQ', emoji: '💥' },
+            { id: 'aventura', nome: 'Ilustrado', emoji: '🎨' }
+        ];
 
         const ARTES_COMIC = [
             { id: '', nome: 'Papel (Sem arte)', src: '' },
@@ -2122,10 +2579,522 @@
 
         const TEMA_CLASSES = ['tema-comic', 'tema-aventura'];
 
+        function OnboardingCasa({ user, conviteInicial, onConcluido, onSair, mostrarToast }) {
+            const [modo, setModo] = useState(conviteInicial ? 'entrar' : 'criar');
+            const [nomeCasa, setNomeCasa] = useState('Minha Casa');
+            const [codigo, setCodigo] = useState(conviteInicial || '');
+            const [salvando, setSalvando] = useState(false);
+            const [erro, setErro] = useState('');
+
+            const iniciais = ((user && (user.displayName || user.email)) || 'U').trim().charAt(0).toUpperCase();
+
+            const criarCasa = async (e) => {
+                e.preventDefault();
+                if (salvando) return;
+                setErro('');
+                setSalvando(true);
+                try {
+                    const res = await CB.createHousehold(user, nomeCasa);
+                    if (mostrarToast) mostrarToast(`Casa "${nomeCasa.trim()}" criada! Código: ${res.inviteCode}`);
+                    if (onConcluido) onConcluido(res.householdId);
+                } catch (err) {
+                    setErro((err && err.message) || 'Não foi possível criar a casa.');
+                } finally {
+                    setSalvando(false);
+                }
+            };
+
+            const entrarCasa = async (e) => {
+                e.preventDefault();
+                if (salvando) return;
+                setErro('');
+                setSalvando(true);
+                try {
+                    const res = await CB.joinHouseholdByCode(user, codigo);
+                    if (mostrarToast) mostrarToast(`Você entrou em "${res.householdName}"!`);
+                    if (onConcluido) onConcluido(res.householdId);
+                } catch (err) {
+                    setErro((err && err.message) || 'Código de convite inválido ou expirado.');
+                } finally {
+                    setSalvando(false);
+                }
+            };
+
+            return (
+                <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
+                    <div className="bg-white rounded-3xl shadow-lg border border-slate-200 max-w-md w-full p-6 sm:p-8 space-y-5">
+                        <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                            <div className="flex items-center gap-3 min-w-0">
+                                {user && user.photoURL ? (
+                                    <img src={user.photoURL} alt="" className="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0" />
+                                ) : (
+                                    <div className="w-10 h-10 rounded-full bg-violet-100 text-violet-700 font-bold flex items-center justify-center shrink-0">
+                                        {iniciais}
+                                    </div>
+                                )}
+                                <div className="min-w-0">
+                                    <p className="text-sm font-bold text-slate-800 truncate">{(user && user.displayName) || 'Bem-vindo(a)!'}</p>
+                                    <p className="text-[11px] text-slate-500 truncate">{(user && user.email) || ''}</p>
+                                </div>
+                            </div>
+                            {CB.mode !== 'local' && onSair && (
+                                <button type="button" onClick={onSair} className="text-xs font-semibold text-slate-500 hover:text-rose-600 shrink-0">
+                                    Sair da conta
+                                </button>
+                            )}
+                        </div>
+
+                        <div className="text-center space-y-1">
+                            <div className="mx-auto w-12 h-12 rounded-2xl bg-violet-100 text-violet-700 flex items-center justify-center">
+                                <Icon name="home" className="w-6 h-6" />
+                            </div>
+                            <h1 className="text-lg font-bold text-slate-800">Configure sua Casa</h1>
+                            <p className="text-xs text-slate-500">Crie um espaço compartilhado ou entre usando um código de convite.</p>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-2xl">
+                            <button
+                                type="button"
+                                onClick={() => { setModo('criar'); setErro(''); }}
+                                className={`py-2 rounded-xl text-xs font-bold transition ${modo === 'criar' ? 'bg-white text-violet-700 shadow-sm' : 'text-slate-600'}`}
+                            >
+                                Criar nova casa
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => { setModo('entrar'); setErro(''); }}
+                                className={`py-2 rounded-xl text-xs font-bold transition ${modo === 'entrar' ? 'bg-white text-violet-700 shadow-sm' : 'text-slate-600'}`}
+                            >
+                                Entrar com convite
+                            </button>
+                        </div>
+
+                        {erro && (
+                            <div className="bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl px-3.5 py-2.5 text-xs font-medium flex items-center gap-2">
+                                <Icon name="alert-circle" className="w-4 h-4 shrink-0" />
+                                <span>{erro}</span>
+                            </div>
+                        )}
+
+                        {modo === 'criar' ? (
+                            <form onSubmit={criarCasa} className="space-y-4">
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-700 mb-1.5">Nome da casa ou família</label>
+                                    <input
+                                        type="text"
+                                        required
+                                        maxLength={50}
+                                        value={nomeCasa}
+                                        onChange={(e) => setNomeCasa(e.target.value)}
+                                        placeholder="Ex: Minha Casa, Apartamento 402..."
+                                        className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+                                    />
+                                </div>
+                                <button
+                                    type="submit"
+                                    disabled={salvando}
+                                    className="w-full bg-violet-700 hover:bg-violet-600 disabled:opacity-50 text-white py-3 rounded-xl text-sm font-bold shadow flex items-center justify-center gap-2"
+                                >
+                                    <Icon name="plus" className="w-4 h-4" />
+                                    <span>{salvando ? 'Criando...' : 'Criar Casa'}</span>
+                                </button>
+                            </form>
+                        ) : (
+                            <form onSubmit={entrarCasa} className="space-y-4">
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-700 mb-1.5">Código de convite</label>
+                                    <input
+                                        type="text"
+                                        required
+                                        maxLength={12}
+                                        value={codigo}
+                                        onChange={(e) => setCodigo(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+                                        placeholder="Ex: K7M4P9Q"
+                                        className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-mono uppercase tracking-widest text-center focus:outline-none focus:ring-2 focus:ring-violet-500"
+                                    />
+                                </div>
+                                <button
+                                    type="submit"
+                                    disabled={salvando}
+                                    className="w-full bg-violet-700 hover:bg-violet-600 disabled:opacity-50 text-white py-3 rounded-xl text-sm font-bold shadow flex items-center justify-center gap-2"
+                                >
+                                    <Icon name="arrow-right" className="w-4 h-4" />
+                                    <span>{salvando ? 'Entrando...' : 'Entrar na Casa'}</span>
+                                </button>
+                            </form>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        function ModalMinhaCasa({ user, userProfile, casaAtiva, membrosCasa, minhasCasas, conviteInicial, onClose, onRecarregarCasas, mostrarToast }) {
+            const [editandoNome, setEditandoNome] = useState(false);
+            const [novoNome, setNovoNome] = useState((casaAtiva && casaAtiva.name) || '');
+            const [acaoExtra, setAcaoExtra] = useState(conviteInicial ? 'entrar' : null); // null | 'criar' | 'entrar'
+            const [nomeNovaCasa, setNomeNovaCasa] = useState('');
+            const [codigoConvite, setCodigoConvite] = useState(conviteInicial || '');
+            const [ocupado, setOcupado] = useState(false);
+
+            useEffect(() => {
+                setNovoNome((casaAtiva && casaAtiva.name) || '');
+            }, [casaAtiva && casaAtiva.name]);
+
+            const ehOwner = Boolean(casaAtiva && user && casaAtiva.ownerUid === user.uid);
+
+            const copiarTexto = async (texto, msgOk) => {
+                try {
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        await navigator.clipboard.writeText(texto);
+                    } else {
+                        const ta = document.createElement('textarea');
+                        ta.value = texto;
+                        document.body.appendChild(ta);
+                        ta.select();
+                        document.execCommand('copy');
+                        document.body.removeChild(ta);
+                    }
+                    mostrarToast(msgOk);
+                } catch (err) {
+                    mostrarToast('Não foi possível copiar automaticamente.', 'erro');
+                }
+            };
+
+            const salvarNovoNome = async (e) => {
+                e.preventDefault();
+                if (ocupado || !casaAtiva) return;
+                setOcupado(true);
+                try {
+                    await CB.renameHousehold(casaAtiva.id, novoNome, casaAtiva.inviteCode);
+                    setEditandoNome(false);
+                    if (onRecarregarCasas) onRecarregarCasas();
+                    mostrarToast('Nome da casa atualizado!');
+                } catch (err) {
+                    mostrarToast((err && err.message) || 'Erro ao renomear casa.', 'erro');
+                } finally {
+                    setOcupado(false);
+                }
+            };
+
+            const regenerarCodigo = async () => {
+                if (ocupado || !casaAtiva) return;
+                if (!confirm('Gerar um novo código de convite? O código atual deixará de funcionar.')) return;
+                setOcupado(true);
+                try {
+                    const novo = await CB.regenerateInviteCode(casaAtiva.id, casaAtiva.inviteCode, casaAtiva.name, user);
+                    mostrarToast(`Novo código gerado: ${novo}`);
+                } catch (err) {
+                    mostrarToast((err && err.message) || 'Erro ao gerar novo código.', 'erro');
+                } finally {
+                    setOcupado(false);
+                }
+            };
+
+            const removerMembro = async (membro) => {
+                if (ocupado || !casaAtiva) return;
+                if (!confirm(`Remover ${membro.nome} desta casa?`)) return;
+                setOcupado(true);
+                try {
+                    await CB.removeMember(casaAtiva.id, membro.id);
+                    mostrarToast(`${membro.nome} removido(a) da casa.`);
+                } catch (err) {
+                    mostrarToast((err && err.message) || 'Erro ao remover membro.', 'erro');
+                } finally {
+                    setOcupado(false);
+                }
+            };
+
+            const trocarCasa = async (hhId) => {
+                if (ocupado || !user || hhId === casaAtiva.id) return;
+                setOcupado(true);
+                try {
+                    await CB.switchHousehold(user.uid, hhId);
+                    mostrarToast('Casa alterada!');
+                    onClose();
+                } catch (err) {
+                    mostrarToast((err && err.message) || 'Erro ao trocar de casa.', 'erro');
+                } finally {
+                    setOcupado(false);
+                }
+            };
+
+            const criarOutraCasa = async (e) => {
+                e.preventDefault();
+                if (ocupado) return;
+                setOcupado(true);
+                try {
+                    await CB.createHousehold(user, nomeNovaCasa);
+                    if (onRecarregarCasas) onRecarregarCasas();
+                    mostrarToast(`Casa "${nomeNovaCasa.trim()}" criada!`);
+                    onClose();
+                } catch (err) {
+                    mostrarToast((err && err.message) || 'Erro ao criar casa.', 'erro');
+                } finally {
+                    setOcupado(false);
+                }
+            };
+
+            const entrarOutraCasa = async (e) => {
+                e.preventDefault();
+                if (ocupado) return;
+                setOcupado(true);
+                try {
+                    const res = await CB.joinHouseholdByCode(user, codigoConvite);
+                    if (onRecarregarCasas) onRecarregarCasas();
+                    mostrarToast(`Você entrou em "${res.householdName}"!`);
+                    onClose();
+                } catch (err) {
+                    mostrarToast((err && err.message) || 'Código inválido ou expirado.', 'erro');
+                } finally {
+                    setOcupado(false);
+                }
+            };
+
+            const sairDaCasa = async () => {
+                if (ocupado || !casaAtiva) return;
+                const aviso = ehOwner && membrosCasa.length > 1
+                    ? 'Você é o dono(a) desta casa. Ao sair, a liderança será transferida automaticamente para outro membro. Continuar?'
+                    : membrosCasa.length <= 1
+                        ? 'Você é o único membro desta casa. Ao sair, o convite atual será encerrado. Continuar?'
+                        : `Sair de "${casaAtiva.name}"?`;
+                if (!confirm(aviso)) return;
+                setOcupado(true);
+                try {
+                    await CB.leaveHousehold(user, casaAtiva, (userProfile && userProfile.householdIds) || []);
+                    mostrarToast(`Você saiu de "${casaAtiva.name}".`);
+                    onClose();
+                } catch (err) {
+                    mostrarToast((err && err.message) || 'Erro ao sair da casa.', 'erro');
+                } finally {
+                    setOcupado(false);
+                }
+            };
+
+            const linkConvite = casaAtiva && casaAtiva.inviteCode
+                ? `${window.location.origin}${window.location.pathname}?convite=${casaAtiva.inviteCode}`
+                : '';
+
+            return (
+                <div className="fixed inset-0 z-[65] bg-black/50 flex items-center justify-center p-4 overflow-y-auto" onClick={onClose}>
+                    <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-lg w-full p-5 sm:p-6 space-y-5 my-auto" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-violet-100 text-violet-800">
+                                        {ehOwner ? 'Dono(a)' : 'Membro'}
+                                    </span>
+                                    <span className="text-[11px] text-slate-500 font-semibold">
+                                        {membrosCasa.length} membro(s)
+                                    </span>
+                                </div>
+                                {editandoNome ? (
+                                    <form onSubmit={salvarNovoNome} className="flex items-center gap-2 mt-2">
+                                        <input
+                                            type="text"
+                                            required
+                                            maxLength={50}
+                                            value={novoNome}
+                                            onChange={(e) => setNovoNome(e.target.value)}
+                                            className="flex-1 border border-slate-300 rounded-xl px-3 py-1.5 text-sm font-bold"
+                                        />
+                                        <button type="submit" disabled={ocupado} className="bg-violet-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold">Salvar</button>
+                                        <button type="button" onClick={() => setEditandoNome(false)} className="text-xs text-slate-500 px-2">Cancelar</button>
+                                    </form>
+                                ) : (
+                                    <div className="flex items-center gap-2 mt-1">
+                                        <h2 className="text-lg font-bold text-slate-800 truncate">{(casaAtiva && casaAtiva.name) || 'Minha Casa'}</h2>
+                                        {ehOwner && (
+                                            <button type="button" onClick={() => setEditandoNome(true)} className="text-slate-400 hover:text-violet-700 p-1" title="Renomear casa">
+                                                <Icon name="edit" className="w-3.5 h-3.5" />
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                            <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700 p-1">
+                                <Icon name="x" className="w-5 h-5" />
+                            </button>
+                        </div>
+
+                        {/* Convite */}
+                        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-bold text-slate-700">Código de Convite</span>
+                                {ehOwner && (
+                                    <button type="button" onClick={regenerarCodigo} disabled={ocupado} className="text-[11px] font-bold text-violet-700 hover:underline flex items-center gap-1">
+                                        <Icon name="refresh-cw" className="w-3 h-3" />
+                                        <span>Novo código</span>
+                                    </button>
+                                )}
+                            </div>
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                                <code className="text-base sm:text-lg font-mono font-bold tracking-widest text-violet-800 bg-white border border-slate-200 px-3.5 py-1.5 rounded-xl">
+                                    {(casaAtiva && casaAtiva.inviteCode) || '—'}
+                                </code>
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => copiarTexto(casaAtiva.inviteCode, 'Código copiado!')}
+                                        className="bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5"
+                                    >
+                                        <Icon name="copy" className="w-3.5 h-3.5" />
+                                        <span>Copiar código</span>
+                                    </button>
+                                    {linkConvite && (
+                                        <button
+                                            type="button"
+                                            onClick={() => copiarTexto(linkConvite, 'Link de convite copiado!')}
+                                            className="bg-violet-700 hover:bg-violet-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5"
+                                        >
+                                            <Icon name="link" className="w-3.5 h-3.5" />
+                                            <span>Copiar link</span>
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Membros */}
+                        <div className="space-y-2">
+                            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Membros ({membrosCasa.length})</h3>
+                            <div className="space-y-1.5 max-h-44 overflow-y-auto">
+                                {membrosCasa.map((m) => (
+                                    <div key={m.id} className="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-white">
+                                        <div className="flex items-center gap-2.5 min-w-0">
+                                            {m.photoURL ? (
+                                                <img src={m.photoURL} alt="" className="w-8 h-8 rounded-full object-cover shrink-0" />
+                                            ) : (
+                                                <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 text-xs font-bold flex items-center justify-center shrink-0">
+                                                    {(m.nome || 'M').charAt(0).toUpperCase()}
+                                                </div>
+                                            )}
+                                            <div className="min-w-0">
+                                                <p className="text-xs font-bold text-slate-800 truncate">
+                                                    {m.nome} {user && m.id === user.uid && <span className="text-[10px] text-violet-700">(Você)</span>}
+                                                </p>
+                                                {m.email && <p className="text-[10px] text-slate-400 truncate">{m.email}</p>}
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-2 shrink-0">
+                                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${m.role === 'owner' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}`}>
+                                                {m.role === 'owner' ? 'Dono' : 'Membro'}
+                                            </span>
+                                            {ehOwner && user && m.id !== user.uid && (
+                                                <button type="button" onClick={() => removerMembro(m)} disabled={ocupado} className="text-slate-400 hover:text-rose-600 p-1" title="Remover membro">
+                                                    <Icon name="trash-2" className="w-3.5 h-3.5" />
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Trocar / Adicionar outra casa */}
+                        <div className="space-y-2.5 pt-2 border-t border-slate-100">
+                            {minhasCasas.length > 1 && (
+                                <div className="space-y-1.5">
+                                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Suas Casas</h3>
+                                    <div className="space-y-1.5 max-h-32 overflow-y-auto">
+                                        {minhasCasas.map((hh) => {
+                                            const ativa = casaAtiva && hh.id === casaAtiva.id;
+                                            return (
+                                                <div key={hh.id} className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                                                    <span className="text-xs font-bold text-slate-800 truncate">{hh.name || 'Casa'}</span>
+                                                    {ativa ? (
+                                                        <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">Ativa</span>
+                                                    ) : (
+                                                        <button type="button" onClick={() => trocarCasa(hh.id)} disabled={ocupado} className="text-[11px] font-bold text-violet-700 hover:underline">
+                                                            Trocar
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="flex flex-wrap gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setAcaoExtra((a) => a === 'criar' ? null : 'criar')}
+                                    className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5"
+                                >
+                                    <Icon name="plus" className="w-3.5 h-3.5" />
+                                    <span>Criar outra casa</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setAcaoExtra((a) => a === 'entrar' ? null : 'entrar')}
+                                    className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5"
+                                >
+                                    <Icon name="arrow-right" className="w-3.5 h-3.5" />
+                                    <span>Entrar com código</span>
+                                </button>
+                            </div>
+
+                            {acaoExtra === 'criar' && (
+                                <form onSubmit={criarOutraCasa} className="flex gap-2 pt-1">
+                                    <input
+                                        type="text"
+                                        required
+                                        maxLength={50}
+                                        value={nomeNovaCasa}
+                                        onChange={(e) => setNomeNovaCasa(e.target.value)}
+                                        placeholder="Nome da nova casa..."
+                                        className="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-xs"
+                                    />
+                                    <button type="submit" disabled={ocupado} className="bg-violet-700 text-white px-4 py-2 rounded-xl text-xs font-bold">Criar</button>
+                                </form>
+                            )}
+
+                            {acaoExtra === 'entrar' && (
+                                <form onSubmit={entrarOutraCasa} className="flex gap-2 pt-1">
+                                    <input
+                                        type="text"
+                                        required
+                                        maxLength={12}
+                                        value={codigoConvite}
+                                        onChange={(e) => setCodigoConvite(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+                                        placeholder="Código de convite..."
+                                        className="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono uppercase"
+                                    />
+                                    <button type="submit" disabled={ocupado} className="bg-violet-700 text-white px-4 py-2 rounded-xl text-xs font-bold">Entrar</button>
+                                </form>
+                            )}
+                        </div>
+
+                        {/* Sair da casa */}
+                        <div className="pt-2 border-t border-slate-100 flex justify-between items-center gap-2">
+                            <button type="button" onClick={sairDaCasa} disabled={ocupado} className="text-xs font-bold text-rose-600 hover:underline flex items-center gap-1">
+                                <Icon name="log-out" className="w-3.5 h-3.5" />
+                                <span>Sair desta casa</span>
+                            </button>
+                            <button type="button" onClick={onClose} className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold">
+                                Fechar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
         function App() {
             const [user, setUser] = useState(null);
             const [authPronto, setAuthPronto] = useState(false);
             const [erroLogin, setErroLogin] = useState('');
+            const [userProfile, setUserProfile] = useState(null);
+            const [perfilPronto, setPerfilPronto] = useState(false);
+            const [casaAtiva, setCasaAtiva] = useState(null);
+            const [casaPronta, setCasaPronta] = useState(false);
+            const [minhasCasas, setMinhasCasas] = useState([]);
+            const [modalCasaAberto, setModalCasaAberto] = useState(false);
+            const [conviteUrl, setConviteUrl] = useState(() => {
+                try {
+                    return (new URLSearchParams(window.location.search).get('convite') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+                } catch (e) { return ''; }
+            });
             const [toast, setToast] = useState(null);
             const [moduloAtivo, setModuloAtivo] = useState('inicio');
             const [destinoSubAba, setDestinoSubAba] = useState(null);
@@ -2133,6 +3102,9 @@
             const [descansoTreino, setDescansoTreino] = useState(null);
             const [arteFundo, setArteFundo] = useState('');
             const [seletorFundoAberto, setSeletorFundoAberto] = useState(false);
+            const [temaSelecionado, setTemaSelecionado] = useState('padrao');
+            const [seletorTemaAberto, setSeletorTemaAberto] = useState(false);
+            const conviteAutoAbertoRef = React.useRef(false);
 
             const abrirModulo = (id, subAba = null, acao = null) => {
                 setModuloAtivo(id);
@@ -2143,7 +3115,7 @@
                 }
             };
 
-            const temaAtivo = TEMA_POR_EMAIL[((user && user.email) || '').toLowerCase()] || 'padrao';
+            const temaAtivo = TEMAS_DISPONIVEIS.some((t) => t.id === temaSelecionado) ? temaSelecionado : 'padrao';
             const artesTema = ARTES_POR_TEMA[temaAtivo] || null;
             const temSeletorFundo = Boolean(artesTema);
 
@@ -2166,7 +3138,166 @@
                 });
             }, []);
 
+            // Perfil do usuário (users/{uid})
+            useEffect(() => {
+                if (!user || !user.uid) {
+                    setUserProfile(null);
+                    setPerfilPronto(false);
+                    setCasaAtiva(null);
+                    setCasaPronta(false);
+                    setMinhasCasas([]);
+                    CB.setActiveHouseholdId(null);
+                    return;
+                }
+                let ativo = true;
+                let unsub = null;
+                setPerfilPronto(false);
+                CB.ensureUserProfile(user)
+                    .then(() => {
+                        if (!ativo) return;
+                        unsub = CB.subscribeUserProfile(user.uid, (prof) => {
+                            if (!ativo) return;
+                            setUserProfile(prof || { uid: user.uid, activeHouseholdId: null, householdIds: [] });
+                            CB.setActiveHouseholdId(prof && prof.activeHouseholdId ? prof.activeHouseholdId : null);
+                            setPerfilPronto(true);
+                        }, (err) => {
+                            console.error('Erro perfil usuário:', err);
+                            if (ativo) setPerfilPronto(true);
+                        });
+                    })
+                    .catch((err) => {
+                        console.error('Erro ao garantir perfil:', err);
+                        if (ativo) setPerfilPronto(true);
+                    });
+                return () => {
+                    ativo = false;
+                    if (unsub) unsub();
+                };
+            }, [user && user.uid]);
+
+            // Casa ativa (households/{householdId})
+            const activeHouseholdId = (userProfile && userProfile.activeHouseholdId) || null;
+            useEffect(() => {
+                if (!user || !user.uid || !perfilPronto) return;
+                if (!activeHouseholdId) {
+                    CB.setActiveHouseholdId(null);
+                    setCasaAtiva(null);
+                    setCasaPronta(true);
+                    return;
+                }
+                CB.setActiveHouseholdId(activeHouseholdId);
+                setCasaPronta(false);
+                let ativo = true;
+                const tratarPerdaAcesso = () => {
+                    if (!ativo) return;
+                    const restantes = ((userProfile && userProfile.householdIds) || []).filter((id) => id !== activeHouseholdId);
+                    const proxima = restantes[0] || null;
+                    CB.setActiveHouseholdId(proxima);
+                    CB.updateUserProfile(user.uid, { householdIds: restantes, activeHouseholdId: proxima }).catch(() => {});
+                    setCasaAtiva(null);
+                    setCasaPronta(true);
+                    mostrarToast('Seu acesso à casa anterior foi encerrado.', 'erro');
+                };
+                const unsub = CB.subscribeHousehold(activeHouseholdId, (hh) => {
+                    if (!ativo) return;
+                    const membros = (hh && Array.isArray(hh.memberUids)) ? hh.memberUids : [];
+                    if (!hh || !membros.includes(user.uid)) {
+                        tratarPerdaAcesso();
+                        return;
+                    }
+                    setCasaAtiva(hh);
+                    setCasaPronta(true);
+                }, (err) => {
+                    console.error('Erro casa ativa:', err);
+                    if (err && err.code === 'permission-denied') {
+                        tratarPerdaAcesso();
+                    } else if (ativo) {
+                        setCasaPronta(true);
+                    }
+                });
+                return () => {
+                    ativo = false;
+                    if (unsub) unsub();
+                };
+            }, [user && user.uid, perfilPronto, activeHouseholdId]);
+
+            const carregarMinhasCasas = React.useCallback(async () => {
+                const ids = (userProfile && Array.isArray(userProfile.householdIds)) ? userProfile.householdIds : [];
+                if (ids.length === 0) { setMinhasCasas([]); return; }
+                const lista = await Promise.all(ids.map((id) => CB.getHousehold(id).catch(() => null)));
+                setMinhasCasas(lista.filter(Boolean));
+            }, [userProfile && JSON.stringify(userProfile.householdIds || [])]);
+
+            useEffect(() => {
+                if (modalCasaAberto || (userProfile && userProfile.householdIds && userProfile.householdIds.length > 1)) {
+                    carregarMinhasCasas();
+                }
+            }, [modalCasaAberto, carregarMinhasCasas]);
+
+            useEffect(() => {
+                if (!conviteUrl || !casaAtiva || conviteAutoAbertoRef.current) return;
+                if (casaAtiva.inviteCode !== conviteUrl) {
+                    conviteAutoAbertoRef.current = true;
+                    setModalCasaAberto(true);
+                }
+            }, [conviteUrl, casaAtiva]);
+
+            const membrosCasa = React.useMemo(() => {
+                if (!casaAtiva) return [];
+                const map = casaAtiva.members || {};
+                const uids = Array.isArray(casaAtiva.memberUids) ? casaAtiva.memberUids : Object.keys(map);
+                return uids.map((id) => {
+                    const m = map[id] || {};
+                    return {
+                        id,
+                        uid: id,
+                        nome: m.nome || m.displayName || (m.email ? m.email.split('@')[0] : 'Membro'),
+                        email: m.email || '',
+                        photoURL: m.photoURL || '',
+                        role: m.role || (casaAtiva.ownerUid === id ? 'owner' : 'member'),
+                        joinedAt: m.joinedAt || ''
+                    };
+                }).sort((a, b) => (a.role === 'owner' ? -1 : b.role === 'owner' ? 1 : a.nome.localeCompare(b.nome)));
+            }, [casaAtiva]);
+
+            const limparConviteDaUrl = () => {
+                if (!conviteUrl) return;
+                setConviteUrl('');
+                try { window.history.replaceState({}, '', window.location.pathname); } catch (e) {}
+            };
+
             // Persistência isolada por UID do tema e imagem de fundo
+            useEffect(() => {
+                if (!user || !user.uid) {
+                    setTemaSelecionado('padrao');
+                    return;
+                }
+                const temaPerfil = userProfile && userProfile.theme;
+                if (temaPerfil && TEMAS_DISPONIVEIS.some((t) => t.id === temaPerfil)) {
+                    setTemaSelecionado(temaPerfil);
+                    try { localStorage.setItem(`cc2_theme_${user.uid}`, temaPerfil); } catch (e) {}
+                    return;
+                }
+                try {
+                    const salvo = localStorage.getItem(`cc2_theme_${user.uid}`);
+                    if (salvo && TEMAS_DISPONIVEIS.some((t) => t.id === salvo)) {
+                        setTemaSelecionado(salvo);
+                        return;
+                    }
+                } catch (e) {}
+                setTemaSelecionado('padrao');
+            }, [user && user.uid, userProfile && userProfile.theme]);
+
+            const selecionarTema = (novoTema) => {
+                const valido = TEMAS_DISPONIVEIS.some((t) => t.id === novoTema) ? novoTema : 'padrao';
+                setTemaSelecionado(valido);
+                setSeletorTemaAberto(false);
+                if (user && user.uid) {
+                    try { localStorage.setItem(`cc2_theme_${user.uid}`, valido); } catch (e) {}
+                    CB.updateUserProfile(user.uid, { theme: valido }).catch(() => {});
+                }
+            };
+
             useEffect(() => {
                 TEMA_CLASSES.forEach((c) => document.body.classList.remove(c));
                 if (temaAtivo !== 'padrao') document.body.classList.add(`tema-${temaAtivo}`);
@@ -2266,6 +3397,34 @@
                 );
             }
 
+            if (!perfilPronto) {
+                return <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">Carregando seu perfil...</div>;
+            }
+
+            if (!activeHouseholdId) {
+                return (
+                    <>
+                        {toast && (
+                            <div className={`fixed top-4 right-4 z-[60] text-white px-4 py-3 rounded-2xl shadow-xl flex items-center space-x-2 ${toast.tipo === 'erro' ? 'bg-rose-700' : 'bg-violet-700'}`}>
+                                <Icon name={toast.tipo === 'erro' ? 'alert-circle' : 'check-circle'} className="w-5 h-5" />
+                                <span className="font-medium text-xs sm:text-sm">{toast.msg}</span>
+                            </div>
+                        )}
+                        <OnboardingCasa
+                            user={user}
+                            conviteInicial={conviteUrl}
+                            onConcluido={() => limparConviteDaUrl()}
+                            onSair={sair}
+                            mostrarToast={mostrarToast}
+                        />
+                    </>
+                );
+            }
+
+            if (!casaPronta || !casaAtiva) {
+                return <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">Carregando sua casa...</div>;
+            }
+
             return (
                 <>
                     {toast && (
@@ -2295,11 +3454,55 @@
                                 ))}
                             </div>
 
+                            <button
+                                type="button"
+                                onClick={() => setModalCasaAberto(true)}
+                                className="neu-icon-btn flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0"
+                                title={`Casa ativa: ${casaAtiva.name} (${membrosCasa.length} membro(s))`}
+                            >
+                                <Icon name="users" className="w-3.5 h-3.5" />
+                                <span className="max-w-[110px] sm:max-w-[160px] truncate">{casaAtiva.name}</span>
+                                <span className="text-[10px] opacity-70">({membrosCasa.length})</span>
+                            </button>
+
+                            <div className="relative shrink-0">
+                                <button
+                                    type="button"
+                                    onClick={() => { setSeletorTemaAberto((v) => !v); setSeletorFundoAberto(false); }}
+                                    className="neu-icon-btn flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap"
+                                    title="Escolher tema visual"
+                                >
+                                    <span>{(TEMAS_DISPONIVEIS.find((t) => t.id === temaAtivo) || TEMAS_DISPONIVEIS[0]).emoji}</span>
+                                    <span className="hidden sm:inline">{(TEMAS_DISPONIVEIS.find((t) => t.id === temaAtivo) || TEMAS_DISPONIVEIS[0]).nome}</span>
+                                </button>
+                                {seletorTemaAberto && (
+                                    <div className="neu-card absolute right-0 top-10 z-50 w-44 p-2 space-y-1">
+                                        <div className="flex items-center justify-between px-1.5 py-1">
+                                            <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">Tema</span>
+                                            <button type="button" onClick={() => setSeletorTemaAberto(false)} className="text-xs font-bold px-1">✕</button>
+                                        </div>
+                                        {TEMAS_DISPONIVEIS.map((t) => (
+                                            <button
+                                                key={t.id}
+                                                type="button"
+                                                onClick={() => selecionarTema(t.id)}
+                                                className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-bold text-left transition ${
+                                                    temaAtivo === t.id ? 'neu-pill-lime' : 'hover:bg-black/5'
+                                                }`}
+                                            >
+                                                <span>{t.emoji}</span>
+                                                <span>{t.nome}</span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+
                             {temSeletorFundo && (
                                 <div className="relative shrink-0">
                                     <button
                                         type="button"
-                                        onClick={() => setSeletorFundoAberto((v) => !v)}
+                                        onClick={() => { setSeletorFundoAberto((v) => !v); setSeletorTemaAberto(false); }}
                                         className="neu-icon-btn flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold whitespace-nowrap"
                                         title="Alterar imagem de fundo"
                                     >
@@ -2338,10 +3541,13 @@
                         </div>
                     </div>
 
+                    <React.Fragment key={casaAtiva.id}>
                     {moduloAtivo === 'inicio' && (
                         <ModuloInicio
                             user={user}
                             temaAtivo={temaAtivo}
+                            casaAtiva={casaAtiva}
+                            membrosCasa={membrosCasa}
                             mostrarToast={mostrarToast}
                             executar={executar}
                             sair={sair}
@@ -2395,6 +3601,9 @@
                         <ModuloCasa
                             user={user}
                             temaAtivo={temaAtivo}
+                            casaAtiva={casaAtiva}
+                            membrosCasa={membrosCasa}
+                            onAbrirModalCasa={() => setModalCasaAberto(true)}
                             mostrarToast={mostrarToast}
                             executar={executar}
                             sair={sair}
@@ -2415,6 +3624,8 @@
                         <ModuloRotina
                             user={user}
                             temaAtivo={temaAtivo}
+                            casaAtiva={casaAtiva}
+                            membrosCasa={membrosCasa}
                             mostrarToast={mostrarToast}
                             executar={executar}
                             sair={sair}
@@ -2430,6 +3641,20 @@
                             executar={executar}
                             sair={sair}
                             subAbaInicial={destinoSubAba && destinoSubAba.modulo === 'dieta' ? destinoSubAba : null}
+                        />
+                    )}
+                    </React.Fragment>
+                    {modalCasaAberto && (
+                        <ModalMinhaCasa
+                            user={user}
+                            userProfile={userProfile}
+                            casaAtiva={casaAtiva}
+                            membrosCasa={membrosCasa}
+                            minhasCasas={minhasCasas}
+                            conviteInicial={conviteUrl}
+                            onClose={() => { setModalCasaAberto(false); limparConviteDaUrl(); }}
+                            onRecarregarCasas={carregarMinhasCasas}
+                            mostrarToast={mostrarToast}
                         />
                     )}
                     {moduloAtivo !== 'estudos' && (

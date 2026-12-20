@@ -119,12 +119,6 @@
 
     const ORDEM_PADRAO = ['rotina', 'financas', 'estudos', 'treinos', 'dieta', 'compras', 'casa', 'lazer'];
 
-    const MEMBROS_CASA = {
-        'leosantos.r25@gmail.com': { id: 'leo', nome: 'Leo' },
-        'anatherezafnbf@gmail.com': { id: 'ana', nome: 'Ana' },
-        'anatehrezafnbf@gmail.com': { id: 'ana', nome: 'Ana' }
-    };
-
     // ==================== HELPERS DE DATA & FORMATO ====================
     const parseISO = (iso) => {
         if (!iso) return null;
@@ -398,6 +392,8 @@
     function ModuloInicio({
         user,
         temaAtivo = 'padrao',
+        casaAtiva = null,
+        membrosCasa = [],
         mostrarToast,
         executar,
         sair,
@@ -407,10 +403,14 @@
     }) {
         const uid = user && user.uid;
         const emailLower = ((user && user.email) || '').toLowerCase().trim();
-        const membro = MEMBROS_CASA[emailLower] || {
-            id: 'leo',
-            nome: (user && user.displayName) ? user.displayName.split(' ')[0] : 'Você'
-        };
+        const membro = useMemo(() => {
+            const achado = Array.isArray(membrosCasa) ? membrosCasa.find((m) => m.id === uid) : null;
+            if (achado) return achado;
+            return {
+                id: uid || 'local',
+                nome: (user && user.displayName) ? user.displayName.split(' ')[0] : (emailLower ? emailLower.split('@')[0] : 'Você')
+            };
+        }, [membrosCasa, uid, user && user.displayName, emailLower]);
         const escopoPessoal = useMemo(() => (uid ? { escopo: 'pessoal', uid } : null), [uid]);
         const palette = INICIO_THEMES[temaAtivo] || INICIO_THEMES.padrao;
         const artes = ARTES_INICIO[temaAtivo] || ARTES_INICIO.padrao;
@@ -466,7 +466,6 @@
         const [purchases, setPurchases] = useState([]);
         const [casaTarefas, setCasaTarefas] = useState([]);
         const [casaCompras, setCasaCompras] = useState([]);
-        const [eventosGyn, setEventosGyn] = useState([]);
 
         useEffect(() => {
             if (!uid) return;
@@ -519,8 +518,7 @@
                 CB.subscribeCollection('product_expiration', (d) => setProductExpiration(d), falhaSilenciosa),
                 CB.subscribeCollection('purchases', (d) => setPurchases(d), falhaSilenciosa),
                 CB.subscribeCollection('casa_tarefas', (d) => setCasaTarefas(d), falhaSilenciosa),
-                CB.subscribeCollection('casa_compras', (d) => setCasaCompras(d), falhaSilenciosa),
-                CB.subscribeCollection('lazer_eventos_goiania', (d) => setEventosGyn(d.filter((x) => x.id !== '__meta__')), falhaSilenciosa)
+                CB.subscribeCollection('casa_compras', (d) => setCasaCompras(d), falhaSilenciosa)
             ];
             return () => unsubs.forEach((u) => u && u());
         }, [uid, escopoPessoal]);
@@ -649,9 +647,6 @@
             const proxRole = [...lazerRoles]
                 .filter((r) => r.status !== 'feito' && r.data && r.data >= hoje)
                 .sort((a, b) => a.data.localeCompare(b.data))[0] || null;
-            const proxEventoGyn = [...eventosGyn]
-                .filter((e) => e.data_iso && e.data_iso >= hoje)
-                .sort((a, b) => a.data_iso.localeCompare(b.data_iso))[0] || null;
             const midiaEmAndamento = lazerMidia.find((m) => m.status === 'em_andamento') || null;
             const gameplayHojeFeito = lazerGameplay.some((g) => (g.id === hoje || g.data === hoje));
 
@@ -768,7 +763,7 @@
                 financas: { totalGanhos, totalVar, totalMercado, fixosConsiderados, totalGasto, saldoLivre, proxFixo, fixosPendentesQtd: fixosPendentes.length },
                 compras: { pctEstoqueOk, qtdLotes: lotesAtivos.length, vencendoQtd: lotesVencendo.length, itensListaQtd, totalMercado },
                 casa: { pctCasaOk, atrasadasQtd: tarefasAtrasadas.length, totalTarefas: tarefasComDias.length, tarefaMaisUrgente, casaComprasPendentes },
-                lazer: { pctLazer, rolesMes, gameplayMes, midiasMes, msgsSem, proxRole, proxEventoGyn, midiaEmAndamento, gameplayHojeFeito },
+                lazer: { pctLazer, rolesMes, gameplayMes, midiasMes, msgsSem, proxRole, midiaEmAndamento, gameplayHojeFeito },
                 alertas: alertas.slice(0, 6)
             };
         }, [
@@ -776,7 +771,7 @@
             agendaEventos, rotinaTodo, estudosSessoes, estudosConfig, estudosCompromissos,
             treinosSessoes, treinosConfig, dietaConfig, dietaDias, financasFixos, financasGanhos, financasGastos, purchases,
             productExpiration, shoppingList, casaTarefas, casaCompras,
-            lazerConfig, lazerMidia, lazerRoles, lazerGameplay, lazerMensagensLog, lazerContatos, eventosGyn
+            lazerConfig, lazerMidia, lazerRoles, lazerGameplay, lazerMensagensLog, lazerContatos
         ]);
 
         // ==================== AÇÕES RÁPIDAS ====================
@@ -834,7 +829,7 @@
             const freq = Math.max(1, Number(t.frequencia_dias) || 7);
             const proxima = somarDiasISO(hoje, freq);
             const novoResp = t.responsavel_modo === 'rodizio'
-                ? (membro.id === 'leo' ? 'ana' : 'leo')
+                ? window.proximoMembroRodizio(membrosCasa, t.responsavel_atual, membro.id)
                 : t.responsavel_atual;
             const hist = [{ data: hoje, por: membro.nome }, ...(Array.isArray(t.historico) ? t.historico : [])].slice(0, 5);
 
@@ -1192,14 +1187,14 @@
                 linhas: [
                     resumo.lazer.proxRole
                         ? `Rolê: ${resumo.lazer.proxRole.titulo}`
-                        : (resumo.lazer.proxEventoGyn ? `Gyn: ${resumo.lazer.proxEventoGyn.titulo}` : `${resumo.lazer.msgsSem} contato(s) na semana`),
+                        : `${resumo.lazer.msgsSem} contato(s) na semana`,
                     resumo.lazer.midiaEmAndamento
                         ? `Vendo/Lendo: ${resumo.lazer.midiaEmAndamento.titulo}`
                         : `${resumo.lazer.gameplayMes} dia(s) de jogo no mês`
                 ],
                 acoes: [
                     { label: resumo.lazer.gameplayHojeFeito ? '✓ Jogado' : '🎮 Hoje', onClick: alternarGameplayHoje, destaque: true },
-                    { label: 'Eventos', onClick: () => onAbrirModulo('lazer', 'eventos') }
+                    { label: 'Rolês', onClick: () => onAbrirModulo('lazer', 'social') }
                 ]
             }
         };

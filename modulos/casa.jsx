@@ -4,15 +4,7 @@ const {
     fmtLocal, hojeISO, normalizar, calcularDiasParaVencer
 } = window;
 
-// ==================== IDENTIDADE COMPARTILHADA & TEMAS ====================
-const HOUSEHOLD_ID = 'familia';
-
-const MEMBROS_CASA = {
-    'leosantos.r25@gmail.com': { id: 'leo', nome: 'Leo' },
-    'anatherezafnbf@gmail.com': { id: 'ana', nome: 'Ana' },
-    'anatehrezafnbf@gmail.com': { id: 'ana', nome: 'Ana' }
-};
-
+// ==================== TEMAS ====================
 const CASA_THEMES = {
     comic: {
         isComic: true,
@@ -184,56 +176,29 @@ function calcularStatusTarefa(tarefa) {
 // ==================== SEEDS INICIAIS ====================
 const SEED_TAREFAS_CASA = [
     // Diárias
-    { nome: 'Lavar a louça, secar e limpar a pia', grupo: 'diaria', frequencia_dias: 1, responsavel_modo: 'rodizio', responsavel_atual: 'leo', offset_inicial: 0 },
+    { nome: 'Lavar a louça, secar e limpar a pia', grupo: 'diaria', frequencia_dias: 1, responsavel_modo: 'rodizio', responsavel_atual: null, offset_inicial: 0 },
     { nome: 'Limpar o fogão e as bancadas da cozinha após o uso', grupo: 'diaria', frequencia_dias: 1, responsavel_modo: 'qualquer', responsavel_atual: null, offset_inicial: 0 },
     { nome: 'Arrumar a cama e abrir as janelas para ventilar os ambientes', grupo: 'diaria', frequencia_dias: 1, responsavel_modo: 'qualquer', responsavel_atual: null, offset_inicial: 1 },
     { nome: 'Guardar roupas, sapatos e objetos fora do lugar', grupo: 'diaria', frequencia_dias: 1, responsavel_modo: 'qualquer', responsavel_atual: null, offset_inicial: 1 },
-    { nome: 'Tirar o lixo orgânico da cozinha e do banheiro quando estiverem cheios', grupo: 'diaria', frequencia_dias: 1, responsavel_modo: 'rodizio', responsavel_atual: 'ana', offset_inicial: -1 },
+    { nome: 'Tirar o lixo orgânico da cozinha e do banheiro quando estiverem cheios', grupo: 'diaria', frequencia_dias: 1, responsavel_modo: 'rodizio', responsavel_atual: null, offset_inicial: -1 },
     { nome: 'Passar vassoura ou aspirador rápido em áreas de maior circulação', grupo: 'diaria', frequencia_dias: 1, responsavel_modo: 'qualquer', responsavel_atual: null, offset_inicial: 1 },
     // Semanais
-    { nome: 'Lavar o banheiro completo (vaso sanitário, pia, box e piso)', grupo: 'semanal', frequencia_dias: 7, responsavel_modo: 'rodizio', responsavel_atual: 'leo', offset_inicial: -1 },
-    { nome: 'Varrer e passar pano úmido no chão de toda a casa', grupo: 'semanal', frequencia_dias: 7, responsavel_modo: 'rodizio', responsavel_atual: 'ana', offset_inicial: 2 },
+    { nome: 'Lavar o banheiro completo (vaso sanitário, pia, box e piso)', grupo: 'semanal', frequencia_dias: 7, responsavel_modo: 'rodizio', responsavel_atual: null, offset_inicial: -1 },
+    { nome: 'Varrer e passar pano úmido no chão de toda a casa', grupo: 'semanal', frequencia_dias: 7, responsavel_modo: 'rodizio', responsavel_atual: null, offset_inicial: 2 },
     { nome: 'Tirar o pó dos móveis, prateleiras e eletrônicos', grupo: 'semanal', frequencia_dias: 7, responsavel_modo: 'qualquer', responsavel_atual: null, offset_inicial: 4 },
     { nome: 'Trocar roupas de cama, fronhas e toalhas (banho, rosto e piso)', grupo: 'semanal', frequencia_dias: 7, responsavel_modo: 'qualquer', responsavel_atual: null, offset_inicial: 1 },
     { nome: 'Lavar, estender e dobrar/passar as roupas da semana', grupo: 'semanal', frequencia_dias: 7, responsavel_modo: 'qualquer', responsavel_atual: null, offset_inicial: 3 },
     { nome: 'Regar as plantas', grupo: 'semanal', frequencia_dias: 3, responsavel_modo: 'qualquer', responsavel_atual: null, offset_inicial: 2 },
     { nome: 'Limpar o micro-ondas por dentro e por fora', grupo: 'semanal', frequencia_dias: 7, responsavel_modo: 'qualquer', responsavel_atual: null, offset_inicial: 5 },
-    { nome: 'Higienizar lixeiras e ralos', grupo: 'semanal', frequencia_dias: 7, responsavel_modo: 'rodizio', responsavel_atual: 'leo', offset_inicial: 6 },
+    { nome: 'Higienizar lixeiras e ralos', grupo: 'semanal', frequencia_dias: 7, responsavel_modo: 'rodizio', responsavel_atual: null, offset_inicial: 6 },
     // Quinzenais ou Mensais
     { nome: 'Limpar a geladeira por dentro e verificar a validade dos alimentos', grupo: 'quinzenal_mensal', frequencia_dias: 14, responsavel_modo: 'qualquer', responsavel_atual: null, offset_inicial: 8 },
     { nome: 'Lavar tapetes, panos de prato e capas de almofada', grupo: 'quinzenal_mensal', frequencia_dias: 14, responsavel_modo: 'qualquer', responsavel_atual: null, offset_inicial: 10 },
     { nome: 'Limpar vidros, janelas e espelhos', grupo: 'quinzenal_mensal', frequencia_dias: 14, responsavel_modo: 'qualquer', responsavel_atual: null, offset_inicial: 11 },
-    { nome: 'Desengordurar o forno, a coifa/depurador e os azulejos da cozinha', grupo: 'quinzenal_mensal', frequencia_dias: 30, responsavel_modo: 'rodizio', responsavel_atual: 'ana', offset_inicial: 18 },
+    { nome: 'Desengordurar o forno, a coifa/depurador e os azulejos da cozinha', grupo: 'quinzenal_mensal', frequencia_dias: 30, responsavel_modo: 'rodizio', responsavel_atual: null, offset_inicial: 18 },
     { nome: 'Limpar pás de ventiladores, telas e filtros de ar-condicionado', grupo: 'quinzenal_mensal', frequencia_dias: 30, responsavel_modo: 'qualquer', responsavel_atual: null, offset_inicial: 22 },
     { nome: 'Organizar a despensa, armários e gavetas', grupo: 'quinzenal_mensal', frequencia_dias: 30, responsavel_modo: 'qualquer', responsavel_atual: null, offset_inicial: 25 },
-    { nome: 'Lavar ou varrer áreas externas, garagem ou varanda', grupo: 'quinzenal_mensal', frequencia_dias: 14, responsavel_modo: 'rodizio', responsavel_atual: 'leo', offset_inicial: 9 }
-];
-
-const SEED_COMPRAS_CASA = [
-    {
-        nome: 'Mesa de plástico branca',
-        prioridade: 'alta',
-        link_referencia: '',
-        preco_alvo: 110,
-        monitorar_preco: true,
-        adicionado_por: 'Leo'
-    },
-    {
-        nome: 'Rede de descanso casal algodão',
-        prioridade: 'media',
-        link_referencia: '',
-        preco_alvo: 120,
-        monitorar_preco: true,
-        adicionado_por: 'Ana'
-    },
-    {
-        nome: 'Kit potes herméticos organizadores',
-        prioridade: 'baixa',
-        link_referencia: '',
-        preco_alvo: 90,
-        monitorar_preco: false,
-        adicionado_por: 'Leo'
-    }
+    { nome: 'Lavar ou varrer áreas externas, garagem ou varanda', grupo: 'quinzenal_mensal', frequencia_dias: 14, responsavel_modo: 'rodizio', responsavel_atual: null, offset_inicial: 9 }
 ];
 
 const GRUPOS_TAREFA_LABEL = {
@@ -252,13 +217,26 @@ const COOLDOWN_PRECOS_MS = 5 * 60 * 1000;
 const SERPER_STORAGE_KEY = 'casa_serper_api_key';
 
 // ==================== COMPONENTE PRINCIPAL ====================
-function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInicial }) {
+function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInicial, casaAtiva, membrosCasa, onAbrirModalCasa }) {
     const emailLogado = ((user && user.email) || '').toLowerCase().trim();
     const modoLocal = CB.mode === 'local';
-    const membroLogado = MEMBROS_CASA[emailLogado] || (modoLocal ? { id: 'leo', nome: 'Leo' } : null);
-    const parceiro = membroLogado && membroLogado.id === 'ana'
-        ? { id: 'leo', nome: 'Leo' }
-        : { id: 'ana', nome: 'Ana' };
+    const householdId = (casaAtiva && casaAtiva.id) || (CB.getActiveHouseholdId && CB.getActiveHouseholdId()) || 'default';
+    const listaMembros = useMemo(() => {
+        if (Array.isArray(membrosCasa) && membrosCasa.length > 0) return membrosCasa;
+        if (user && user.uid) {
+            return [{
+                id: user.uid,
+                nome: user.displayName || (emailLogado ? emailLogado.split('@')[0] : 'Membro'),
+                email: emailLogado,
+                role: 'owner'
+            }];
+        }
+        return [];
+    }, [membrosCasa, user && user.uid, user && user.displayName, emailLogado]);
+    const membroLogado = useMemo(
+        () => listaMembros.find((m) => user && m.id === user.uid) || listaMembros[0] || null,
+        [listaMembros, user && user.uid]
+    );
 
     const palette = CASA_THEMES[temaAtivo] || CASA_THEMES.padrao;
 
@@ -271,7 +249,7 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
 
     const [configDoc, setConfigDoc] = useState({
         id: 'principal',
-        household_id: HOUSEHOLD_ID,
+        household_id: householdId,
         seed_tarefas_aplicado: false,
         seed_compras_aplicado: false,
         modo_pausa_ativo: false,
@@ -286,10 +264,10 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
     const [configCarregado, setConfigCarregado] = useState(false);
     const [tarefasCarregadas, setTarefasCarregadas] = useState(false);
     const [comprasCarregadas, setComprasCarregadas] = useState(false);
-    const seedEmAndamentoRef = useRef({ tarefas: false, compras: false });
+    const seedEmAndamentoRef = useRef({ tarefas: false });
 
     // Filtros Rotina
-    const [filtroResp, setFiltroResp] = useState('todas'); // 'todas' | 'minhas' | 'parceiro'
+    const [filtroResp, setFiltroResp] = useState('todas'); // 'todas' | 'minhas' | <memberUid>
     const [filtroStatus, setFiltroStatus] = useState('todos'); // 'todos' | 'atrasado' | 'breve' | 'em_dia'
     const [filtroGrupo, setFiltroGrupo] = useState('todos'); // 'todos' | 'diaria' | 'semanal' | 'quinzenal_mensal'
     const [buscaTarefa, setBuscaTarefa] = useState('');
@@ -301,7 +279,7 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
     const [formFreqDias, setFormFreqDias] = useState('7');
     const [formGrupoTarefa, setFormGrupoTarefa] = useState('semanal');
     const [formRespModo, setFormRespModo] = useState('qualquer');
-    const [formRespAtual, setFormRespAtual] = useState('leo');
+    const [formRespAtual, setFormRespAtual] = useState('');
 
     // Filtros Compras
     const [filtroCompra, setFiltroCompra] = useState('todos'); // 'todos' | 'abaixo_alvo' | 'alta' | 'media' | 'baixa' | 'monitorados'
@@ -367,8 +345,8 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
         return () => unsubs.forEach((u) => u && u());
     }, [membroLogado && membroLogado.id]);
 
-    // ==================== SEEDS AUTOMÁTICOS ====================
-    const aplicarSeedTarefas = async (silencioso = false) => {
+    // ==================== SEEDS SOB DEMANDA ====================
+    const aplicarSeedTarefas = async () => {
         if (seedEmAndamentoRef.current.tarefas) return;
         seedEmAndamentoRef.current.tarefas = true;
         const hoje = hojeISO();
@@ -376,19 +354,22 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
         try {
             const ops = SEED_TAREFAS_CASA.map((item, idx) => {
                 const id = `tar_seed_${idx + 1}_${agora}`;
+                const respAtual = item.responsavel_modo === 'rodizio' && listaMembros.length > 0
+                    ? listaMembros[idx % listaMembros.length].id
+                    : null;
                 return {
                     col: 'casa_tarefas',
                     id,
                     data: {
                         id,
-                        household_id: HOUSEHOLD_ID,
+                        household_id: householdId,
                         nome: item.nome,
                         grupo: item.grupo,
                         frequencia_dias: item.frequencia_dias,
                         responsavel_modo: item.responsavel_modo,
-                        responsavel_atual: item.responsavel_atual,
+                        responsavel_atual: respAtual,
                         ultima_vez_data: item.offset_inicial < 0 ? somarDiasISO(hoje, -item.frequencia_dias + item.offset_inicial) : somarDiasISO(hoje, -(item.frequencia_dias - item.offset_inicial)),
-                        ultima_vez_por: idx % 2 === 0 ? 'Leo' : 'Ana',
+                        ultima_vez_por: '',
                         proxima_data: somarDiasISO(hoje, item.offset_inicial),
                         adiamentos_ciclo: 0,
                         historico: [],
@@ -403,83 +384,19 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
                 data: {
                     ...configDoc,
                     id: 'principal',
-                    household_id: HOUSEHOLD_ID,
+                    household_id: householdId,
                     seed_tarefas_aplicado: true
                 }
             });
             await CB.batchOps(ops);
-            if (!silencioso) mostrarToast('21 tarefas iniciais da casa cadastradas!');
+            mostrarToast(`${SEED_TAREFAS_CASA.length} tarefas sugeridas cadastradas!`);
         } catch (err) {
             console.error('Erro ao aplicar seed de tarefas:', err);
-            if (!silencioso) mostrarToast('Erro ao carregar lista inicial de tarefas.', 'erro');
+            mostrarToast('Erro ao carregar tarefas sugeridas.', 'erro');
         } finally {
             seedEmAndamentoRef.current.tarefas = false;
         }
     };
-
-    const aplicarSeedCompras = async () => {
-        if (seedEmAndamentoRef.current.compras) return;
-        seedEmAndamentoRef.current.compras = true;
-        const agora = Date.now();
-        try {
-            const ops = SEED_COMPRAS_CASA.map((item, idx) => {
-                const id = `comp_seed_${idx + 1}_${agora}`;
-                return {
-                    col: 'casa_compras',
-                    id,
-                    data: {
-                        id,
-                        household_id: HOUSEHOLD_ID,
-                        nome: item.nome,
-                        prioridade: item.prioridade,
-                        link_referencia: item.link_referencia,
-                        preco_alvo: item.preco_alvo,
-                        ultimo_preco: null,
-                        ultima_loja: '',
-                        ultimo_link_oferta: '',
-                        ultimo_titulo_oferta: '',
-                        ultima_verificacao_iso: '',
-                        status: 'quero_comprar',
-                        comprado_em: '',
-                        comprado_por: '',
-                        adicionado_por: item.adicionado_por,
-                        monitorar_preco: item.monitorar_preco,
-                        criado_em: agora + idx,
-                        atualizado_em: agora + idx
-                    }
-                };
-            });
-            ops.push({
-                col: 'casa_config',
-                id: 'principal',
-                data: {
-                    ...configDoc,
-                    id: 'principal',
-                    household_id: HOUSEHOLD_ID,
-                    seed_compras_aplicado: true
-                }
-            });
-            await CB.batchOps(ops);
-        } catch (err) {
-            console.error('Erro ao aplicar seed de compras:', err);
-        } finally {
-            seedEmAndamentoRef.current.compras = false;
-        }
-    };
-
-    useEffect(() => {
-        if (!membroLogado || !configCarregado || !tarefasCarregadas) return;
-        if (tarefas.length === 0 && !configDoc.seed_tarefas_aplicado) {
-            aplicarSeedTarefas(true);
-        }
-    }, [membroLogado && membroLogado.id, configCarregado, tarefasCarregadas, tarefas.length, configDoc.seed_tarefas_aplicado]);
-
-    useEffect(() => {
-        if (!membroLogado || !configCarregado || !comprasCarregadas) return;
-        if (compras.length === 0 && !configDoc.seed_compras_aplicado) {
-            aplicarSeedCompras();
-        }
-    }, [membroLogado && membroLogado.id, configCarregado, comprasCarregadas, compras.length, configDoc.seed_compras_aplicado]);
 
     // ==================== AÇÕES ROTINA DA CASA ====================
     const concluirTarefa = async (t) => {
@@ -487,7 +404,7 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
         const freq = Math.max(1, Number(t.frequencia_dias || 1));
         const proxima = somarDiasISO(hoje, freq);
         const novoRespAtual = t.responsavel_modo === 'rodizio'
-            ? (membroLogado.id === 'leo' ? 'ana' : 'leo')
+            ? window.proximoMembroRodizio(listaMembros, t.responsavel_atual, membroLogado.id)
             : t.responsavel_atual;
         const histAnterior = Array.isArray(t.historico) ? t.historico : [];
         const novoHist = [{ data: hoje, por: membroLogado.nome }, ...histAnterior].slice(0, 5);
@@ -503,8 +420,9 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
                 historico: novoHist,
                 atualizado_em: Date.now()
             });
-            const extraRodizio = t.responsavel_modo === 'rodizio'
-                ? ` • Próxima vez: ${novoRespAtual === 'leo' ? 'Leo' : 'Ana'}`
+            const proxNome = novoRespAtual ? window.nomeMembroCasa(listaMembros, novoRespAtual, '') : '';
+            const extraRodizio = (t.responsavel_modo === 'rodizio' && proxNome)
+                ? ` • Próxima vez: ${proxNome}`
                 : '';
             mostrarToast(`"${t.nome}" concluída! Timer reiniciado para ${freq}d${extraRodizio}`);
         }, 'Não foi possível concluir a tarefa.');
@@ -530,16 +448,17 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
         setFormFreqDias('7');
         setFormGrupoTarefa('semanal');
         setFormRespModo('qualquer');
-        setFormRespAtual(membroLogado ? membroLogado.id : 'leo');
+        setFormRespAtual((membroLogado && membroLogado.id) || (listaMembros[0] && listaMembros[0].id) || '');
         setModalTarefa({ modo: 'criar', dados: null });
     };
 
     const abrirModalEditarTarefa = (t) => {
+        const modo = t.responsavel_modo || 'qualquer';
         setFormNomeTarefa(t.nome || '');
         setFormFreqDias(String(t.frequencia_dias || 7));
         setFormGrupoTarefa(t.grupo || 'semanal');
-        setFormRespModo(t.responsavel_modo || 'qualquer');
-        setFormRespAtual(t.responsavel_atual || (t.responsavel_modo === 'ana' ? 'ana' : 'leo'));
+        setFormRespModo(modo);
+        setFormRespAtual(t.responsavel_atual || (modo !== 'qualquer' && modo !== 'rodizio' ? modo : ((listaMembros[0] && listaMembros[0].id) || '')));
         setModalTarefa({ modo: 'editar', dados: t });
     };
 
@@ -553,11 +472,9 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
         }
         const respAtual = formRespModo === 'qualquer'
             ? null
-            : formRespModo === 'leo'
-                ? 'leo'
-                : formRespModo === 'ana'
-                    ? 'ana'
-                    : formRespAtual;
+            : formRespModo === 'rodizio'
+                ? (formRespAtual || (listaMembros[0] && listaMembros[0].id) || null)
+                : formRespModo;
 
         const agora = Date.now();
         await executar(async () => {
@@ -565,7 +482,7 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
                 const id = `tar_${agora}_${Math.floor(Math.random() * 1000)}`;
                 await CB.saveDoc('casa_tarefas', id, {
                     id,
-                    household_id: HOUSEHOLD_ID,
+                    household_id: householdId,
                     nome,
                     grupo: formGrupoTarefa,
                     frequencia_dias: freq,
@@ -611,7 +528,7 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
             await CB.saveDoc('casa_config', 'principal', {
                 ...configDoc,
                 id: 'principal',
-                household_id: HOUSEHOLD_ID,
+                household_id: householdId,
                 modo_pausa_ativo: ativo,
                 modo_pausa_desde: ativo ? hojeISO() : ''
             });
@@ -676,7 +593,7 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
                 const id = `comp_${agora}_${Math.floor(Math.random() * 1000)}`;
                 await CB.saveDoc('casa_compras', id, {
                     id,
-                    household_id: HOUSEHOLD_ID,
+                    household_id: householdId,
                     nome,
                     prioridade: formItemPrioridade,
                     link_referencia: formItemLink.trim(),
@@ -835,7 +752,7 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
                 data: {
                     ...configDoc,
                     id: 'principal',
-                    household_id: HOUSEHOLD_ID,
+                    household_id: householdId,
                     ultima_atualizacao_precos_ms: Date.now(),
                     ultima_atualizacao_precos_iso: agoraISO
                 }
@@ -886,17 +803,17 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
             if (filtroGrupo !== 'todos' && t.grupo !== filtroGrupo) return false;
             if (filtroResp === 'minhas') {
                 if (t.responsavel_modo === 'qualquer') return false;
-                const dono = t.responsavel_modo === 'rodizio' ? t.responsavel_atual : t.responsavel_modo;
+                const dono = t.responsavel_modo === 'rodizio' ? t.responsavel_atual : (t.responsavel_atual || t.responsavel_modo);
                 if (dono !== membroLogado?.id) return false;
-            } else if (filtroResp === 'parceiro') {
+            } else if (filtroResp !== 'todas') {
                 if (t.responsavel_modo === 'qualquer') return false;
-                const dono = t.responsavel_modo === 'rodizio' ? t.responsavel_atual : t.responsavel_modo;
-                if (dono !== parceiro.id) return false;
+                const dono = t.responsavel_modo === 'rodizio' ? t.responsavel_atual : (t.responsavel_atual || t.responsavel_modo);
+                if (dono !== filtroResp) return false;
             }
             if (q && !normalizar(t.nome).includes(q)) return false;
             return true;
         });
-    }, [tarefasEnriquecidas, filtroStatus, filtroGrupo, filtroResp, buscaTarefa, membroLogado?.id, parceiro.id]);
+    }, [tarefasEnriquecidas, filtroStatus, filtroGrupo, filtroResp, buscaTarefa, membroLogado?.id]);
 
     const comprasPendentes = useMemo(() => {
         return compras
@@ -947,9 +864,9 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
                     <div className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center" style={{ background: palette.danger, color: palette.dangerInk }}>
                         <Icon name="alert-circle" className="w-6 h-6" />
                     </div>
-                    <h2 className="casa-title text-2xl">Acesso Restrito à Casa</h2>
+                    <h2 className="casa-title text-2xl">Nenhuma Casa Ativa</h2>
                     <p className="text-xs font-semibold" style={{ color: palette.muted }}>
-                        A aba Casa é compartilhada exclusivamente entre Leo e Ana. Sua conta atual ({emailLogado || 'sem e-mail'}) não pertence a este grupo.
+                        Nenhuma casa ativa encontrada para esta conta. Selecione ou crie uma casa para continuar.
                     </p>
                 </div>
             </div>
@@ -965,14 +882,13 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
 
     const badgeResponsavel = (t) => {
         if (t.responsavel_modo === 'rodizio') {
-            const quem = t.responsavel_atual === 'ana' ? 'Ana' : 'Leo';
+            const quem = window.nomeMembroCasa(listaMembros, t.responsavel_atual, 'A definir');
             return { icon: 'repeat', texto: `Rodízio • Vez de: ${quem}`, destaque: t.responsavel_atual === membroLogado.id };
         }
-        if (t.responsavel_modo === 'leo') {
-            return { icon: 'user', texto: 'Fixo: Leo', destaque: membroLogado.id === 'leo' };
-        }
-        if (t.responsavel_modo === 'ana') {
-            return { icon: 'user', texto: 'Fixo: Ana', destaque: membroLogado.id === 'ana' };
+        if (t.responsavel_modo && t.responsavel_modo !== 'qualquer') {
+            const respId = t.responsavel_atual || t.responsavel_modo;
+            const quem = window.nomeMembroCasa(listaMembros, respId, 'Membro');
+            return { icon: 'user', texto: `Fixo: ${quem}`, destaque: respId === membroLogado.id };
         }
         return { icon: 'users', texto: 'Qualquer um', destaque: false };
     };
@@ -995,7 +911,7 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
                         </div>
                         <div className="min-w-0">
                             <h2 className="text-base font-bold leading-tight truncate">Casa</h2>
-                            <p className="text-[10px] opacity-70 truncate">Leo & Ana • Compartilhada</p>
+                            <p className="text-[10px] opacity-70 truncate">{(casaAtiva && casaAtiva.name) || 'Minha Casa'} • {listaMembros.length} membro(s)</p>
                         </div>
                     </div>
 
@@ -1032,6 +948,12 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
                             <span className="font-bold">{resumoCompras.abaixo}</span>
                         </div>
                     </div>
+                    {onAbrirModalCasa && (
+                        <button type="button" onClick={onAbrirModalCasa} className="w-full flex items-center justify-center gap-2 py-2 rounded-xl neu-icon-btn text-xs font-bold">
+                            <Icon name="users" className="w-3.5 h-3.5" />
+                            <span>Minha Casa / Membros</span>
+                        </button>
+                    )}
                     {!modoLocal && sair && (
                         <button onClick={sair} className="w-full flex items-center justify-center gap-2 py-2 rounded-xl neu-icon-btn text-xs font-bold">
                             <Icon name="log-out" className="w-3.5 h-3.5" />
@@ -1047,7 +969,7 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
                 <header className="casa-banner px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                         <div className="flex items-center gap-2 flex-wrap">
-                            <span className="casa-kicker">🏠 Casa Compartilhada (Leo & Ana)</span>
+                            <span className="casa-kicker">🏠 {(casaAtiva && casaAtiva.name) || 'Casa Compartilhada'}</span>
                             {configDoc.modo_pausa_ativo && (
                                 <span className="casa-badge px-2.5 py-0.5 text-[10px]" style={{ background: palette.secondary, color: palette.secondaryInk }}>
                                     <Icon name="plane" className="w-3 h-3" />
@@ -1059,7 +981,7 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
                             {abaAtiva === 'rotina' ? 'Rotina & Tarefas da Casa' : 'Compras da Casa & Monitor'}
                         </h1>
                         <p className="text-xs font-semibold opacity-80 mt-0.5">
-                            Logado como <strong>{membroLogado.nome}</strong> • Sincronizado em tempo real para os dois
+                            Logado como <strong>{membroLogado.nome}</strong> • Sincronizado em tempo real com a casa
                         </p>
                     </div>
 
@@ -1088,6 +1010,18 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
                             <Icon name="shopping-bag" className="w-3.5 h-3.5" />
                             <span>Compras ({resumoCompras.pendentes})</span>
                         </button>
+                        {onAbrirModalCasa && (
+                            <button
+                                type="button"
+                                onClick={onAbrirModalCasa}
+                                className="casa-btn px-3 py-2 text-xs flex items-center gap-1.5"
+                                style={{ background: palette.chipBg, color: palette.chipInk }}
+                                title="Gerenciar Casa e Membros"
+                            >
+                                <Icon name="users" className="w-3.5 h-3.5" />
+                                <span>Membros{Array.isArray(membrosCasa) && membrosCasa.length > 0 ? ` (${membrosCasa.length})` : ''}</span>
+                            </button>
+                        )}
                     </div>
                 </header>
 
@@ -1155,7 +1089,7 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
                                             {[
                                                 { id: 'todas', label: 'Todas' },
                                                 { id: 'minhas', label: `Minhas (${membroLogado.nome})` },
-                                                { id: 'parceiro', label: `Do(a) ${parceiro.nome}` }
+                                                ...listaMembros.filter((m) => m.id !== membroLogado.id).map((m) => ({ id: m.id, label: m.nome }))
                                             ].map((opt) => {
                                                 const ativo = filtroResp === opt.id;
                                                 return (
@@ -1267,14 +1201,24 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
                                 {tarefas.length === 0 ? (
                                     <div className="casa-card p-8 text-center space-y-3">
                                         <p className="text-sm font-bold">Nenhuma tarefa cadastrada ainda.</p>
-                                        <button
-                                            type="button"
-                                            onClick={() => aplicarSeedTarefas(false)}
-                                            className="casa-btn px-4 py-2 text-xs"
-                                            style={{ background: palette.accent, color: palette.accentInk }}
-                                        >
-                                            + Carregar Lista Inicial (21 tarefas)
-                                        </button>
+                                        <div className="flex flex-wrap justify-center gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => aplicarSeedTarefas()}
+                                                className="casa-btn px-4 py-2 text-xs"
+                                                style={{ background: palette.accent, color: palette.accentInk }}
+                                            >
+                                                Carregar tarefas sugeridas
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={abrirModalCriarTarefa}
+                                                className="casa-btn px-4 py-2 text-xs"
+                                                style={{ background: palette.ok, color: palette.okInk }}
+                                            >
+                                                + Nova Tarefa
+                                            </button>
+                                        </div>
                                     </div>
                                 ) : tarefasFiltradas.length === 0 ? (
                                     <div className="casa-card p-8 text-center text-xs font-bold" style={{ color: palette.muted }}>
@@ -1745,9 +1689,10 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
                                     className="w-full px-3 py-2 text-sm font-bold"
                                 >
                                     <option value="qualquer">Qualquer um (livre)</option>
-                                    <option value="rodizio">Rodízio (alternado Leo ↔ Ana)</option>
-                                    <option value="leo">Fixo: Leo</option>
-                                    <option value="ana">Fixo: Ana</option>
+                                    <option value="rodizio">Rodízio (alternado entre membros)</option>
+                                    {listaMembros.map((m) => (
+                                        <option key={m.id} value={m.id}>Fixo: {m.nome}</option>
+                                    ))}
                                 </select>
                             </div>
 
@@ -1759,8 +1704,9 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
                                         onChange={(e) => setFormRespAtual(e.target.value)}
                                         className="w-full px-3 py-2 text-sm font-bold"
                                     >
-                                        <option value="leo">Leo</option>
-                                        <option value="ana">Ana</option>
+                                        {listaMembros.map((m) => (
+                                            <option key={m.id} value={m.id}>{m.nome}</option>
+                                        ))}
                                     </select>
                                 </div>
                             )}
@@ -1887,13 +1833,6 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
                                 placeholder="Cole sua chave Serper.dev..."
                                 className="w-full px-3 py-2 text-sm font-mono"
                             />
-                        </div>
-
-                        <div className="casa-card-alt p-3 text-[11px] font-semibold space-y-1">
-                            <p className="font-extrabold">Automação periódica (GitHub Actions):</p>
-                            <p style={{ color: palette.muted }}>
-                                O workflow <code>monitorar-precos-casa.yml</code> roda a cada 2 dias usando o segredo <code>SERPER_API_KEY</code> (ou <code>SERPAPI_API_KEY</code>) configurado no repositório.
-                            </p>
                         </div>
 
                         <div className="flex justify-end gap-2 pt-1">

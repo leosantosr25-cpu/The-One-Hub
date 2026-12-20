@@ -73,7 +73,6 @@ const METAS_PADRAO = {
 
 const SERPER_STORAGE_KEY = 'casa_serper_api_key';
 const TMDB_STORAGE_KEY = 'lazer_tmdb_api_key';
-const COOLDOWN_EVENTOS_MS = 5 * 60 * 1000;
 
 const CATEGORIAS_ROLE = [
     { id: 'bar_restaurante', label: 'Bar / Restaurante' },
@@ -87,14 +86,6 @@ const CATEGORIAS_ROLE = [
 const CATEGORIAS_RESTAURANTE = [
     'Hambúrguer', 'Japonês', 'Italiana', 'Bar / Petiscos', 'Café / Padaria',
     'Churrasco / Carnes', 'Pizzaria', 'Brasileira / Regional', 'Doceria', 'Outro'
-];
-
-const CATEGORIAS_EVENTO = [
-    { id: 'todas', label: 'Todas' },
-    { id: 'musica', label: 'Música' },
-    { id: 'cultura', label: 'Cultura / Arte' },
-    { id: 'gastronomia', label: 'Gastronomia' },
-    { id: 'gratuito', label: 'Gratuito' }
 ];
 
 const MESES_PT = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -122,13 +113,6 @@ function formatarDataCurtaBR(iso) {
     return `${p[2]}/${p[1]}`;
 }
 
-function formatarDataHoraBR(iso) {
-    if (!iso) return 'Nunca atualizado';
-    const d = new Date(iso);
-    if (isNaN(d.getTime())) return String(iso);
-    return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-}
-
 function chaveMesAtual(dt = new Date()) {
     return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
 }
@@ -150,26 +134,6 @@ function diasParaAniversario(mmdd) {
     let prox = new Date(agora.getFullYear(), mm - 1, dd);
     if (prox < hoje) prox = new Date(agora.getFullYear() + 1, mm - 1, dd);
     return Math.round((prox - hoje) / (1000 * 60 * 60 * 24));
-}
-
-function eventoNoFds(dataISO) {
-    const dt = parseISOData(dataISO);
-    if (!dt) return false;
-    const agora = new Date();
-    const hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
-    const diff = Math.round((dt - hoje) / (1000 * 60 * 60 * 24));
-    if (diff < 0 || diff > 6) return false;
-    const dow = dt.getDay(); // 5=sex, 6=sab, 0=dom
-    return dow === 5 || dow === 6 || dow === 0;
-}
-
-function classificarCategoriaEventoJS(texto) {
-    const t = normalizar(texto);
-    if (t.includes('gratuit') || t.includes('entrada franca') || t.includes('gratis')) return 'gratuito';
-    if (t.includes('show') || t.includes('festival') || t.includes('musica') || t.includes('sertanejo') || t.includes('rock') || t.includes('pagode') || t.includes('dj')) return 'musica';
-    if (t.includes('gastronom') || t.includes('comida') || t.includes('food') || t.includes('feira') || t.includes('cervej')) return 'gastronomia';
-    if (t.includes('teatro') || t.includes('exposic') || t.includes('cinema') || t.includes('museu') || t.includes('sesc') || t.includes('stand')) return 'cultura';
-    return 'cultura';
 }
 
 // ==================== COMPONENTES AUXILIARES ====================
@@ -219,9 +183,12 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
     const escopoPessoal = useMemo(() => (uid ? { escopo: 'pessoal', uid } : null), [uid]);
     const palette = LAZER_THEMES[temaAtivo] || LAZER_THEMES.padrao;
 
-    const [abaAtiva, setAbaAtiva] = useState('panorama'); // 'panorama'|'midia'|'social'|'restaurantes'|'gameplay'|'eventos'
+    const [abaAtiva, setAbaAtiva] = useState('panorama'); // 'panorama'|'midia'|'social'|'restaurantes'|'gameplay'
     useEffect(() => {
-        if (subAbaInicial && subAbaInicial.aba) setAbaAtiva(subAbaInicial.aba);
+        if (subAbaInicial && subAbaInicial.aba) {
+            const validas = new Set(['panorama', 'midia', 'social', 'restaurantes', 'gameplay']);
+            setAbaAtiva(validas.has(subAbaInicial.aba) ? subAbaInicial.aba : 'panorama');
+        }
     }, [subAbaInicial]);
     const [loading, setLoading] = useState(true);
     const [erroNuvem, setErroNuvem] = useState('');
@@ -234,7 +201,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
         modo_pausa_ativo: false,
         modo_pausa_desde: '',
         jogo_atual: '',
-        eventos_ocultos: []
+        cidade: ''
     });
     const [midias, setMidias] = useState([]);
     const [contatos, setContatos] = useState([]);
@@ -242,10 +209,6 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
     const [roles, setRoles] = useState([]);
     const [restaurantes, setRestaurantes] = useState([]);
     const [gameplayDias, setGameplayDias] = useState([]);
-
-    // Eventos Goiânia (cache compartilhado)
-    const [eventosGyn, setEventosGyn] = useState([]);
-    const [eventosMeta, setEventosMeta] = useState({ ultima_atualizacao_ms: 0, ultima_atualizacao_iso: '' });
 
     const [configPronto, setConfigPronto] = useState(false);
     const seedRef = useRef(false);
@@ -258,6 +221,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
     const [modalMetasAberto, setModalMetasAberto] = useState(false);
     const [formMetas, setFormMetas] = useState({ ...METAS_PADRAO });
     const [modalApisAberto, setModalApisAberto] = useState(false);
+    const [cidadeInput, setCidadeInput] = useState('');
     const [serperInput, setSerperInput] = useState(() => { try { return localStorage.getItem(SERPER_STORAGE_KEY) || ''; } catch (e) { return ''; } });
     const [tmdbInput, setTmdbInput] = useState(() => { try { return localStorage.getItem(TMDB_STORAGE_KEY) || ''; } catch (e) { return ''; } });
 
@@ -280,7 +244,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
     const [modalContato, setModalContato] = useState(null);
     const [formContato, setFormContato] = useState({ nome: '', grupo_relacao: 'Amigo(a)', ultimo_contato: '', aniversario_mmdd: '', notas: '' });
     const [modalRole, setModalRole] = useState(null);
-    const [formRole, setFormRole] = useState({ titulo: '', categoria: 'bar_restaurante', local: 'Goiânia', data: '', com_quem: '', status: 'wishlist', link: '' });
+    const [formRole, setFormRole] = useState({ titulo: '', categoria: 'bar_restaurante', local: '', data: '', com_quem: '', status: 'wishlist', link: '' });
 
     // Restaurantes estados
     const [subRest, setSubRest] = useState('reviews'); // 'reviews' | 'wishlist' | 'descobrir'
@@ -293,9 +257,9 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
         nota_comida: 5, nota_atendimento: 5, nota_ambiente: 4, nota_custo: 4,
         veredito: 'voltaria', dica_proxima: '', visitado_em: hojeISO(), contar_role: true
     });
-    const [buscaGynRest, setBuscaGynRest] = useState('');
-    const [resultadosGynRest, setResultadosGynRest] = useState([]);
-    const [buscandoGynRest, setBuscandoGynRest] = useState(false);
+    const [buscaLugarRest, setBuscaLugarRest] = useState('');
+    const [resultadosLugarRest, setResultadosLugarRest] = useState([]);
+    const [buscandoLugarRest, setBuscandoLugarRest] = useState(false);
 
     // Gameplay estados
     const [mesGameplay, setMesGameplay] = useState(() => {
@@ -303,11 +267,6 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
         return { ano: d.getFullYear(), mes: d.getMonth() };
     });
     const [jogoInput, setJogoInput] = useState('');
-
-    // Eventos Goiânia estados
-    const [filtroEvTempo, setFiltroEvTempo] = useState('todos'); // 'todos' | 'hoje' | 'fds' | 'mes'
-    const [filtroEvCat, setFiltroEvCat] = useState('todas');
-    const [atualizandoEventos, setAtualizandoEventos] = useState(false);
 
     // ==================== ASSINATURAS FIRESTORE ====================
     useEffect(() => {
@@ -340,9 +299,10 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                         ...prev,
                         ...doc,
                         metas: { ...METAS_PADRAO, ...(doc.metas || {}) },
-                        eventos_ocultos: Array.isArray(doc.eventos_ocultos) ? doc.eventos_ocultos : []
+                        cidade: doc.cidade || ''
                     }));
                     setJogoInput(doc.jogo_atual || '');
+                    setCidadeInput(doc.cidade || '');
                 }
                 setConfigPronto(true);
                 marcar('config');
@@ -352,12 +312,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
             CB.subscribeCollection('lazer_mensagens_log', (docs) => { setMensagensLog(docs); }, (e) => console.warn(e), escopoPessoal),
             CB.subscribeCollection('lazer_roles', (docs) => { setRoles(docs); marcar('roles'); }, falha, escopoPessoal),
             CB.subscribeCollection('lazer_restaurantes', (docs) => { setRestaurantes(docs); marcar('rest'); }, falha, escopoPessoal),
-            CB.subscribeCollection('lazer_gameplay', (docs) => { setGameplayDias(docs); }, (e) => console.warn(e), escopoPessoal),
-            CB.subscribeCollection('lazer_eventos_goiania', (docs) => {
-                const meta = docs.find((d) => d.id === '__meta__');
-                if (meta) setEventosMeta(meta);
-                setEventosGyn(docs.filter((d) => d.id !== '__meta__'));
-            }, (e) => console.warn('Aviso eventos Goiânia:', e))
+            CB.subscribeCollection('lazer_gameplay', (docs) => { setGameplayDias(docs); }, (e) => console.warn(e), escopoPessoal)
         ];
 
         return () => unsubs.forEach((u) => u && u());
@@ -413,17 +368,17 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
             },
             {
                 col: 'lazer_roles', id: `rol_seed_1_${agora}`,
-                data: { id: `rol_seed_1_${agora}`, titulo: 'Pôr do sol no Parque Vaca Brava', categoria: 'parque_ar_livre', local: 'Setor Bueno, Goiânia', data: '', com_quem: '', status: 'wishlist', link: '', criado_em: agora, atualizado_em: agora }
+                data: { id: `rol_seed_1_${agora}`, titulo: 'Pôr do sol no parque', categoria: 'parque_ar_livre', local: '', data: '', com_quem: '', status: 'wishlist', link: '', criado_em: agora, atualizado_em: agora }
             },
             {
                 col: 'lazer_roles', id: `rol_seed_2_${agora}`,
-                data: { id: `rol_seed_2_${agora}`, titulo: 'Bate-volta Pirenópolis', categoria: 'bate_volta', local: 'Pirenópolis - GO', data: '', com_quem: 'Ana', status: 'wishlist', link: '', criado_em: agora + 1, atualizado_em: agora + 1 }
+                data: { id: `rol_seed_2_${agora}`, titulo: 'Bate-volta no fim de semana', categoria: 'bate_volta', local: '', data: '', com_quem: '', status: 'wishlist', link: '', criado_em: agora + 1, atualizado_em: agora + 1 }
             },
             {
                 col: 'lazer_restaurantes', id: `rst_seed_1_${agora}`,
                 data: {
-                    id: `rst_seed_1_${agora}`, nome: 'Cateretê Jardim Goiás', bairro: 'Jardim Goiás', categoria: 'Churrasco / Carnes',
-                    faixa_preco: '$$$', endereco: 'Goiânia - GO', link_maps: '', status: 'wishlist',
+                    id: `rst_seed_1_${agora}`, nome: 'Restaurante Favorito', bairro: 'Centro', categoria: 'Churrasco / Carnes',
+                    faixa_preco: '$$$', endereco: '', link_maps: '', status: 'wishlist',
                     prato_pedido: '', foto_prato: '', nota_comida: 0, nota_atendimento: 0, nota_ambiente: 0, nota_custo: 0, nota_media: 0,
                     veredito: 'voltaria', dica_proxima: '', visitado_em: hoje, criado_em: agora, atualizado_em: agora
                 }
@@ -473,20 +428,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
             .sort((a, b) => a.diasAniv - b.diasAniv);
     }, [contatos]);
 
-    const ocultosSet = useMemo(() => new Set(configDoc.eventos_ocultos || []), [configDoc.eventos_ocultos]);
-
-    const eventosVisiveis = useMemo(() => {
-        const hoje = hojeISO();
-        return eventosGyn
-            .filter((e) => !ocultosSet.has(e.id))
-            .filter((e) => !e.data_iso || e.data_iso >= hoje)
-            .sort((a, b) => String(a.data_iso || '9999').localeCompare(String(b.data_iso || '9999')));
-    }, [eventosGyn, ocultosSet]);
-
-    const eventosFdsRadar = useMemo(() => {
-        const fds = eventosVisiveis.filter((e) => eventoNoFds(e.data_iso));
-        return (fds.length ? fds : eventosVisiveis).slice(0, 3);
-    }, [eventosVisiveis]);
+    const cidadeUsuario = (configDoc.cidade || '').trim();
 
     // ==================== AÇÕES CONFIG & METAS ====================
     const salvarConfigParcial = async (patch, msg) => {
@@ -513,7 +455,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
         setModalMetasAberto(false);
     };
 
-    const salvarApisLocais = (e) => {
+    const salvarApisLocais = async (e) => {
         e.preventDefault();
         try {
             if (serperInput.trim()) localStorage.setItem(SERPER_STORAGE_KEY, serperInput.trim());
@@ -521,8 +463,9 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
             if (tmdbInput.trim()) localStorage.setItem(TMDB_STORAGE_KEY, tmdbInput.trim());
             else localStorage.removeItem(TMDB_STORAGE_KEY);
         } catch (err) {}
+        await salvarConfigParcial({ cidade: cidadeInput.trim() });
         setModalApisAberto(false);
-        mostrarToast('Chaves de API salvas localmente neste navegador!');
+        mostrarToast('Configurações e chaves salvas!');
     };
 
     const sortearRoleta = (origem) => {
@@ -530,7 +473,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
         if (origem === 'filme') {
             pool = midias.filter((m) => m.tipo === 'filme' && m.status === 'watchlist').map((m) => ({ tipo: 'Filme', titulo: m.titulo, sub: m.genero || m.ano || 'Watchlist' }));
         } else if (origem === 'restaurante') {
-            pool = restaurantes.filter((r) => r.status === 'wishlist').map((r) => ({ tipo: 'Restaurante', titulo: r.nome, sub: `${r.categoria} • ${r.bairro || 'Goiânia'}` }));
+            pool = restaurantes.filter((r) => r.status === 'wishlist').map((r) => ({ tipo: 'Restaurante', titulo: r.nome, sub: `${r.categoria} • ${r.bairro || cidadeUsuario || 'Wishlist'}` }));
         } else {
             pool = roles.filter((r) => r.status === 'wishlist').map((r) => ({ tipo: 'Rolê', titulo: r.titulo, sub: r.local || 'Wishlist' }));
         }
@@ -809,12 +752,15 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
             const ops = [{ col: 'lazer_restaurantes', id, data: payload }];
             if (formRest.status === 'avaliado' && formRest.contar_role) {
                 const roleId = `rol_rst_${agora}`;
+                const localRole = payload.bairro
+                    ? (cidadeUsuario ? `${payload.bairro}, ${cidadeUsuario}` : payload.bairro)
+                    : (cidadeUsuario || 'Local não informado');
                 ops.push({
                     col: 'lazer_roles',
                     id: roleId,
                     data: {
                         id: roleId, titulo: `Restaurante: ${payload.nome}`, categoria: 'bar_restaurante',
-                        local: payload.bairro ? `${payload.bairro}, Goiânia` : 'Goiânia',
+                        local: localRole,
                         data: payload.visitado_em, com_quem: '', status: 'feito', link: payload.link_maps || '',
                         criado_em: agora, atualizado_em: agora
                     }
@@ -826,31 +772,32 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
         }, 'Erro ao salvar restaurante.');
     };
 
-    const buscarRestaurantesGyn = async (e) => {
+    const buscarRestaurantesLocal = async (e) => {
         e.preventDefault();
-        const q = buscaGynRest.trim();
+        const q = buscaLugarRest.trim();
         if (!q) return;
         let key = '';
         try { key = (localStorage.getItem(SERPER_STORAGE_KEY) || '').trim(); } catch (err) {}
         if (!key) {
             setModalApisAberto(true);
-            mostrarToast('Configure sua chave Serper.dev em APIs para buscar em Goiânia.', 'erro');
+            mostrarToast('Configure sua chave Serper.dev em Configurações & APIs para buscar restaurantes.', 'erro');
             return;
         }
-        setBuscandoGynRest(true);
+        setBuscandoLugarRest(true);
         try {
+            const termoBusca = cidadeUsuario ? `${q} ${cidadeUsuario}` : q;
             const res = await fetch('https://google.serper.dev/places', {
                 method: 'POST',
                 headers: { 'X-API-KEY': key, 'Content-Type': 'application/json' },
-                body: JSON.stringify({ q: `${q} Goiânia GO`, gl: 'br', hl: 'pt-br' })
+                body: JSON.stringify({ q: termoBusca, gl: 'br', hl: 'pt-br' })
             });
             if (!res.ok) throw new Error(`Serper HTTP ${res.status}`);
             const data = await res.json();
-            setResultadosGynRest((data.places || []).slice(0, 8));
+            setResultadosLugarRest((data.places || []).slice(0, 8));
         } catch (err) {
             mostrarToast('Erro ao buscar restaurantes: ' + err.message, 'erro');
         } finally {
-            setBuscandoGynRest(false);
+            setBuscandoLugarRest(false);
         }
     };
 
@@ -860,8 +807,8 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
         await executar(async () => {
             await CB.saveDoc('lazer_restaurantes', id, {
                 id, nome: place.title || 'Restaurante', bairro: '', categoria: place.category || 'Outro',
-                faixa_preco: '$$', endereco: place.address || 'Goiânia - GO',
-                link_maps: place.website || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((place.title || '') + ' Goiânia')}`,
+                faixa_preco: '$$', endereco: place.address || cidadeUsuario || '',
+                link_maps: place.website || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((place.title || '') + (cidadeUsuario ? ' ' + cidadeUsuario : ''))}`,
                 nota_google: place.rating || null, status: 'wishlist',
                 prato_pedido: '', foto_prato: '', nota_comida: 0, nota_atendimento: 0, nota_ambiente: 0, nota_custo: 0, nota_media: 0,
                 veredito: 'voltaria', dica_proxima: '', visitado_em: '', criado_em: agora, atualizado_em: agora
@@ -886,87 +833,6 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
         }, 'Erro ao marcar dia de gameplay.');
     };
 
-    // ==================== AÇÕES EVENTOS GOIÂNIA ====================
-    const salvarEventoComoRole = async (ev, status) => {
-        const agora = Date.now();
-        const id = `rol_ev_${agora}_${Math.floor(Math.random() * 1000)}`;
-        await executar(async () => {
-            await CB.saveDoc('lazer_roles', id, {
-                id, titulo: ev.titulo, categoria: 'evento_show',
-                local: ev.local || 'Goiânia', data: ev.data_iso || '', com_quem: '',
-                status, link: ev.link || '', evento_origem_id: ev.id,
-                criado_em: agora, atualizado_em: agora
-            }, escopoPessoal);
-            mostrarToast(status === 'wishlist' ? 'Evento salvo na Wishlist de Rolês!' : 'Evento marcado em "Vou!" (Agendado)!');
-        }, 'Erro ao salvar evento.');
-    };
-
-    const ocultarEvento = async (evId) => {
-        const novaLista = Array.from(new Set([...(configDoc.eventos_ocultos || []), evId]));
-        await salvarConfigParcial({ eventos_ocultos: novaLista }, 'Evento ocultado.');
-    };
-
-    const atualizarEventosGynAgora = async () => {
-        if (atualizandoEventos) return;
-        const agoraMs = Date.now();
-        const ultimaMs = Number(eventosMeta.ultima_atualizacao_ms || 0);
-        if (ultimaMs && agoraMs - ultimaMs < COOLDOWN_EVENTOS_MS) {
-            const falta = Math.ceil((COOLDOWN_EVENTOS_MS - (agoraMs - ultimaMs)) / 60000);
-            mostrarToast(`Aguarde ${falta} min para buscar eventos novamente.`, 'erro');
-            return;
-        }
-        let key = '';
-        try { key = (localStorage.getItem(SERPER_STORAGE_KEY) || '').trim(); } catch (err) {}
-        if (!key) {
-            setModalApisAberto(true);
-            mostrarToast('Configure sua chave Serper.dev em APIs (ou use o robô diário do GitHub).', 'erro');
-            return;
-        }
-        setAtualizandoEventos(true);
-        try {
-            const res = await fetch('https://google.serper.dev/search', {
-                method: 'POST',
-                headers: { 'X-API-KEY': key, 'Content-Type': 'application/json' },
-                body: JSON.stringify({ q: 'eventos em Goiânia essa semana shows teatro sympla', gl: 'br', hl: 'pt-br', num: 15 })
-            });
-            if (!res.ok) throw new Error(`Serper HTTP ${res.status}`);
-            const data = await res.json();
-            const organicos = data.organic || [];
-            const ops = [];
-            const hoje = hojeISO();
-            const agoraISO = new Date().toISOString();
-
-            organicos.slice(0, 12).forEach((item, idx) => {
-                const titulo = (item.title || '').replace(/\s*[-|].*$/, '').trim();
-                if (!titulo) return;
-                const snippet = item.snippet || '';
-                const cat = classificarCategoriaEventoJS(`${titulo} ${snippet}`);
-                const id = `ev_web_${idx}_${Math.abs(titulo.split('').reduce((a, c) => ((a << 5) - a + c.charCodeAt(0)) | 0, 0))}`;
-                ops.push({
-                    col: 'lazer_eventos_goiania',
-                    id,
-                    data: {
-                        id, titulo, data_iso: hoje, data_texto: item.date || 'Esta semana',
-                        horario: '', local: 'Goiânia - GO', categoria: cat,
-                        gratuito: cat === 'gratuito', link: item.link || '', resumo: snippet,
-                        fonte: 'Serper Web', atualizado_em: agoraISO
-                    }
-                });
-            });
-            ops.push({
-                col: 'lazer_eventos_goiania',
-                id: '__meta__',
-                data: { id: '__meta__', ultima_atualizacao_ms: Date.now(), ultima_atualizacao_iso: agoraISO, total: ops.length }
-            });
-            await CB.batchOps(ops);
-            mostrarToast(`${ops.length - 1} eventos de Goiânia atualizados!`);
-        } catch (err) {
-            mostrarToast('Erro ao atualizar eventos: ' + err.message, 'erro');
-        } finally {
-            setAtualizandoEventos(false);
-        }
-    };
-
     // ==================== FILTROS DE LISTAGEM ====================
     const midiasFiltradas = useMemo(() => {
         return midias
@@ -984,18 +850,6 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
             .filter((r) => !q || normalizar(`${r.nome} ${r.bairro} ${r.prato_pedido}`).includes(q))
             .sort((a, b) => Number(b.nota_media || 0) - Number(a.nota_media || 0) || Number(b.atualizado_em || 0) - Number(a.atualizado_em || 0));
     }, [restaurantes, subRest, filtroRestCat, buscaRest]);
-
-    const eventosFiltrados = useMemo(() => {
-        const hoje = hojeISO();
-        return eventosVisiveis
-            .filter((ev) => {
-                if (filtroEvTempo === 'hoje') return ev.data_iso === hoje;
-                if (filtroEvTempo === 'fds') return eventoNoFds(ev.data_iso);
-                if (filtroEvTempo === 'mes') return String(ev.data_iso || '').startsWith(mesAtualChave);
-                return true;
-            })
-            .filter((ev) => filtroEvCat === 'todas' || ev.categoria === filtroEvCat || (filtroEvCat === 'gratuito' && ev.gratuito));
-    }, [eventosVisiveis, filtroEvTempo, filtroEvCat, mesAtualChave]);
 
     // ==================== CALENDÁRIO GAMEPLAY ====================
     const calendarioGameplay = useMemo(() => {
@@ -1036,18 +890,17 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                         <DesktopNavBtn ativo={abaAtiva === 'social'} onClick={() => setAbaAtiva('social')} icon="users" label="Social & Rolês" />
                         <DesktopNavBtn ativo={abaAtiva === 'restaurantes'} onClick={() => setAbaAtiva('restaurantes')} icon="utensils" label="Restaurantes" />
                         <DesktopNavBtn ativo={abaAtiva === 'gameplay'} onClick={() => setAbaAtiva('gameplay')} icon="gamepad-2" label="Gameplay" />
-                        <DesktopNavBtn ativo={abaAtiva === 'eventos'} onClick={() => setAbaAtiva('eventos')} icon="compass" label="Eventos GYN" badge={eventosFdsRadar.length} />
                     </div>
                 </div>
 
                 <div className="space-y-2 pt-3 border-t border-black/10">
                     <button
                         type="button"
-                        onClick={() => setModalApisAberto(true)}
+                        onClick={() => { setCidadeInput(configDoc.cidade || ''); setModalApisAberto(true); }}
                         className="w-full flex items-center justify-center gap-2 py-2 rounded-xl neu-icon-btn text-xs font-bold"
                     >
                         <Icon name="key" className="w-3.5 h-3.5" />
-                        <span>Configurar APIs</span>
+                        <span>Configurações & APIs</span>
                     </button>
                     {!modoLocal && sair && (
                         <button onClick={sair} className="w-full flex items-center justify-center gap-2 py-2 rounded-xl neu-icon-btn text-xs font-bold">
@@ -1064,7 +917,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 <header className="lazer-banner px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                         <div className="flex items-center gap-2 flex-wrap">
-                            <span className="lazer-kicker">🔒 Espaço Pessoal • Goiânia</span>
+                            <span className="lazer-kicker">🔒 Espaço Pessoal{cidadeUsuario ? ` • ${cidadeUsuario}` : ''}</span>
                             {configDoc.modo_pausa_ativo && (
                                 <span className="lazer-badge px-2.5 py-0.5 text-[10px]" style={{ background: palette.secondary, color: palette.secondaryInk }}>
                                     <Icon name="plane" className="w-3 h-3" />
@@ -1074,7 +927,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                         </div>
                         <h1 className="lazer-title text-2xl sm:text-3xl mt-1.5">Lazer, Cultura & Vida Social</h1>
                         <p className="text-xs font-semibold opacity-80 mt-0.5">
-                            Metas individuais, reviews gastronômicos, radar de amigos e agenda de Goiânia
+                            Metas individuais, reviews gastronômicos, radar de amigos e seus rolês
                         </p>
                     </div>
 
@@ -1175,36 +1028,6 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                                 </div>
                                             </div>
                                         )}
-
-                                        {/* Eventos Goiânia */}
-                                        <div className="space-y-2">
-                                            <div className="flex items-center justify-between">
-                                                <p className="text-[11px] font-extrabold uppercase" style={{ color: palette.muted }}>📍 Rolês em Goiânia</p>
-                                                <button type="button" onClick={() => setAbaAtiva('eventos')} className="text-xs font-extrabold underline">Ver todos →</button>
-                                            </div>
-                                            {eventosFdsRadar.length === 0 ? (
-                                                <p className="text-xs opacity-70">Sem eventos no cache ainda. Vá em "Eventos GYN" para atualizar.</p>
-                                            ) : (
-                                                eventosFdsRadar.map((ev) => (
-                                                    <div key={ev.id} className="lazer-card-alt p-3 flex items-center justify-between gap-2">
-                                                        <div className="min-w-0">
-                                                            <p className="text-xs font-extrabold truncate">{ev.titulo}</p>
-                                                            <p className="text-[10px] font-bold truncate" style={{ color: palette.muted }}>
-                                                                {ev.data_texto || formatarDataCurtaBR(ev.data_iso)} • {ev.local || 'Goiânia'}
-                                                            </p>
-                                                        </div>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => salvarEventoComoRole(ev, 'wishlist')}
-                                                            className="lazer-btn px-2.5 py-1 text-[10px] shrink-0"
-                                                            style={{ background: palette.accent, color: palette.accentInk }}
-                                                        >
-                                                            ⭐ Salvar
-                                                        </button>
-                                                    </div>
-                                                ))
-                                            )}
-                                        </div>
                                     </div>
 
                                     {/* Coluna Direita: Tô livre agora + Roleta + Top do Mês */}
@@ -1439,7 +1262,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                         </button>
                                     )}
                                     {subSocial === 'roles' && (
-                                        <button type="button" onClick={() => { setFormRole({ titulo: '', categoria: 'bar_restaurante', local: 'Goiânia', data: '', com_quem: '', status: 'wishlist', link: '' }); setModalRole({ modo: 'criar' }); }} className="lazer-btn px-3.5 py-1.5 text-xs" style={{ background: palette.ok, color: palette.okInk }}>
+                                        <button type="button" onClick={() => { setFormRole({ titulo: '', categoria: 'bar_restaurante', local: cidadeUsuario, data: '', com_quem: '', status: 'wishlist', link: '' }); setModalRole({ modo: 'criar' }); }} className="lazer-btn px-3.5 py-1.5 text-xs" style={{ background: palette.ok, color: palette.okInk }}>
                                             + Novo Rolê
                                         </button>
                                     )}
@@ -1494,7 +1317,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                                             </span>
                                                             <h3 className="text-sm font-extrabold mt-1">{r.titulo}</h3>
                                                             <p className="text-[11px] font-bold" style={{ color: palette.muted }}>
-                                                                {r.local || 'Goiânia'} {r.data ? `• ${formatarDataCurtaBR(r.data)}` : ''} {r.com_quem ? `• com ${r.com_quem}` : ''}
+                                                                {r.local || cidadeUsuario || 'Local não informado'} {r.data ? `• ${formatarDataCurtaBR(r.data)}` : ''} {r.com_quem ? `• com ${r.com_quem}` : ''}
                                                             </p>
                                                         </div>
                                                         <button type="button" onClick={() => confirm(`Remover "${r.titulo}"?`) && executar(() => CB.removeDoc('lazer_roles', r.id, escopoPessoal), 'Erro.')} className="p-1 opacity-70 hover:opacity-100">
@@ -1541,13 +1364,13 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                             </div>
                         )}
 
-                        {/* ==================== RESTAURANTES (REVIEWS + FOTO + WISHLIST + GOIÂNIA) ==================== */}
+                        {/* ==================== RESTAURANTES (REVIEWS + FOTO + WISHLIST + DESCOBRIR) ==================== */}
                         {abaAtiva === 'restaurantes' && (
                             <div className="space-y-5">
                                 <div className="lazer-card p-4 space-y-3">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <div className="flex gap-1.5 flex-wrap">
-                                            {[{ id: 'reviews', l: '⭐ Reviews' }, { id: 'wishlist', l: '📌 Wishlist' }, { id: 'descobrir', l: '🔍 Descobrir em Goiânia' }].map((s) => (
+                                            {[{ id: 'reviews', l: '⭐ Reviews' }, { id: 'wishlist', l: '📌 Wishlist' }, { id: 'descobrir', l: cidadeUsuario ? `🔍 Descobrir em ${cidadeUsuario}` : '🔍 Descobrir lugares' }].map((s) => (
                                                 <button key={s.id} type="button" onClick={() => setSubRest(s.id)} className="lazer-chip px-3 py-1.5 text-xs" style={{ background: subRest === s.id ? palette.accent : palette.chipBg, color: subRest === s.id ? palette.accentInk : palette.chipInk }}>
                                                     {s.l}
                                                 </button>
@@ -1576,21 +1399,29 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
 
                                 {subRest === 'descobrir' ? (
                                     <div className="lazer-card p-5 space-y-4">
-                                        <form onSubmit={buscarRestaurantesGyn} className="flex gap-2 flex-wrap">
+                                        <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
+                                            <span className="font-bold" style={{ color: palette.muted }}>
+                                                📍 Cidade da busca: <strong style={{ color: 'inherit' }}>{cidadeUsuario || 'Nenhuma cidade definida'}</strong>
+                                            </span>
+                                            <button type="button" onClick={() => { setCidadeInput(configDoc.cidade || ''); setModalApisAberto(true); }} className="font-extrabold underline">
+                                                Definir cidade
+                                            </button>
+                                        </div>
+                                        <form onSubmit={buscarRestaurantesLocal} className="flex gap-2 flex-wrap">
                                             <input
                                                 type="text"
-                                                value={buscaGynRest}
-                                                onChange={(e) => setBuscaGynRest(e.target.value)}
-                                                placeholder="Ex: hamburgueria Setor Bueno, japonês Marista, café..."
+                                                value={buscaLugarRest}
+                                                onChange={(e) => setBuscaLugarRest(e.target.value)}
+                                                placeholder={cidadeUsuario ? `Ex: hamburgueria, japonês, café em ${cidadeUsuario}...` : 'Ex: hamburgueria, japonês, café...'}
                                                 className="flex-1 min-w-[220px] px-3 py-2 text-sm font-semibold"
                                             />
-                                            <button type="submit" disabled={buscandoGynRest} className="lazer-btn px-4 py-2 text-xs" style={{ background: palette.secondary, color: palette.secondaryInk }}>
-                                                {buscandoGynRest ? 'Buscando...' : 'Buscar em Goiânia'}
+                                            <button type="submit" disabled={buscandoLugarRest} className="lazer-btn px-4 py-2 text-xs" style={{ background: palette.secondary, color: palette.secondaryInk }}>
+                                                {buscandoLugarRest ? 'Buscando...' : (cidadeUsuario ? `Buscar em ${cidadeUsuario}` : 'Buscar lugares')}
                                             </button>
                                         </form>
 
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                            {resultadosGynRest.map((p, idx) => (
+                                            {resultadosLugarRest.map((p, idx) => (
                                                 <div key={idx} className="lazer-card-alt p-3.5 flex items-center justify-between gap-3">
                                                     <div className="min-w-0">
                                                         <h4 className="text-sm font-extrabold truncate">{p.title}</h4>
@@ -1632,7 +1463,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                                         <div className="min-w-0 flex-1 space-y-1">
                                                             <h3 className="text-base font-extrabold leading-snug">{r.nome}</h3>
                                                             <p className="text-[11px] font-bold" style={{ color: palette.muted }}>
-                                                                {r.bairro || 'Goiânia'} {r.visitado_em && r.status === 'avaliado' ? `• ${formatarDataCurtaBR(r.visitado_em)}` : ''}
+                                                                {r.bairro || cidadeUsuario || 'Sem bairro'} {r.visitado_em && r.status === 'avaliado' ? `• ${formatarDataCurtaBR(r.visitado_em)}` : ''}
                                                             </p>
                                                             {r.prato_pedido && <p className="text-xs font-bold">🍽️ Prato: {r.prato_pedido}</p>}
                                                             {r.dica_proxima && <p className="text-[11px] italic opacity-85">"{r.dica_proxima}"</p>}
@@ -1720,81 +1551,6 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                 </div>
                             </div>
                         )}
-
-                        {/* ==================== EVENTOS GOIÂNIA ==================== */}
-                        {abaAtiva === 'eventos' && (
-                            <div className="space-y-5">
-                                <div className="lazer-card p-4 space-y-3">
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <div className="flex gap-1.5 flex-wrap">
-                                            {[{ id: 'todos', l: 'Todos' }, { id: 'hoje', l: 'Hoje' }, { id: 'fds', l: 'Esse FDS' }, { id: 'mes', l: 'Este mês' }].map((t) => (
-                                                <button key={t.id} type="button" onClick={() => setFiltroEvTempo(t.id)} className="lazer-chip px-3 py-1.5 text-xs" style={{ background: filtroEvTempo === t.id ? palette.accent : palette.chipBg, color: filtroEvTempo === t.id ? palette.accentInk : palette.chipInk }}>
-                                                    {t.l}
-                                                </button>
-                                            ))}
-                                        </div>
-                                        <button type="button" onClick={atualizarEventosGynAgora} disabled={atualizandoEventos} className="lazer-btn px-3.5 py-1.5 text-xs flex items-center gap-1.5" style={{ background: palette.secondary, color: palette.secondaryInk }}>
-                                            <Icon name="refresh-cw" className={`w-3.5 h-3.5 ${atualizandoEventos ? 'animate-spin' : ''}`} />
-                                            <span>{atualizandoEventos ? 'Buscando...' : 'Atualizar eventos'}</span>
-                                        </button>
-                                    </div>
-                                    <div className="flex items-center justify-between flex-wrap gap-2">
-                                        <div className="flex gap-1.5 flex-wrap">
-                                            {CATEGORIAS_EVENTO.map((c) => (
-                                                <button key={c.id} type="button" onClick={() => setFiltroEvCat(c.id)} className="lazer-chip px-2.5 py-1 text-[11px]" style={{ background: filtroEvCat === c.id ? palette.secondary : palette.chipBg, color: filtroEvCat === c.id ? palette.secondaryInk : palette.chipInk }}>
-                                                    {c.label}
-                                                </button>
-                                            ))}
-                                        </div>
-                                        <span className="text-[11px] font-bold" style={{ color: palette.muted }}>
-                                            Última coleta: {formatarDataHoraBR(eventosMeta.ultima_atualizacao_iso)}
-                                        </span>
-                                    </div>
-                                </div>
-
-                                {eventosFiltrados.length === 0 ? (
-                                    <div className="lazer-card p-8 text-center text-xs font-bold" style={{ color: palette.muted }}>
-                                        Nenhum evento encontrado para esse filtro. Clique em "Atualizar eventos" ou aguarde a coleta diária.
-                                    </div>
-                                ) : (
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                                        {eventosFiltrados.map((ev) => (
-                                            <div key={ev.id} className="lazer-card p-4 flex flex-col justify-between gap-3">
-                                                <div className="space-y-1.5">
-                                                    <div className="flex items-center justify-between gap-2">
-                                                        <span className="lazer-badge px-2 py-0.5 text-[10px] uppercase" style={{ background: ev.gratuito ? palette.ok : palette.chipBg, color: ev.gratuito ? palette.okInk : palette.chipInk }}>
-                                                            {ev.gratuito ? 'Gratuito' : ev.categoria || 'Evento'}
-                                                        </span>
-                                                        <button type="button" onClick={() => ocultarEvento(ev.id)} className="p-1 opacity-60 hover:opacity-100" title="Ocultar evento">
-                                                            <Icon name="eye-off" className="w-3.5 h-3.5" />
-                                                        </button>
-                                                    </div>
-                                                    <h3 className="text-sm sm:text-base font-extrabold leading-snug">{ev.titulo}</h3>
-                                                    <p className="text-xs font-bold" style={{ color: palette.muted }}>
-                                                        📅 {ev.data_texto || formatarDataCurtaBR(ev.data_iso)} {ev.horario ? `• ${ev.horario}` : ''} • 📍 {ev.local || 'Goiânia'}
-                                                    </p>
-                                                    {ev.resumo && <p className="text-[11px] opacity-80 line-clamp-2">{ev.resumo}</p>}
-                                                </div>
-
-                                                <div className="flex items-center gap-2 pt-2 border-t border-black/10">
-                                                    <button type="button" onClick={() => salvarEventoComoRole(ev, 'wishlist')} className="lazer-btn flex-1 py-1.5 text-xs" style={{ background: palette.warn, color: palette.warnInk }}>
-                                                        ⭐ Wishlist
-                                                    </button>
-                                                    <button type="button" onClick={() => salvarEventoComoRole(ev, 'agendado')} className="lazer-btn flex-1 py-1.5 text-xs" style={{ background: palette.ok, color: palette.okInk }}>
-                                                        ✅ Vou!
-                                                    </button>
-                                                    {ev.link && (
-                                                        <a href={ev.link} target="_blank" rel="noopener noreferrer" className="lazer-btn p-2" style={{ background: palette.chipBg, color: palette.chipInk }} title="Abrir link">
-                                                            <Icon name="external-link" className="w-3.5 h-3.5" />
-                                                        </a>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        )}
                     </>
                 )}
             </main>
@@ -1807,7 +1563,6 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                     <NavBtn ativo={abaAtiva === 'social'} onClick={() => setAbaAtiva('social')} icon="users" label="Social" />
                     <NavBtn ativo={abaAtiva === 'restaurantes'} onClick={() => setAbaAtiva('restaurantes')} icon="utensils" label="Comer" />
                     <NavBtn ativo={abaAtiva === 'gameplay'} onClick={() => setAbaAtiva('gameplay')} icon="gamepad-2" label="Games" />
-                    <NavBtn ativo={abaAtiva === 'eventos'} onClick={() => setAbaAtiva('eventos')} icon="compass" label="GYN" badge={eventosFdsRadar.length} />
                 </div>
             </nav>
 
@@ -1843,13 +1598,18 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setModalApisAberto(false)}>
                     <form onSubmit={salvarApisLocais} onClick={(e) => e.stopPropagation()} className="lazer-modal w-full max-w-md p-5 space-y-4">
                         <div className="flex items-center justify-between">
-                            <h3 className="lazer-title text-xl">APIs Locais (Navegador)</h3>
+                            <h3 className="lazer-title text-xl">Configurações & APIs</h3>
                             <button type="button" onClick={() => setModalApisAberto(false)}><Icon name="x" className="w-4 h-4" /></button>
                         </div>
-                        <p className="text-xs font-semibold opacity-80">Salvas apenas no <code>localStorage</code> deste aparelho (nunca no Firestore).</p>
                         <div className="space-y-3">
                             <div>
-                                <label className="text-[11px] font-extrabold uppercase block mb-1">Serper.dev API Key (Eventos GYN & Restaurantes)</label>
+                                <label className="text-[11px] font-extrabold uppercase block mb-1">Sua cidade (opcional — para busca de restaurantes)</label>
+                                <input type="text" value={cidadeInput} onChange={(e) => setCidadeInput(e.target.value)} placeholder="Ex: São Paulo - SP, Curitiba - PR..." className="w-full px-3 py-2 text-xs font-semibold" />
+                                <p className="text-[10px] opacity-70 mt-1">Salva no seu perfil para personalizar as buscas.</p>
+                            </div>
+                            <p className="text-xs font-semibold opacity-80 pt-1">As chaves abaixo ficam salvas apenas no <code>localStorage</code> deste aparelho (nunca no Firestore).</p>
+                            <div>
+                                <label className="text-[11px] font-extrabold uppercase block mb-1">Serper.dev API Key (Busca de Restaurantes)</label>
                                 <input type="password" value={serperInput} onChange={(e) => setSerperInput(e.target.value)} placeholder="SERPER_API_KEY..." className="w-full px-3 py-2 text-xs font-mono" />
                             </div>
                             <div>
@@ -1859,7 +1619,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                         </div>
                         <div className="flex justify-end gap-2">
                             <button type="button" onClick={() => setModalApisAberto(false)} className="lazer-btn px-4 py-2 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>Fechar</button>
-                            <button type="submit" className="lazer-btn px-4 py-2 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>Salvar Localmente</button>
+                            <button type="submit" className="lazer-btn px-4 py-2 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>Salvar</button>
                         </div>
                     </form>
                 </div>
@@ -2020,7 +1780,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
 
                         <div className="grid grid-cols-2 gap-2.5 text-xs">
                             <input type="text" required placeholder="Nome do restaurante" value={formRest.nome} onChange={(e) => setFormRest((p) => ({ ...p, nome: e.target.value }))} className="col-span-2 px-3 py-2 text-sm font-bold" />
-                            <input type="text" placeholder="Bairro (ex: Bueno, Marista)" value={formRest.bairro} onChange={(e) => setFormRest((p) => ({ ...p, bairro: e.target.value }))} className="px-3 py-2 font-bold" />
+                            <input type="text" placeholder="Bairro (ex: Centro, Zona Sul)" value={formRest.bairro} onChange={(e) => setFormRest((p) => ({ ...p, bairro: e.target.value }))} className="px-3 py-2 font-bold" />
                             <select value={formRest.categoria} onChange={(e) => setFormRest((p) => ({ ...p, categoria: e.target.value }))} className="px-3 py-2 font-bold">
                                 {CATEGORIAS_RESTAURANTE.map((c) => <option key={c} value={c}>{c}</option>)}
                             </select>

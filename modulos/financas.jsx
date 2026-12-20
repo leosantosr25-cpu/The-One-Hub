@@ -4,9 +4,9 @@ const {
     fmtLocal, hojeISO, dinheiro
 } = window;
 
-// ==================== CONFIGURAÇÃO VISUAL POR TEMA / E-MAIL ====================
-// leosantos.r25@gmail.com -> temaAtivo === 'comic' (estética fiel aos prints)
-// anatherezafnbf@gmail.com -> temaAtivo === 'aventura' (espaço reservado para estética da Ana)
+// ==================== CONFIGURAÇÃO VISUAL POR TEMA ====================
+// temaAtivo === 'comic' -> estética HQ / Comic
+// temaAtivo === 'aventura' -> estética Ilustrado / Sticker Book
 const FIN_THEMES = {
     comic: {
         isComic: true,
@@ -22,7 +22,7 @@ const FIN_THEMES = {
         heroWave1: '#4c8c32',
         heroWave2: '#d99b18',
     },
-    // Estética Hora de Aventura / Sticker Book para anatherezafnbf@gmail.com
+    // Estética Ilustrado / Sticker Book (tema-aventura)
     aventura: {
         isComic: false,
         isAventura: true,

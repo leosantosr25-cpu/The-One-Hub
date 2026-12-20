@@ -236,6 +236,24 @@ function CardInd({ titulo, valor, sub, icone, tom, onClick }) {
     );
 }
 
+function proximoMembroRodizio(membrosCasa, atualId, quemConcluiuId) {
+    const ids = Array.isArray(membrosCasa) ? membrosCasa.map((m) => m && m.id).filter(Boolean) : [];
+    if (ids.length === 0) return atualId || quemConcluiuId || null;
+    if (ids.length === 1) return ids[0];
+    const refId = (quemConcluiuId && ids.includes(quemConcluiuId))
+        ? quemConcluiuId
+        : (atualId && ids.includes(atualId) ? atualId : null);
+    if (!refId) return ids[0];
+    const idx = ids.indexOf(refId);
+    return ids[(idx + 1) % ids.length];
+}
+
+function nomeMembroCasa(membrosCasa, membroId, fallback = 'Membro') {
+    if (!membroId) return fallback;
+    const achado = Array.isArray(membrosCasa) ? membrosCasa.find((m) => m && m.id === membroId) : null;
+    return (achado && achado.nome) ? achado.nome : fallback;
+}
+
 Object.assign(window, {
     CB: window.CloudBackend,
     ICONS,
@@ -248,6 +266,8 @@ Object.assign(window, {
     comprimirImagem,
     calcularDiasParaVencer,
     chamarGeminiJSON,
+    proximoMembroRodizio,
+    nomeMembroCasa,
     NavBtn,
     DesktopNavBtn,
     CardInd

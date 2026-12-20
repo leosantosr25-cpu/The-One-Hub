@@ -3,10 +3,17 @@
     const { CB, Icon, NavBtn, DesktopNavBtn, hojeISO } = window;
     const RC = window.RotinaCore;
 
-    function ModuloRotina({ user, temaAtivo = 'padrao', mostrarToast, executar, sair, onAbrirModulo, subAbaInicial }) {
+    function ModuloRotina({ user, temaAtivo = 'padrao', casaAtiva = null, membrosCasa = [], mostrarToast, executar, sair, onAbrirModulo, subAbaInicial }) {
         const uid = user && user.uid;
         const emailLower = ((user && user.email) || '').toLowerCase();
-        const membroLogado = RC.MEMBROS_CASA_ROTINA[emailLower] || { id: 'leo', nome: (user && user.displayName) ? user.displayName.split(' ')[0] : 'Você' };
+        const membroLogado = useMemo(() => {
+            const achado = Array.isArray(membrosCasa) ? membrosCasa.find((m) => m.id === uid) : null;
+            if (achado) return achado;
+            return {
+                id: uid || 'local',
+                nome: (user && user.displayName) ? user.displayName.split(' ')[0] : (emailLower ? emailLower.split('@')[0] : 'Você')
+            };
+        }, [membrosCasa, uid, user && user.displayName, emailLower]);
         const escopoPessoal = useMemo(() => (uid ? { escopo: 'pessoal', uid } : 'pessoal'), [uid]);
         const palette = RC.ROTINA_THEMES[temaAtivo] || RC.ROTINA_THEMES.padrao;
 
@@ -137,8 +144,9 @@
             financasFixos,
             lazerRoles,
             membroLogado,
+            membrosCasa,
             incluirOutroMembroCasa
-        }), [semanaISO, agendaEventos, treinosSessoes, casaTarefas, financasFixos, lazerRoles, membroLogado, incluirOutroMembroCasa]);
+        }), [semanaISO, agendaEventos, treinosSessoes, casaTarefas, financasFixos, lazerRoles, membroLogado, membrosCasa, incluirOutroMembroCasa]);
 
         const itensFiltrados = useMemo(() => {
             if (filtroCat === 'todas') return itensSemana;
@@ -185,7 +193,7 @@
                     const freq = Math.max(1, Number(t.frequencia_dias) || 7);
                     const proxima = RC.somarDiasISO(hoje, freq);
                     const novoResp = t.responsavel_modo === 'rodizio'
-                        ? (membroLogado.id === 'leo' ? 'ana' : 'leo')
+                        ? window.proximoMembroRodizio(membrosCasa, t.responsavel_atual, membroLogado.id)
                         : t.responsavel_atual;
                     const hist = [{ data: hoje, por: membroLogado.nome }, ...(Array.isArray(t.historico) ? t.historico : [])].slice(0, 5);
                     await executar(async () => {

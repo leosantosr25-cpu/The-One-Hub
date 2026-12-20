@@ -12,10 +12,12 @@ const INITIAL_CATEGORIES = [
 ];
 
 const INITIAL_ESTABLISHMENTS = [
-    'Supermercado Tatico',
-    'Supermercado Pro Brazilian',
-    'Supermercado Assaí Independência',
-    'Supermercado Costa Atacadão',
+    'Supermercado',
+    'Atacadão',
+    'Mercado de Bairro',
+    'Hortifruti / Feira',
+    'Padaria',
+    'Farmácia',
     'Outro'
 ];
 
@@ -131,13 +133,6 @@ const MIGRAR_LOCAL = {
     'Itens no congelador': 'freezer',
     'Itens no armário': 'despensa',
     'Itens de higiene': 'higiene'
-};
-
-const LINKS_MERCADOS = {
-    'Supermercado Tatico': 'https://taticobaratotododia.com.br/gyn/tabloide/',
-    'Supermercado Pro Brazilian': 'https://www.probrazilian.com.br/ofertas',
-    'Supermercado Assaí Independência': 'https://www.assai.com.br/ofertas/goias/assai-independencia',
-    'Supermercado Costa Atacadão': 'https://costaatacadao.com.br/ofertas/'
 };
 
 function inferirLocalCategoria(categoria) {
@@ -273,9 +268,11 @@ function ModuloCompras({ user, mostrarToast, executar, sair, subAbaInicial }) {
 
     const [abaAtiva, setAbaAtiva] = useState('inicio');
     useEffect(() => {
-        if (subAbaInicial && subAbaInicial.aba) setAbaAtiva(subAbaInicial.aba);
+        if (subAbaInicial && subAbaInicial.aba) {
+            const removidas = new Set(['ofertas', 'monitor', 'ru']);
+            setAbaAtiva(removidas.has(subAbaInicial.aba) ? 'inicio' : subAbaInicial.aba);
+        }
     }, [subAbaInicial]);
-    const [ofertasSiteAtivas, setOfertasSiteAtivas] = useState([]);
     const [modalProduto, setModalProduto] = useState(null);
     const [modalCatalogo, setModalCatalogo] = useState(false);
     const [modalCompra, setModalCompra] = useState(null); // null, true (nova compra), 'nf' (cupom), ou objeto (editar)
@@ -386,7 +383,7 @@ function ModuloCompras({ user, mostrarToast, executar, sair, subAbaInicial }) {
                     economia: media - precoAtual,
                     estabelecimento,
                     dataPreco: atualReg.date,
-                    link: atualReg.link || LINKS_MERCADOS[estabelecimento] || ''
+                    link: atualReg.link || ''
                 };
             }
             return null;
@@ -519,7 +516,6 @@ function ModuloCompras({ user, mostrarToast, executar, sair, subAbaInicial }) {
     const TITULOS_ABAS = {
         inicio: 'Painel da Casa', estoque: 'Estoque & Despensa', compras: 'Histórico de Compras',
         lista: 'Lista de Compras', comparativo: 'Onde Compensa', receitas: 'Receitas da Casa',
-        ofertas: 'Ofertas Vigentes', monitor: 'Sites dos Mercados', ru: 'Cardápio RU',
         precos: 'Histórico de Preços', gastos: 'Controle de Gastos', relatorios: 'Relatórios'
     };
 
@@ -551,12 +547,9 @@ function ModuloCompras({ user, mostrarToast, executar, sair, subAbaInicial }) {
                         <DesktopNavBtn ativo={abaAtiva === 'lista'} onClick={() => setAbaAtiva('lista')} icon="list-checks" label="Lista de Compras" badge={pendentesLista} />
                         <DesktopNavBtn ativo={abaAtiva === 'compras'} onClick={() => setAbaAtiva('compras')} icon="shopping-bag" label="Compras & Notas" />
                         <DesktopNavBtn ativo={abaAtiva === 'comparativo'} onClick={() => setAbaAtiva('comparativo')} icon="scale" label="Onde Compensa" />
-                        <DesktopNavBtn ativo={abaAtiva === 'ofertas'} onClick={() => setAbaAtiva('ofertas')} icon="tag" label="Ofertas" />
                         <DesktopNavBtn ativo={abaAtiva === 'gastos'} onClick={() => setAbaAtiva('gastos')} icon="wallet" label="Gastos" />
                         <DesktopNavBtn ativo={abaAtiva === 'precos'} onClick={() => setAbaAtiva('precos')} icon="trending-up" label="Preços" />
                         <DesktopNavBtn ativo={abaAtiva === 'receitas'} onClick={() => setAbaAtiva('receitas')} icon="chef-hat" label="Receitas" />
-                        <DesktopNavBtn ativo={abaAtiva === 'monitor'} onClick={() => setAbaAtiva('monitor')} icon="globe" label="Mercados" />
-                        <DesktopNavBtn ativo={abaAtiva === 'ru'} onClick={() => setAbaAtiva('ru')} icon="utensils" label="Cardápio RU" />
                         <DesktopNavBtn ativo={abaAtiva === 'relatorios'} onClick={() => setAbaAtiva('relatorios')} icon="bar-chart-3" label="Relatórios" />
                     </nav>
                 </div>
@@ -705,7 +698,6 @@ function ModuloCompras({ user, mostrarToast, executar, sair, subAbaInicial }) {
                         listaCompras={listaCompras}
                         produtos={produtos}
                         historicoPrecos={historicoPrecos}
-                        ofertasSiteAtivas={ofertasSiteAtivas}
                         establishments={INITIAL_ESTABLISHMENTS}
                         setAbaAtiva={setAbaAtiva}
                         onUploadNF={() => setModalCompra('nf')}
@@ -722,23 +714,6 @@ function ModuloCompras({ user, mostrarToast, executar, sair, subAbaInicial }) {
                         mostrarToast={mostrarToast}
                     />
                 )}
-                {abaAtiva === 'ofertas' && (
-                    <OfertasView
-                        ofertas={ofertasEncontradas}
-                        ofertasSiteAtivas={ofertasSiteAtivas}
-                        produtos={produtos}
-                        onFotoAmpliada={setFotoAmpliada}
-                    />
-                )}
-                <MonitorOfertas
-                    visivel={abaAtiva === 'monitor'}
-                    produtos={produtos}
-                    historicoPrecos={historicoPrecos}
-                    onOfertasAtualizadas={setOfertasSiteAtivas}
-                    executar={executar}
-                    mostrarToast={mostrarToast}
-                />
-                {abaAtiva === 'ru' && <CardapioRUView executar={executar} mostrarToast={mostrarToast} />}
                 {abaAtiva === 'precos' && <PrecosView historicoPrecos={historicoPrecos} />}
                 {abaAtiva === 'gastos' && <GastosView compras={compras} metricasGasto={metricasGasto} estimativaProximaSemana={estimativaProximaSemana} />}
                 {abaAtiva === 'relatorios' && <RelatoriosView produtosComEstoque={produtosComEstoque} consumos={consumos} />}
@@ -763,9 +738,6 @@ function ModuloCompras({ user, mostrarToast, executar, sair, subAbaInicial }) {
                     <NavBtn ativo={abaAtiva === 'lista'} onClick={() => setAbaAtiva('lista')} icon="list-checks" label="Lista" badge={pendentesLista} />
                     <NavBtn ativo={abaAtiva === 'comparativo'} onClick={() => setAbaAtiva('comparativo')} icon="scale" label="Compensa" />
                     <NavBtn ativo={abaAtiva === 'receitas'} onClick={() => setAbaAtiva('receitas')} icon="chef-hat" label="Receitas" />
-                    <NavBtn ativo={abaAtiva === 'ofertas'} onClick={() => setAbaAtiva('ofertas')} icon="tag" label="Ofertas" />
-                    <NavBtn ativo={abaAtiva === 'monitor'} onClick={() => setAbaAtiva('monitor')} icon="globe" label="Sites" />
-                    <NavBtn ativo={abaAtiva === 'ru'} onClick={() => setAbaAtiva('ru')} icon="utensils" label="RU" />
                     <NavBtn ativo={abaAtiva === 'precos'} onClick={() => setAbaAtiva('precos')} icon="trending-up" label="Preços" />
                     <NavBtn ativo={abaAtiva === 'gastos'} onClick={() => setAbaAtiva('gastos')} icon="wallet" label="Gastos" />
                     <NavBtn ativo={abaAtiva === 'relatorios'} onClick={() => setAbaAtiva('relatorios')} icon="bar-chart-3" label="Relatórios" />
@@ -978,7 +950,7 @@ function Dashboard({ saudacao, compras = [], produtosComEstoque, itensAbaixoMini
                 <CardInd
                     titulo="Validade & Alertas"
                     valor={lotesProximos.length}
-                    sub={`${ofertas.length} ofertas detectadas`}
+                    sub={`${ofertas.length} preço(s) abaixo da média`}
                     icone="clock"
                     tom="linear-gradient(145deg, #f1f5f9, #dfe5eb)"
                     onClick={() => setAbaAtiva('estoque')}
@@ -1096,8 +1068,8 @@ function Dashboard({ saudacao, compras = [], produtosComEstoque, itensAbaixoMini
 
                 <div className="neu-card rounded-[26px] p-5">
                     <div className="flex justify-between items-center mb-4">
-                        <h3 className="text-sm font-bold text-slate-800">Melhores ofertas</h3>
-                        <button onClick={() => setAbaAtiva('ofertas')} className="neu-icon-btn px-3 py-1 rounded-full text-[11px] font-semibold text-slate-700">Ver Todas</button>
+                        <h3 className="text-sm font-bold text-slate-800">Preços abaixo da média</h3>
+                        <button onClick={() => setAbaAtiva('precos')} className="neu-icon-btn px-3 py-1 rounded-full text-[11px] font-semibold text-slate-700">Ver Preços</button>
                     </div>
                     <div className="space-y-2.5">
                         {ofertas.slice(0, 4).map(o => (
@@ -1643,24 +1615,23 @@ function pontuarMatchOferta(nomeItem, nomeOferta) {
     return (bateram / ti.length) * 0.6 + (bateram / to.length) * 0.4;
 }
 
-function ComparativoMercadosView({ listaCompras, produtos, historicoPrecos, ofertasSiteAtivas, establishments, setAbaAtiva, onUploadNF }) {
+function ComparativoMercadosView({ listaCompras, produtos, historicoPrecos, establishments, setAbaAtiva, onUploadNF }) {
     const pendentes = useMemo(() => listaCompras.filter(l => !l.purchased), [listaCompras]);
     const [escopo, setEscopo] = useState(null);
     const escopoEfetivo = escopo || (pendentes.length > 0 ? 'lista' : 'produtos');
     const [mercadoAberto, setMercadoAberto] = useState(null);
     const [termometrosAbertos, setTermometrosAbertos] = useState({});
 
-    const ofertasVigentes = useMemo(() => ofertasSiteAtivas.filter(ehOfertaVigente), [ofertasSiteAtivas]);
-    const ofertasHist = useMemo(
-        () => historicoPrecos.filter(h => h.from_site && !h.expired && ehOfertaVigente(h) && Number(h.price) > 0),
+    const precosValidos = useMemo(
+        () => historicoPrecos.filter(h => !h.expired && Number(h.price) > 0 && h.source && (!h.from_site || ehOfertaVigente(h))),
         [historicoPrecos]
     );
 
     const mercados = useMemo(() => {
-        const setM = new Set(establishments.filter(e => e !== 'Outro'));
-        ofertasVigentes.forEach(o => { if (o.mercado) setM.add(o.mercado); });
-        return Array.from(setM);
-    }, [establishments, ofertasVigentes]);
+        const setM = new Set();
+        precosValidos.forEach(h => { if (h.source) setM.add(h.source); });
+        return Array.from(setM).sort((a, b) => a.localeCompare(b));
+    }, [precosValidos]);
 
     const itens = useMemo(() => {
         if (escopoEfetivo === 'lista') {
@@ -1697,10 +1668,8 @@ function ComparativoMercadosView({ listaCompras, produtos, historicoPrecos, ofer
     };
 
     const analise = useMemo(() => {
-        const porMercado = new Map(mercados.map(m => [normalizar(m), []]));
-        ofertasVigentes.forEach(o => { const k = normalizar(o.mercado); if (porMercado.has(k)) porMercado.get(k).push(o); });
         const histPorMercado = new Map();
-        ofertasHist.forEach(h => {
+        precosValidos.forEach(h => {
             const k = normalizar(h.source);
             if (!histPorMercado.has(k)) histPorMercado.set(k, []);
             histPorMercado.get(k).push(h);
@@ -1708,24 +1677,36 @@ function ComparativoMercadosView({ listaCompras, produtos, historicoPrecos, ofer
 
         const melhorOferta = (it, mercado) => {
             const mk = normalizar(mercado);
-            const cands = [];
-            (porMercado.get(mk) || []).forEach(o => {
-                const preco = Number(o.preco);
-                if (!(preco > 0)) return;
-                let score = 0;
-                if (it.prod && (o.id_item_estoque === it.prod.id || (o.prod && o.prod.id === it.prod.id))) score = 2;
-                else {
-                    score = pontuarMatchOferta(it.nome, o.produto);
-                    if (it.prod && it.prod.name && it.prod.name !== it.nome) score = Math.max(score, pontuarMatchOferta(it.prod.name, o.produto));
-                }
-                if (score > 0) cands.push({ score, preco, nome: o.produto, marca: o.marca || (it.prod && it.prod.brand) || '', link: o.link || LINKS_MERCADOS[mercado] || '' });
-            });
+            const regs = histPorMercado.get(mk) || [];
             if (it.prod) {
-                (histPorMercado.get(mk) || []).forEach(h => {
-                    if (h.product_id !== it.prod.id) return;
-                    cands.push({ score: 2, preco: Number(h.price), nome: h.product_name || it.prod.name, marca: h.brand || it.prod.brand || '', link: h.link || LINKS_MERCADOS[mercado] || '' });
-                });
+                const direto = regs.find(h => h.product_id === it.prod.id);
+                if (direto) {
+                    return {
+                        score: 2,
+                        preco: Number(direto.price),
+                        nome: direto.product_name || it.prod.name,
+                        marca: direto.brand || it.prod.brand || '',
+                        link: direto.link || ''
+                    };
+                }
             }
+            const cands = [];
+            regs.forEach(h => {
+                const nomeReg = h.product_name || '';
+                let score = pontuarMatchOferta(it.nome, nomeReg);
+                if (it.prod && it.prod.name && it.prod.name !== it.nome) {
+                    score = Math.max(score, pontuarMatchOferta(it.prod.name, nomeReg));
+                }
+                if (score > 0) {
+                    cands.push({
+                        score,
+                        preco: Number(h.price),
+                        nome: nomeReg || it.nome,
+                        marca: h.brand || (it.prod && it.prod.brand) || '',
+                        link: h.link || ''
+                    });
+                }
+            });
             if (cands.length === 0) return null;
             const faixa = s => Math.round(s * 5) / 5;
             cands.sort((a, b) => (faixa(b.score) - faixa(a.score)) || (a.preco - b.preco));
@@ -1758,10 +1739,10 @@ function ComparativoMercadosView({ listaCompras, produtos, historicoPrecos, ofer
                     termometro: calcularTermometro(l.prod, of.preco)
                 });
             });
-            const totalOfertasMercado = (porMercado.get(normalizar(mercado)) || []).length + (histPorMercado.get(normalizar(mercado)) || []).length;
+            const totalOfertasMercado = (histPorMercado.get(normalizar(mercado)) || []).length;
             return {
                 mercado,
-                linkMercado: LINKS_MERCADOS[mercado] || '',
+                linkMercado: '',
                 qtd: itensEmOferta.length,
                 maisBaratos: itensEmOferta.filter(i => i.maisBarato).length,
                 soma: Number(soma.toFixed(2)),
@@ -1776,7 +1757,7 @@ function ComparativoMercadosView({ listaCompras, produtos, historicoPrecos, ofer
         const linhasComOferta = linhas.filter(l => l.qtdMercados > 0);
         const linhasSemOferta = linhas.filter(l => l.qtdMercados === 0);
 
-        // Rota mais barata: cada item no mercado com menor preço de oferta
+        // Rota mais barata: cada item no mercado com menor preço registrado
         const grupos = {};
         let totalRota = 0;
         linhasComOferta.forEach(l => {
@@ -1803,9 +1784,9 @@ function ComparativoMercadosView({ listaCompras, produtos, historicoPrecos, ofer
             linhasSemOferta,
             rota: { grupos, total: Number(totalRota.toFixed(2)), qtdMercados: Object.keys(grupos).length, economiaExtra: Number(economiaExtraRota.toFixed(2)) },
             mercadosSemDados: cards.filter(c => !c.temOfertasCarregadas).map(c => c.mercado),
-            semNenhumaOferta: ofertasVigentes.length === 0 && ofertasHist.length === 0
+            semNenhumaOferta: precosValidos.length === 0
         };
-    }, [itens, mercados, ofertasVigentes, ofertasHist, historicoPrecos]);
+    }, [itens, mercados, precosValidos]);
 
     const cardsComDados = analise.cards.filter(c => c.temOfertasCarregadas);
     const mercadosTabela = cardsComDados.map(c => c.mercado);
@@ -1851,9 +1832,12 @@ function ComparativoMercadosView({ listaCompras, produtos, historicoPrecos, ofer
 
             {analise.semNenhumaOferta && (
                 <div className="bg-amber-50 border border-amber-200 rounded-3xl p-5 space-y-2">
-                    <p className="text-sm font-bold text-amber-800">Nenhuma oferta carregada ainda.</p>
-                    <p className="text-xs text-amber-700">As ofertas vêm do arquivo do coletor (./dados/ofertas.csv) ou do link CSV configurado na aba Sites dos Mercados.</p>
-                    <button onClick={() => setAbaAtiva('monitor')} className="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl text-xs font-bold">Abrir Sites dos Mercados</button>
+                    <p className="text-sm font-bold text-amber-800">Nenhum preço registrado ainda.</p>
+                    <p className="text-xs text-amber-700">O comparativo usa os preços salvos nas suas compras e notas fiscais para indicar onde cada item costuma compensar mais.</p>
+                    <div className="flex flex-wrap gap-2">
+                        {onUploadNF && <button onClick={onUploadNF} className="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl text-xs font-bold">Lançar Nota Fiscal</button>}
+                        <button onClick={() => setAbaAtiva('compras')} className="bg-white border border-amber-300 text-amber-800 px-4 py-2 rounded-xl text-xs font-bold">Ir para Compras</button>
+                    </div>
                 </div>
             )}
 
@@ -1886,8 +1870,8 @@ function ComparativoMercadosView({ listaCompras, produtos, historicoPrecos, ofer
                         </div>
                     ) : !analise.semNenhumaOferta && (
                         <div className="bg-white rounded-3xl p-6 text-center border border-slate-200 space-y-1">
-                            <p className="text-sm font-bold text-slate-700">Nenhum dos seus {escopoEfetivo === 'lista' ? 'itens da lista' : 'produtos'} está em oferta hoje.</p>
-                            <p className="text-xs text-slate-500">{escopoEfetivo === 'lista' && produtos.length > 0 ? 'Tente comparar "Todos os meus produtos".' : 'Volte depois da próxima coleta de ofertas.'}</p>
+                            <p className="text-sm font-bold text-slate-700">Nenhum dos seus {escopoEfetivo === 'lista' ? 'itens da lista' : 'produtos'} tem preço registrado ainda.</p>
+                            <p className="text-xs text-slate-500">{escopoEfetivo === 'lista' && produtos.length > 0 ? 'Tente comparar "Todos os meus produtos" ou registre compras em mais de um mercado.' : 'Registre compras em diferentes mercados para comparar os preços.'}</p>
                         </div>
                     )}
 
@@ -2049,168 +2033,18 @@ function ComparativoMercadosView({ listaCompras, produtos, historicoPrecos, ofer
                     {analise.linhasSemOferta.length > 0 && !analise.semNenhumaOferta && (
                         <details className="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 text-xs">
                             <summary className="cursor-pointer text-sm font-bold text-slate-600">
-                                {analise.linhasSemOferta.length} {escopoEfetivo === 'lista' ? 'item(ns)' : 'produto(s)'} sem oferta em nenhum mercado
+                                {analise.linhasSemOferta.length} {escopoEfetivo === 'lista' ? 'item(ns)' : 'produto(s)'} sem preço registrado em nenhum mercado
                             </summary>
                             <div className="flex flex-wrap gap-1.5 mt-3">
                                 {analise.linhasSemOferta.map(l => (
                                     <span key={l.key} className="bg-slate-100 text-slate-600 px-2 py-1 rounded-lg text-[11px]">{l.nome}</span>
                                 ))}
                             </div>
-                            <p className="text-[10px] text-slate-400 mt-2">Se algum desses aparece no tabloide com outro nome, use "Cruzar com IA" na aba Sites dos Mercados para vincular.</p>
+                            <p className="text-[10px] text-slate-400 mt-2">Registre uma compra ou nota fiscal contendo esses itens para incluí-los no comparativo.</p>
                         </details>
                     )}
                 </>
             )}
-        </div>
-    );
-}
-
-function OfertasView({ ofertas, ofertasSiteAtivas, produtos, onFotoAmpliada }) {
-    const [mercadoFiltro, setMercadoFiltro] = useState('Todos');
-    const [origemFiltro, setOrigemFiltro] = useState('todas');
-
-    const todasOfertas = useMemo(() => {
-        const mapa = new Map();
-
-        ofertas.forEach(o => {
-            const key = `${normalizar(o.estabelecimento)}|${normalizar(o.name)}`;
-            mapa.set(key, {
-                key,
-                tipo: 'proprio',
-                nome: o.name,
-                marca: o.brand || '',
-                estabelecimento: o.estabelecimento,
-                precoAtual: o.precoAtual,
-                media: o.media,
-                desconto: o.desconto,
-                economia: o.economia,
-                data: o.dataPreco,
-                image_url: o.image_url,
-                link: o.link || LINKS_MERCADOS[o.estabelecimento] || ''
-            });
-        });
-
-        ofertasSiteAtivas.filter(ehOfertaVigente).forEach(o => {
-            const nomeRef = o.prod ? o.prod.name : o.produto;
-            const key = `${normalizar(o.mercado)}|${normalizar(nomeRef)}`;
-            if (mapa.has(key)) {
-                const existente = mapa.get(key);
-                if (!existente.marca && (o.marca || (o.prod && o.prod.brand))) {
-                    existente.marca = o.marca || (o.prod && o.prod.brand) || '';
-                }
-                if (!existente.link && o.link) existente.link = o.link;
-                return;
-            }
-            mapa.set(key, {
-                key,
-                tipo: o.prod ? 'proprio' : 'site',
-                nome: o.produto,
-                marca: o.marca || (o.prod && o.prod.brand) || '',
-                estabelecimento: o.mercado,
-                precoAtual: o.preco,
-                media: null,
-                desconto: o.vsMedia && o.vsMedia > 0 ? o.vsMedia : null,
-                economia: null,
-                data: o.data,
-                image_url: o.prod ? o.prod.image_url : '',
-                link: o.link || LINKS_MERCADOS[o.mercado] || ''
-            });
-        });
-
-        return Array.from(mapa.values()).sort((a, b) => (b.desconto || 0) - (a.desconto || 0) || (b.data || '').localeCompare(a.data || ''));
-    }, [ofertas, ofertasSiteAtivas]);
-
-    const mercadosDisponiveis = useMemo(() => {
-        const base = INITIAL_ESTABLISHMENTS.filter(m => m !== 'Outro');
-        const setM = new Set(base);
-        todasOfertas.forEach(o => { if (o.estabelecimento) setM.add(o.estabelecimento); });
-        return Array.from(setM);
-    }, [todasOfertas]);
-
-    const filtradas = todasOfertas.filter(o =>
-        (mercadoFiltro === 'Todos' || o.estabelecimento === mercadoFiltro) &&
-        (origemFiltro === 'todas' || o.tipo === 'proprio')
-    );
-
-    return (
-        <div className="space-y-6">
-            <div className="bg-white p-5 rounded-3xl shadow-sm border border-slate-200 space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                        <h2 className="text-lg font-bold text-slate-800">🏷️ Ofertas vigentes</h2>
-                        <p className="text-xs text-slate-500">Apenas promoções ativas e não expiradas dos mercados e dos seus produtos.</p>
-                    </div>
-                    <div className="flex gap-1.5">
-                        <button onClick={() => setOrigemFiltro('todas')} className={`px-3 py-1.5 rounded-xl text-xs font-bold ${origemFiltro === 'todas' ? 'bg-violet-700 text-white' : 'bg-slate-100 text-slate-600'}`}>Todas ({todasOfertas.length})</button>
-                        <button onClick={() => setOrigemFiltro('proprio')} className={`px-3 py-1.5 rounded-xl text-xs font-bold ${origemFiltro === 'proprio' ? 'bg-violet-700 text-white' : 'bg-slate-100 text-slate-600'}`}>Só meus produtos</button>
-                    </div>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                    <button onClick={() => setMercadoFiltro('Todos')} className={`px-3 py-1.5 rounded-xl text-xs font-bold ${mercadoFiltro === 'Todos' ? 'bg-violet-700 text-white' : 'bg-slate-100 text-slate-600'}`}>Todos</button>
-                    {mercadosDisponiveis.map(m => (
-                        <button key={m} onClick={() => setMercadoFiltro(m)} className={`px-3 py-1.5 rounded-xl text-xs font-bold ${mercadoFiltro === m ? 'bg-violet-700 text-white' : 'bg-slate-100 text-slate-600'}`}>{m.replace('Supermercado ', '')}</button>
-                    ))}
-                </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {filtradas.map(o => {
-                    const tag = o.desconto >= 20 ? '🔥 GRANDE OPORTUNIDADE' : o.desconto >= 10 ? '✨ ÓTIMA OFERTA' : '🏷️ OFERTA ATIVA';
-                    return (
-                        <div key={o.key} className="rounded-3xl p-5 shadow-sm border border-fuchsia-200 bg-gradient-to-br from-white to-fuchsia-50/40 flex flex-col justify-between">
-                            <div>
-                                <div className="flex justify-between items-start gap-2 mb-2">
-                                    <span className="text-[10px] font-bold bg-fuchsia-100 text-fuchsia-800 px-2.5 py-0.5 rounded-full">{tag}</span>
-                                    {o.desconto !== null && <span className="text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">-{o.desconto.toFixed(1)}%</span>}
-                                </div>
-                                <div className="flex items-center space-x-3 my-2">
-                                    {o.image_url && <img onClick={() => onFotoAmpliada({ url: o.image_url, nome: o.nome })} src={o.image_url} alt="" className="w-11 h-11 rounded-xl object-cover border cursor-pointer" />}
-                                    <div className="min-w-0">
-                                        <h4 className="text-sm font-bold text-slate-800">{o.nome}</h4>
-                                        <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                                            <span className="text-[11px] font-semibold text-violet-700">{o.estabelecimento}</span>
-                                            {o.marca && (
-                                                <span className="text-[10px] font-bold bg-violet-100 text-violet-800 px-2 py-0.5 rounded-full">
-                                                    Marca: {o.marca}
-                                                </span>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="bg-white p-3 rounded-2xl mt-3 border grid grid-cols-2 gap-2 text-center">
-                                    <div>
-                                        <p className="text-[10px] text-slate-400">{o.media ? 'Média histórica' : 'Data do encarte'}</p>
-                                        <p className={`text-xs font-semibold ${o.media ? 'line-through text-slate-500' : 'text-slate-600'}`}>
-                                            {o.media ? `R$ ${dinheiro(o.media)}` : (o.data || 'Recente')}
-                                        </p>
-                                    </div>
-                                    <div>
-                                        <p className="text-[10px] text-slate-400">Preço atual</p>
-                                        <p className="text-sm font-bold text-violet-800">R$ {dinheiro(o.precoAtual)}</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="mt-3 pt-2.5 border-t border-fuchsia-100 flex items-center justify-between gap-2">
-                                {o.economia > 0 ? (
-                                    <p className="text-[10px] text-emerald-700 font-bold">Economia: R$ {dinheiro(o.economia)}</p>
-                                ) : <span className="text-[10px] text-slate-400">Promoção vigente</span>}
-                                {/^https?:\/\//i.test(o.link) && (
-                                    <a
-                                        href={o.link}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-1 text-[11px] bg-violet-700 hover:bg-violet-800 text-white font-bold px-3 py-1.5 rounded-xl transition"
-                                    >
-                                        <span>Conferir na fonte</span>
-                                        <Icon name="external-link" className="w-3 h-3" />
-                                    </a>
-                                )}
-                            </div>
-                        </div>
-                    );
-                })}
-            </div>
-            {filtradas.length === 0 && <p className="text-xs text-slate-400 text-center py-8">Nenhuma oferta vigente encontrada neste filtro.</p>}
         </div>
     );
 }
@@ -3350,710 +3184,6 @@ function ModalConfig({ user, modoLocal, dados, onClose, mostrarToast }) {
                 </div>
                 <button onClick={onClose} className="w-full text-xs text-slate-500 pt-2">Fechar</button>
             </div>
-        </div>
-    );
-}
-
-const MONITOR_INTERVALO_MS = 30 * 60 * 1000;
-
-function parseCsv(texto) {
-    const t = (texto || '').replace(/^/, '');
-    const primeira = t.split(/\r?\n/)[0] || '';
-    const sep = (primeira.match(/;/g) || []).length > (primeira.match(/,/g) || []).length ? ';' : ',';
-    const linhas = [];
-    let campo = '', linha = [], aspas = false;
-    for (let i = 0; i < t.length; i++) {
-        const c = t[i];
-        if (aspas) {
-            if (c === '"') { if (t[i + 1] === '"') { campo += '"'; i++; } else aspas = false; }
-            else campo += c;
-        } else if (c === '"') {
-            aspas = true;
-        } else if (c === sep) {
-            linha.push(campo); campo = '';
-        } else if (c === '\n' || c === '\r') {
-            if (c === '\r' && t[i + 1] === '\n') i++;
-            linha.push(campo); campo = '';
-            if (linha.some(x => x.trim() !== '')) linhas.push(linha);
-            linha = [];
-        } else {
-            campo += c;
-        }
-    }
-    linha.push(campo);
-    if (linha.some(x => x.trim() !== '')) linhas.push(linha);
-    return linhas;
-}
-
-function parsePreco(v) {
-    let s = String(v || '').replace(/R\$|\s/g, '');
-    if (!s) return NaN;
-    if (s.includes(',') && s.includes('.')) s = s.replace(/\./g, '').replace(',', '.');
-    else if (s.includes(',')) s = s.replace(',', '.');
-    return parseFloat(s);
-}
-
-function parseDataOferta(v) {
-    const s = String(v || '').trim();
-    let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-    if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
-    m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-    if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
-    return hojeISO();
-}
-
-function parseValidadeOferta(v) {
-    const s = String(v || '').trim();
-    if (!s) return '';
-    let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-    if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
-    m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-    if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
-    return '';
-}
-
-function nomeMercadoPadrao(nome) {
-    const n = normalizar(nome);
-    if (!n) return nome;
-    const achado = INITIAL_ESTABLISHMENTS.find(e => e !== 'Outro' && (normalizar(e).includes(n) || n.includes(normalizar(e))));
-    return achado || nome.trim();
-}
-
-function linhasParaOfertas(texto) {
-    const linhas = parseCsv(texto);
-    if (linhas.length === 0) return [];
-    const nomes = linhas[0].map(c => normalizar(c));
-    const temCab = nomes.includes('produto') || nomes.includes('preco') || nomes.includes('data');
-    let idx;
-    if (temCab) {
-        const achar = (...ops) => nomes.findIndex(n => ops.includes(n));
-        idx = {
-            data: achar('data'),
-            mercado: achar('supermercado', 'mercado', 'loja'),
-            produto: achar('produto', 'item', 'nome'),
-            marca: achar('marca', 'brand'),
-            preco: achar('preco', 'valor'),
-            validade: achar('validade', 'vencimento', 'expira'),
-            link: achar('link', 'url'),
-            id_item_estoque: achar('id_item_estoque', 'product_id')
-        };
-    } else {
-        const legado5 = parsePreco(linhas[0][3]) > 0;
-        idx = legado5
-            ? { data: 0, mercado: 1, produto: 2, marca: -1, preco: 3, validade: -1, link: 4, id_item_estoque: -1 }
-            : { data: 0, mercado: 1, produto: 2, marca: 3, preco: 4, validade: 5, link: 6, id_item_estoque: 7 };
-    }
-    const saida = [];
-    (temCab ? linhas.slice(1) : linhas).forEach(l => {
-        const produto = (l[idx.produto] || '').trim();
-        const mercado = (l[idx.mercado] || '').trim();
-        const preco = parsePreco(l[idx.preco]);
-        if (!produto || !mercado || !(preco > 0)) return;
-        const item = {
-            data: idx.data >= 0 ? parseDataOferta(l[idx.data]) : hojeISO(),
-            mercado: nomeMercadoPadrao(mercado),
-            produto,
-            marca: idx.marca >= 0 ? (l[idx.marca] || '').trim() : '',
-            preco,
-            validade: idx.validade >= 0 ? parseValidadeOferta(l[idx.validade]) : '',
-            link: idx.link >= 0 ? (l[idx.link] || '').trim() : '',
-            id_item_estoque: idx.id_item_estoque >= 0 ? (l[idx.id_item_estoque] || '').trim() : ''
-        };
-        if (ehOfertaVigente(item)) saida.push(item);
-    });
-    return saida;
-}
-
-function resolverProdutoOferta(o, prods) {
-    if (o && o.id_item_estoque) {
-        const pId = prods.find(p => p.id === o.id_item_estoque);
-        if (pId) return pId;
-    }
-    return acharProdutoDaOferta(o.produto, prods);
-}
-
-function MonitorOfertas({ visivel, produtos, historicoPrecos, onOfertasAtualizadas, executar, mostrarToast }) {
-    const [csvUrl, setCsvUrl] = useState('');
-    const [desativadoManual, setDesativadoManual] = useState(false);
-    const [urlInput, setUrlInput] = useState('');
-    const [ofertas, setOfertas] = useState([]);
-    const [status, setStatus] = useState('inativo');
-    const [erro, setErro] = useState('');
-    const [ultimaLeitura, setUltimaLeitura] = useState(null);
-    const [filtroMercado, setFiltroMercado] = useState('Todos');
-    const [soMeus, setSoMeus] = useState(false);
-    const [busca, setBusca] = useState('');
-    const [textoManual, setTextoManual] = useState('');
-    const [cruzandoIA, setCruzandoIA] = useState(false);
-
-    const dadosRef = React.useRef({});
-    dadosRef.current = { produtos, historicoPrecos };
-
-    const processar = async (texto, mesclar) => {
-        const lista = linhasParaOfertas(texto).filter(ehOfertaVigente);
-        const { produtos: prods, historicoPrecos: hist } = dadosRef.current;
-        const mercadosCarregados = new Set(lista.map(o => normalizar(o.mercado)));
-
-        const idsNovosAtivos = new Set();
-        const matchedParaGravar = [];
-        for (const o of [...lista].sort((a, b) => a.data.localeCompare(b.data))) {
-            const prod = resolverProdutoOferta(o, prods);
-            if (!prod) continue;
-            const id = `site_${slug(o.mercado)}_${slug(o.produto)}_${o.data}`;
-            idsNovosAtivos.add(id);
-            matchedParaGravar.push({ o, prod, id });
-        }
-
-        const paraExpirar = new Set();
-        for (const h of hist) {
-            if (!h.from_site || h.expired) continue;
-            const vencida = !ehOfertaVigente(h);
-            const removidaDoMercado = mercadosCarregados.has(normalizar(h.source)) && !idsNovosAtivos.has(h.id);
-            if (vencida || removidaDoMercado) {
-                paraExpirar.add(h.id);
-                await CB.saveDoc('price_history', h.id, { expired: true });
-            }
-        }
-
-        const ultimoPreco = {};
-        [...hist]
-            .filter(h => !h.expired && !paraExpirar.has(h.id) && ehOfertaVigente(h))
-            .sort((a, b) => (a.date || '').localeCompare(b.date || ''))
-            .forEach(h => {
-                ultimoPreco[`${h.product_id}|${normalizar(h.source)}`] = Number(h.price);
-            });
-        const existentesAtivos = new Set(hist.filter(h => !h.expired && !paraExpirar.has(h.id)).map(h => h.id));
-        let gravados = 0;
-        for (const { o, prod, id } of matchedParaGravar) {
-            const chave = `${prod.id}|${normalizar(o.mercado)}`;
-            const linkEfetivo = /^https?:\/\//i.test(o.link || '') ? o.link : (LINKS_MERCADOS[o.mercado] || '');
-            const marcaEfetiva = o.marca || prod.brand || '';
-            if (existentesAtivos.has(id)) { ultimoPreco[chave] = o.preco; continue; }
-            if (ultimoPreco[chave] === o.preco) continue;
-            await CB.saveDoc('price_history', id, {
-                product_id: prod.id,
-                product_name: prod.name,
-                brand: marcaEfetiva,
-                price: o.preco,
-                date: o.data,
-                validade: o.validade || '',
-                link: linkEfetivo,
-                source: o.mercado,
-                from_site: true,
-                expired: false,
-                is_demo: false
-            });
-            existentesAtivos.add(id);
-            ultimoPreco[chave] = o.preco;
-            gravados++;
-        }
-        setOfertas(prev => mesclar ? [...prev.filter(p => ehOfertaVigente(p) && !mercadosCarregados.has(normalizar(p.mercado))), ...lista] : lista);
-        return { total: lista.length, gravados };
-    };
-
-    useEffect(() => {
-        return CB.subscribeCollection('settings', (docs) => {
-            const d = docs.find(x => x.id === 'ofertas');
-            const url = (d && d.csv_url) || '';
-            setCsvUrl(url);
-            setDesativadoManual(!!(d && d.desativado));
-            setUrlInput(prev => prev || url);
-        }, (e) => console.error(e));
-    }, []);
-
-    const urlPadraoRepo = (typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) ? './dados/ofertas.csv' : '';
-    const urlEfetiva = desativadoManual ? '' : (csvUrl || urlPadraoRepo);
-
-    useEffect(() => {
-        if (!urlEfetiva) { setStatus('inativo'); return; }
-        let cancelado = false;
-        const buscar = async () => {
-            setStatus('lendo');
-            try {
-                const res = await fetch(urlEfetiva + (urlEfetiva.includes('?') ? '&' : '?') + '_=' + Date.now());
-                if (!csvUrl && res.status === 404) {
-                    if (!cancelado) { setErro(''); setStatus('inativo'); }
-                    return;
-                }
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                const texto = await res.text();
-                if (/^\s*<(!doctype|html)/i.test(texto)) throw new Error('A resposta não é um CSV. A planilha está publicada na web?');
-                if (cancelado) return;
-                await processar(texto, false);
-                if (cancelado) return;
-                setErro(''); setStatus('ok'); setUltimaLeitura(new Date());
-            } catch (e) {
-                if (cancelado) return;
-                console.error(e);
-                setErro(e.message || 'Falha ao ler a planilha.');
-                setStatus('erro');
-            }
-        };
-        buscar();
-        const t = setInterval(buscar, MONITOR_INTERVALO_MS);
-        return () => { cancelado = true; clearInterval(t); };
-    }, [urlEfetiva, csvUrl]);
-
-    const atuais = useMemo(() => {
-        const mapa = {};
-        ofertas.filter(ehOfertaVigente).forEach(o => {
-            const k = `${normalizar(o.mercado)}|${normalizar(o.produto)}`;
-            if (!mapa[k] || o.data >= mapa[k].data) mapa[k] = o;
-        });
-        return Object.values(mapa).map(o => {
-            const prod = resolverProdutoOferta(o, produtos);
-            let vsMedia = null;
-            if (prod) {
-                const ps = historicoPrecos.filter(h => h.product_id === prod.id && !h.expired).map(h => Number(h.price)).filter(v => v > 0);
-                if (ps.length > 1) {
-                    const media = ps.reduce((a, b) => a + b, 0) / ps.length;
-                    vsMedia = ((media - o.preco) / media) * 100;
-                }
-            }
-            const marca = o.marca || (prod && prod.brand) || '';
-            const link = /^https?:\/\//i.test(o.link || '') ? o.link : (LINKS_MERCADOS[o.mercado] || '');
-            return { ...o, prod, vsMedia, marca, link };
-        });
-    }, [ofertas, produtos, historicoPrecos]);
-
-    useEffect(() => {
-        if (onOfertasAtualizadas) onOfertasAtualizadas(atuais);
-    }, [atuais, onOfertasAtualizadas]);
-
-    const cruzarOfertasComIA = async () => {
-        const semMatch = atuais.filter(o => !o.prod);
-        if (semMatch.length === 0) {
-            mostrarToast('Todas as ofertas ativas já estão vinculadas ao seu estoque!');
-            return;
-        }
-        if (produtos.length === 0) {
-            mostrarToast('Cadastre itens no estoque primeiro para cruzar com as ofertas.', 'erro');
-            return;
-        }
-        const apiKey = localStorage.getItem('gemini_api_key') || '';
-        setCruzandoIA(true);
-        try {
-            const itensEst = produtos.map(p => ({ id: p.id, nome: p.name }));
-            const nomesOf = [...new Set(semMatch.slice(0, 80).map(o => o.produto))];
-            const prompt = 'Vincule nomes abreviados de ofertas de supermercado aos itens do estoque doméstico.\n\n' +
-                'ESTOQUE (id e nome):\n' + JSON.stringify(itensEst) + '\n\n' +
-                'OFERTAS SEM VÍNCULO:\n' + JSON.stringify(nomesOf) + '\n\n' +
-                'Responda JSON: {"matches": [{"produto_oferta": "...", "id_item_estoque": "id ou string vazia"}]}';
-            const res = await chamarGeminiJSON(apiKey, [{ text: prompt }], { temperature: 0 });
-            const matches = Array.isArray(res?.matches) ? res.matches : (Array.isArray(res) ? res : []);
-            const validIds = new Set(produtos.map(p => p.id));
-            const mapa = new Map();
-            matches.forEach(m => {
-                if (m && m.produto_oferta && m.id_item_estoque && validIds.has(m.id_item_estoque)) {
-                    mapa.set(m.produto_oferta, m.id_item_estoque);
-                }
-            });
-            if (mapa.size === 0) {
-                mostrarToast('Nenhuma nova correspondência encontrada pela IA.');
-                return;
-            }
-            const ops = [];
-            semMatch.forEach(o => {
-                const prodId = mapa.get(o.produto);
-                const prod = prodId ? produtos.find(p => p.id === prodId) : null;
-                if (!prod) return;
-                const id = `site_${slug(o.mercado)}_${slug(o.produto)}_${o.data}`;
-                const linkEfetivo = /^https?:\/\//i.test(o.link || '') ? o.link : (LINKS_MERCADOS[o.mercado] || '');
-                ops.push({
-                    type: 'set', col: 'price_history', id,
-                    data: {
-                        product_id: prod.id, product_name: prod.name, brand: o.marca || prod.brand || '',
-                        price: o.preco, date: o.data, validade: o.validade || '', link: linkEfetivo,
-                        source: o.mercado, from_site: true, expired: false, is_demo: false
-                    }
-                });
-            });
-            if (ops.length > 0) await CB.batchOps(ops);
-            setOfertas(prev => prev.map(o => mapa.has(o.produto) ? { ...o, id_item_estoque: mapa.get(o.produto) } : o));
-            mostrarToast(`${mapa.size} oferta(s) vinculada(s) ao estoque com IA!`);
-        } catch (err) {
-            console.error(err);
-            mostrarToast(err.message || 'Erro ao cruzar ofertas com IA.', 'erro');
-        } finally {
-            setCruzandoIA(false);
-        }
-    };
-
-    if (!visivel) return null;
-
-    const salvarUrl = () => executar(async () => {
-        const u = urlInput.trim();
-        if (u && !/^https?:\/\//i.test(u) && !u.startsWith('./')) {
-            mostrarToast('Cole um link que comece com https:// ou use ./dados/ofertas.csv', 'erro');
-            return;
-        }
-        await CB.saveDoc('settings', 'ofertas', { csv_url: u, desativado: false });
-        setDesativadoManual(false);
-        mostrarToast(u ? 'Link salvo. Leitura automática ativada!' : 'Usando leitura automática de ./dados/ofertas.csv.');
-    });
-
-    const importarManual = () => executar(async () => {
-        if (!textoManual.trim()) return;
-        const r = await processar(textoManual, true);
-        setUltimaLeitura(new Date());
-        setTextoManual('');
-        mostrarToast(`${r.total} oferta(s) lida(s); ${r.gravados} preço(s) novo(s) no histórico.`);
-    });
-
-    const cadastrar = (o) => executar(async () => {
-        const id = `site_${slug(o.produto)}`;
-        const linkEfetivo = /^https?:\/\//i.test(o.link || '') ? o.link : (LINKS_MERCADOS[o.mercado] || '');
-        await CB.saveDoc('products', id, {
-            name: o.produto, category: 'Outros', brand: o.marca || '', unit: 'unidade',
-            default_quantity: 1, minimum_stock: 1, default_price: o.preco,
-            local_estoque: 'Itens no armário', image_url: '',
-            notes: 'Cadastrado pelo monitor de ofertas', is_demo: false
-        });
-        await CB.saveDoc('price_history', `site_${slug(o.mercado)}_${slug(o.produto)}_${o.data}`, {
-            product_id: id, product_name: o.produto, brand: o.marca || '', price: o.preco,
-            date: o.data, validade: o.validade || '', link: linkEfetivo,
-            source: o.mercado, from_site: true, expired: false, is_demo: false
-        });
-        mostrarToast('Produto cadastrado e preço registrado!');
-    });
-
-    const mercados = [...new Set(atuais.map(o => o.mercado))].sort();
-    const t = normalizar(busca);
-    const filtradas = atuais
-        .filter(o => (filtroMercado === 'Todos' || o.mercado === filtroMercado)
-            && (!soMeus || o.prod)
-            && (!t || normalizar(o.produto + ' ' + (o.marca || '')).includes(t)))
-        .sort((a, b) => (b.prod ? 1 : 0) - (a.prod ? 1 : 0)
-            || (b.vsMedia === null ? -999 : b.vsMedia) - (a.vsMedia === null ? -999 : a.vsMedia)
-            || a.produto.localeCompare(b.produto));
-
-    const rotuloStatus = {
-        inativo: { txt: 'Desativado', cls: 'bg-slate-100 text-slate-600' },
-        lendo: { txt: 'Lendo...', cls: 'bg-amber-100 text-amber-800' },
-        ok: { txt: 'Ativo', cls: 'bg-emerald-100 text-emerald-700' },
-        erro: { txt: 'Erro', cls: 'bg-rose-100 text-rose-700' }
-    }[status];
-
-    return (
-        <div className="space-y-6">
-            <div className="bg-white p-5 rounded-3xl shadow-sm border border-slate-200 space-y-3">
-                <div className="flex flex-wrap justify-between items-start gap-2">
-                    <div>
-                        <h2 className="text-lg font-bold text-slate-800">🌐 Ofertas dos sites dos supermercados</h2>
-                        <p className="text-xs text-slate-500">Lê os encartes/planilha do coletor (colunas: data, supermercado, produto, marca, preco, validade, link) ao abrir e a cada 30 min, limpando ofertas expiradas automaticamente.</p>
-                    </div>
-                    <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${rotuloStatus.cls}`}>{rotuloStatus.txt}</span>
-                </div>
-                <div className="flex flex-col sm:flex-row gap-2">
-                    <input type="url" placeholder={urlPadraoRepo && !desativadoManual ? 'Automático: ./dados/ofertas.csv (ou cole outra URL CSV https://...)' : 'https://docs.google.com/spreadsheets/d/e/.../pub?output=csv'} value={urlInput} onChange={e => setUrlInput(e.target.value)} className="flex-1 border rounded-xl px-3 py-2 text-xs" />
-                    <button onClick={salvarUrl} className="bg-violet-700 hover:bg-violet-600 text-white px-4 py-2 rounded-xl text-xs font-bold">{urlEfetiva ? 'Atualizar link' : 'Salvar e ativar'}</button>
-                    {urlEfetiva && <button onClick={() => { setUrlInput(''); executar(async () => { await CB.saveDoc('settings', 'ofertas', { csv_url: '', desativado: true }); setDesativadoManual(true); setOfertas([]); mostrarToast('Monitoramento desativado.'); }); }} className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold">Desativar</button>}
-                </div>
-                {ultimaLeitura && (
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-[11px] text-slate-500">Última leitura: {ultimaLeitura.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} • {atuais.length} oferta(s) vigente(s) • {atuais.filter(o => o.prod).length} nos seus produtos</p>
-                        {atuais.some(o => !o.prod) && (
-                            <button onClick={cruzarOfertasComIA} disabled={cruzandoIA} className="text-[11px] bg-violet-100 hover:bg-violet-200 text-violet-800 font-bold px-3 py-1.5 rounded-xl flex items-center gap-1 disabled:opacity-50">
-                                <Icon name="sparkles" className="w-3.5 h-3.5" />
-                                <span>{cruzandoIA ? 'Cruzando...' : 'Cruzar ofertas com IA'}</span>
-                            </button>
-                        )}
-                    </div>
-                )}
-                {erro && <p className="text-xs text-rose-600">⚠️ {erro}</p>}
-                <details className="text-xs text-slate-600">
-                    <summary className="cursor-pointer font-bold text-violet-700">Testar colando linhas manualmente</summary>
-                    <textarea value={textoManual} onChange={e => setTextoManual(e.target.value)} placeholder={'data,supermercado,produto,marca,preco,validade,link\n2026-11-18,Tatico,Arroz Branco 5kg,Tio João,26.90,2026-11-25,https://taticobaratotododia.com.br/gyn/tabloide/'} className="w-full h-24 border rounded-xl p-3 text-xs font-mono mt-2" />
-                    <button onClick={importarManual} className="mt-2 bg-violet-100 text-violet-800 px-4 py-2 rounded-xl text-xs font-bold">Importar linhas</button>
-                </details>
-            </div>
-
-            {atuais.length > 0 && (
-                <div className="space-y-3">
-                    <div className="flex flex-wrap gap-1.5 items-center">
-                        <button onClick={() => setFiltroMercado('Todos')} className={`px-3 py-1.5 rounded-xl text-xs font-bold ${filtroMercado === 'Todos' ? 'bg-violet-700 text-white' : 'bg-slate-100 text-slate-600'}`}>Todos</button>
-                        {mercados.map(m => (
-                            <button key={m} onClick={() => setFiltroMercado(m)} className={`px-3 py-1.5 rounded-xl text-xs font-bold ${filtroMercado === m ? 'bg-violet-700 text-white' : 'bg-slate-100 text-slate-600'}`}>{m.replace('Supermercado ', '')}</button>
-                        ))}
-                        <label className="flex items-center space-x-1.5 text-xs text-slate-600 ml-2 cursor-pointer">
-                            <input type="checkbox" checked={soMeus} onChange={e => setSoMeus(e.target.checked)} className="accent-violet-700" />
-                            <span>Só meus produtos</span>
-                        </label>
-                    </div>
-                    <input type="text" placeholder="Buscar produto ou marca nas ofertas..." value={busca} onChange={e => setBusca(e.target.value)} className="w-full bg-white border rounded-2xl px-4 py-2.5 text-xs shadow-sm" />
-                </div>
-            )}
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {filtradas.map(o => {
-                    const dias = calcularDiasParaVencer(o.data);
-                    const antiga = dias !== null && dias < -7;
-                    return (
-                        <div key={`${o.mercado}|${o.produto}`} className={`bg-white rounded-3xl p-5 shadow-sm border flex flex-col justify-between ${o.prod ? 'border-violet-200' : 'border-slate-200'} ${antiga ? 'opacity-60' : ''}`}>
-                            <div>
-                                <div className="flex justify-between items-start gap-2 mb-2">
-                                    <span className="text-[10px] font-bold bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full">{o.mercado.replace('Supermercado ', '')}</span>
-                                    {o.vsMedia !== null && o.vsMedia > 0 && <span className="text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">-{o.vsMedia.toFixed(0)}% vs sua média</span>}
-                                </div>
-                                <h4 className="text-sm font-bold text-slate-800">{o.produto}</h4>
-                                {o.marca && (
-                                    <span className="inline-block mt-1 text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">🏷️ {o.marca}</span>
-                                )}
-                                <p className="text-[11px] text-slate-500 mt-1">
-                                    {o.data}{o.validade ? ` • válido até ${o.validade}` : ''}{antiga ? ' • possivelmente desatualizada' : ''}
-                                </p>
-                                {o.prod && <p className="text-[11px] text-violet-700 font-semibold mt-1">✅ Seu produto: {o.prod.name}</p>}
-                            </div>
-                            <div className="flex justify-between items-center mt-3 pt-3 border-t">
-                                <span className="text-base font-bold text-violet-800">R$ {dinheiro(o.preco)}</span>
-                                <div className="flex gap-2 items-center">
-                                    {/^https?:\/\//i.test(o.link) && (
-                                        <a href={o.link} target="_blank" rel="noopener noreferrer" className="text-[11px] text-violet-700 font-bold hover:underline inline-flex items-center gap-1">
-                                            <Icon name="external-link" className="w-3 h-3" />
-                                            <span>Conferir na fonte</span>
-                                        </a>
-                                    )}
-                                    {!o.prod && <button onClick={() => cadastrar(o)} className="text-[11px] bg-violet-100 text-violet-800 font-bold px-2.5 py-1 rounded-lg hover:bg-violet-200">+ Monitorar</button>}
-                                </div>
-                            </div>
-                        </div>
-                    );
-                })}
-            </div>
-            {atuais.length === 0 && (
-                <p className="text-xs text-slate-400 text-center py-8">{urlEfetiva ? 'Nenhuma oferta vigente lida ainda. Confira se o arquivo CSV tem ofertas válidas.' : 'Cole acima o link CSV da planilha do coletor ou ative ./dados/ofertas.csv para começar.'}</p>
-            )}
-            {atuais.length > 0 && filtradas.length === 0 && <p className="text-xs text-slate-400 text-center py-6">Nenhuma oferta neste filtro.</p>}
-        </div>
-    );
-}
-
-function CardapioRUView({ executar, mostrarToast }) {
-    const [config, setConfig] = useState({
-        unidade: 'Colemar Natal e Silva',
-        titulo: '',
-        dias: [],
-        fonte_pagina_url: 'https://ru-ufg.web.ufg.br/tabs/cardapio',
-        atualizado_em: '',
-        palavras_chave: [
-            { termo: 'strogonoff', ativo: true },
-            { termo: 'lasanha', ativo: true },
-            { termo: 'feijoada', ativo: false },
-            { termo: 'frango assado', ativo: true }
-        ]
-    });
-    const [novoTermo, setNovoTermo] = useState('');
-    const [diaFiltro, setDiaFiltro] = useState('todos');
-
-    useEffect(() => {
-        return CB.subscribeCollection('settings', (docs) => {
-            const doc = docs.find(d => d.id === 'cardapio_ru');
-            if (doc) {
-                setConfig(prev => ({
-                    ...prev,
-                    ...doc,
-                    fonte_pagina_url: doc.fonte_pagina_url || prev.fonte_pagina_url,
-                    palavras_chave: Array.isArray(doc.palavras_chave) ? doc.palavras_chave : prev.palavras_chave,
-                    dias: Array.isArray(doc.dias) ? doc.dias : []
-                }));
-            }
-        });
-    }, []);
-
-    const salvarConfig = (parcial) => executar(async () => {
-        const proximo = { ...config, ...parcial };
-        setConfig(proximo);
-        await CB.saveDoc('settings', 'cardapio_ru', {
-            unidade: proximo.unidade,
-            palavras_chave: proximo.palavras_chave
-        });
-    });
-
-    const adicionarTermo = (e) => {
-        e.preventDefault();
-        const termo = novoTermo.trim();
-        if (!termo) return;
-        if (config.palavras_chave.some(p => normalizar(p.termo) === normalizar(termo))) {
-            mostrarToast('Esse item já está na lista.', 'erro');
-            return;
-        }
-        const lista = [...config.palavras_chave, { termo, ativo: true }];
-        setNovoTermo('');
-        salvarConfig({ palavras_chave: lista });
-        mostrarToast('Alerta adicionado!');
-    };
-
-    const alternarTermo = (idx) => {
-        const lista = config.palavras_chave.map((p, i) => i === idx ? { ...p, ativo: !p.ativo } : p);
-        salvarConfig({ palavras_chave: lista });
-    };
-
-    const removerTermo = (idx) => {
-        const lista = config.palavras_chave.filter((_, i) => i !== idx);
-        salvarConfig({ palavras_chave: lista });
-    };
-
-    const diasSemanaNomes = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
-    const hojeNome = diasSemanaNomes[new Date().getDay()];
-    const termosAtivos = config.palavras_chave.filter(p => p.ativo).map(p => normalizar(p.termo)).filter(Boolean);
-    const diasExibidos = config.dias.filter(d => {
-        if (diaFiltro === 'todos') return true;
-        if (diaFiltro === 'hoje') return normalizar(d.dia_semana) === normalizar(hojeNome);
-        return normalizar(d.dia_semana) === normalizar(diaFiltro);
-    });
-
-    const temFavorito = (ref) => {
-        if (!ref || termosAtivos.length === 0) return false;
-        const texto = normalizar(typeof ref === 'string' ? ref : Object.values(ref).join(' '));
-        return termosAtivos.some(t => texto.includes(t));
-    };
-
-    const renderRefeicao = (titulo, ref) => {
-        if (!ref || (typeof ref === 'object' && !Object.values(ref).some(v => String(v || '').trim()))) {
-            return <p className="text-[11px] text-slate-400 italic">Sem {titulo.toLowerCase()}</p>;
-        }
-        const destaque = temFavorito(ref);
-        const campos = typeof ref === 'string'
-            ? [['Cardápio', ref]]
-            : [
-                ['Principal', ref.principal],
-                ['Vegetariano', ref.vegetariano],
-                ['Vegano', ref.vegano],
-                ['Guarnição', ref.guarnicao],
-                ['Acompanhamentos', ref.acompanhamentos],
-                ['Salada', ref.salada],
-                ['Sobremesa', ref.sobremesa],
-                ['Suco', ref.suco]
-            ].filter(([, v]) => String(v || '').trim());
-
-        return (
-            <div className={`rounded-2xl p-3 border ${destaque ? 'bg-amber-50 border-amber-300' : 'bg-slate-50 border-slate-100'}`}>
-                <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs font-bold text-slate-800">{titulo}</span>
-                    {destaque && <span className="text-[10px] font-bold bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full">⭐ Tem item favorito!</span>}
-                </div>
-                <div className="space-y-1">
-                    {campos.map(([rotulo, valor]) => (
-                        <p key={rotulo} className="text-[11px] text-slate-600 leading-snug">
-                            <strong className="text-slate-700">{rotulo}:</strong> {valor}
-                        </p>
-                    ))}
-                </div>
-            </div>
-        );
-    };
-
-    return (
-        <div className="space-y-6">
-            <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                        <h2 className="text-base font-bold text-slate-800">🍽️ Cardápio RU — UFG</h2>
-                        <p className="text-xs text-slate-500">
-                            {config.titulo || 'Aguardando primeira coleta semanal do App RU pela Action'}
-                            {config.atualizado_em ? ` • Atualizado em ${config.atualizado_em.slice(0, 10)}` : ''}
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <select
-                            value={config.unidade}
-                            onChange={e => salvarConfig({ unidade: e.target.value })}
-                            className="border rounded-xl px-3 py-1.5 text-xs bg-slate-50 font-semibold text-slate-700"
-                        >
-                            <option value="Colemar Natal e Silva">RU Colemar Natal e Silva</option>
-                            <option value="Samambaia">RU Samambaia</option>
-                        </select>
-                        <a href={config.fonte_pagina_url || 'https://ru-ufg.web.ufg.br/tabs/cardapio'} target="_blank" rel="noopener noreferrer" className="text-xs bg-violet-50 text-violet-700 font-bold px-3 py-1.5 rounded-xl hover:bg-violet-100 inline-flex items-center gap-1">
-                            <Icon name="external-link" className="w-3.5 h-3.5" />
-                            <span>Abrir App RU (UFG)</span>
-                        </a>
-                    </div>
-                </div>
-
-                {config.dias.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
-                        <button onClick={() => setDiaFiltro('todos')} className={`px-3 py-1.5 rounded-xl text-xs font-bold ${diaFiltro === 'todos' ? 'bg-violet-700 text-white' : 'bg-slate-100 text-slate-600'}`}>Todos ({config.dias.length})</button>
-                        <button onClick={() => setDiaFiltro('hoje')} className={`px-3 py-1.5 rounded-xl text-xs font-bold ${diaFiltro === 'hoje' ? 'bg-violet-700 text-white' : 'bg-slate-100 text-slate-600'}`}>Hoje</button>
-                        {config.dias.map((d, i) => (
-                            <button key={i} onClick={() => setDiaFiltro(d.dia_semana)} className={`px-3 py-1.5 rounded-xl text-xs font-bold ${normalizar(diaFiltro) === normalizar(d.dia_semana) ? 'bg-violet-700 text-white' : 'bg-slate-100 text-slate-600'}`}>
-                                {String(d.dia_semana || '').split('-')[0]}
-                            </button>
-                        ))}
-                    </div>
-                )}
-
-                <details className="border-t pt-3">
-                    <summary className="cursor-pointer text-xs font-bold text-slate-700 hover:text-violet-700 flex items-center justify-between">
-                        <span>🔔 Alertas no WhatsApp ({termosAtivos.length} palavra(s)-chave ativa(s))</span>
-                    </summary>
-                    <div className="space-y-3 mt-3">
-                        <p className="text-[11px] text-slate-500">Marque ou desmarque abaixo os pratos que você quer receber aviso às 07h30 no dia em que forem servidos.</p>
-
-                        <form onSubmit={adicionarTermo} className="flex gap-2">
-                            <input
-                                type="text"
-                                placeholder="Ex.: strogonoff, lasanha, frango assado, peixe..."
-                                value={novoTermo}
-                                onChange={e => setNovoTermo(e.target.value)}
-                                className="flex-1 border rounded-xl px-3 py-2 text-xs bg-slate-50"
-                            />
-                            <button type="submit" className="bg-violet-700 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-violet-800">
-                                + Adicionar
-                            </button>
-                        </form>
-
-                        <div className="flex flex-wrap gap-2">
-                            {config.palavras_chave.map((item, idx) => (
-                                <div
-                                    key={`${item.termo}-${idx}`}
-                                    className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs transition ${item.ativo ? 'bg-violet-50 border-violet-300 text-violet-900 font-semibold' : 'bg-slate-50 border-slate-200 text-slate-400'}`}
-                                >
-                                    <label className="flex items-center gap-1.5 cursor-pointer select-none">
-                                        <input
-                                            type="checkbox"
-                                            checked={!!item.ativo}
-                                            onChange={() => alternarTermo(idx)}
-                                            className="accent-violet-700 w-3.5 h-3.5"
-                                        />
-                                        <span>{item.termo}</span>
-                                    </label>
-                                    <button type="button" onClick={() => removerTermo(idx)} className="text-slate-400 hover:text-rose-600 font-bold ml-1" title="Remover">✕</button>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </details>
-            </div>
-
-            {config.dias.length === 0 ? (
-                <div className="bg-white rounded-3xl p-8 text-center border border-slate-200 text-xs text-slate-500">
-                    Nenhum cardápio carregado ainda. Assim que você configurar as Secrets e rodar a Action <strong>Notificações Diárias (Vencimentos + Cardápio RU)</strong> no GitHub, a semana inteira aparecerá aqui automaticamente.
-                </div>
-            ) : diasExibidos.length === 0 ? (
-                <div className="bg-white rounded-3xl p-8 text-center border border-slate-200 text-xs text-slate-500">
-                    Nenhuma refeição encontrada para este filtro de dia.
-                </div>
-            ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {diasExibidos.map((d, idx) => {
-                        const ehHoje = normalizar(d.dia_semana) === normalizar(hojeNome);
-                        return (
-                            <div key={idx} className={`bg-white rounded-3xl p-5 shadow-sm border space-y-3 ${ehHoje ? 'border-violet-500 ring-2 ring-violet-100' : 'border-slate-200'}`}>
-                                <div className="flex items-center justify-between">
-                                    <h3 className="text-sm font-bold text-slate-800">{d.dia_semana}</h3>
-                                    <div className="flex items-center gap-1.5">
-                                        {d.data && <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">{d.data}</span>}
-                                        {ehHoje && <span className="text-[10px] font-bold bg-violet-700 text-white px-2 py-0.5 rounded-full">HOJE</span>}
-                                    </div>
-                                </div>
-                                {d.cafe_manha && renderRefeicao('Café da Manhã', d.cafe_manha)}
-                                {renderRefeicao('Almoço', d.almoco)}
-                                {renderRefeicao('Jantar', d.jantar)}
-                            </div>
-                        );
-                    })}
-                </div>
-            )}
         </div>
     );
 }

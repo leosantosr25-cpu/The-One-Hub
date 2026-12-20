@@ -1,13 +1,7 @@
 (function () {
     const { normalizar, fmtLocal, hojeISO } = window;
 
-    // ==================== IDENTIDADE & TEMAS ====================
-    const MEMBROS_CASA_ROTINA = {
-        'leosantos.r25@gmail.com': { id: 'leo', nome: 'Leo' },
-        'anatherezafnbf@gmail.com': { id: 'ana', nome: 'Ana' },
-        'anatehrezafnbf@gmail.com': { id: 'ana', nome: 'Ana' }
-    };
-
+    // ==================== TEMAS ====================
     const ROTINA_THEMES = {
         comic: {
             isComic: true,
@@ -255,7 +249,8 @@
         casaTarefas = [],
         financasFixos = [],
         lazerRoles = [],
-        membroLogado = { id: 'leo', nome: 'Leo' },
+        membroLogado = { id: '', nome: 'Você' },
+        membrosCasa = [],
         incluirOutroMembroCasa = false
     }) {
         const dias = diasDaSemanaISO(semanaISO);
@@ -344,7 +339,7 @@
 
         // 3. Tarefas da Casa (casa_tarefas) vencidas ou na semana exibida
         (casaTarefas || []).forEach((t) => {
-            const resp = t.responsavel_atual || null;
+            const resp = t.responsavel_atual || (t.responsavel_modo && t.responsavel_modo !== 'qualquer' && t.responsavel_modo !== 'rodizio' ? t.responsavel_modo : null);
             const ehMinha = !t.responsavel_modo || t.responsavel_modo === 'qualquer' || resp === membroLogado.id;
             if (!ehMinha && !incluirOutroMembroCasa) return;
             const prox = (t.proxima_data || '').slice(0, 10);
@@ -373,7 +368,7 @@
                 status: 'pendente',
                 adiamentos: Number(t.adiamentos_ciclo || 0),
                 compartilhado: true,
-                responsavel_nome: t.responsavel_modo === 'qualquer' ? 'Qualquer' : (resp === 'ana' ? 'Ana' : 'Leo'),
+                responsavel_nome: (!t.responsavel_modo || t.responsavel_modo === 'qualquer') ? 'Qualquer' : (window.nomeMembroCasa ? window.nomeMembroCasa(membrosCasa, resp, 'Membro') : 'Membro'),
                 casa_ref: t,
                 virtual: true
             });
@@ -1251,7 +1246,6 @@ Regras:
     }
 
     window.RotinaCore = {
-        MEMBROS_CASA_ROTINA,
         ROTINA_THEMES,
         CATEGORIAS_ROTINA,
         TURNOS_ROTINA,

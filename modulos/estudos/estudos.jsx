@@ -74,7 +74,7 @@
             const falha = (err) => {
                 console.error(err);
                 setErroNuvem(err && err.code === 'permission-denied'
-                    ? 'Sem permissão no Firestore para usuarios/{uid}. Configure as Firestore Security Rules no Firebase Console para liberar usuarios/{uid} apenas para o próprio usuário autenticado.'
+                    ? 'Sem permissão no Firestore para users/{uid}. Configure as Firestore Security Rules no Firebase Console para liberar users/{uid} apenas para o próprio usuário autenticado.'
                     : 'Erro ao carregar dados de Estudos: ' + ((err && err.message) || 'desconhecido'));
                 setLoading(false);
             };
