@@ -1,6 +1,6 @@
 {
-  "name": "Central da Casa — Hub",
-  "short_name": "Central Hub",
+  "name": "The One Hub — Beta",
+  "short_name": "The One Hub",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

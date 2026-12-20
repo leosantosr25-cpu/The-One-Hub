@@ -8,7 +8,7 @@
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/svg+xml" href="./icon.svg">
     <link rel="apple-touch-icon" href="./icon.svg">
-    <title>Central de Compras da Casa</title>
+    <title>The One Hub — Beta</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -1828,11 +1828,14 @@
 
     <script>
         (function () {
+            // Cole aqui as credenciais Web do seu projeto Firebase
+            // (Firebase Console -> Configurações do projeto -> Seus aplicativos -> Web)
+            // Enquanto estiver com "COLE_AQUI...", o app roda automaticamente em Modo Local (localStorage).
             var firebaseConfig = {
-                apiKey: "AIzaSyA0pd5yT4zc7e36kqww4iFdOFg0qbAL4ao",
-                authDomain: "central-compras-3305a.firebaseapp.com",
-                projectId: "central-compras-3305a",
-                appId: "1:1014698573272:web:e1f69c5496e1790e0d86ad"
+                apiKey: "COLE_AQUI_SUA_API_KEY",
+                authDomain: "COLE_AQUI_SEU_AUTH_DOMAIN",
+                projectId: "COLE_AQUI_SEU_PROJECT_ID",
+                appId: "COLE_AQUI_SEU_APP_ID"
             };
 
             var cloudOk = !!firebaseConfig.apiKey && firebaseConfig.apiKey.indexOf('COLE') !== 0;
@@ -3385,9 +3388,23 @@
                 return (
                     <div className="min-h-screen flex items-center justify-center p-6 bg-slate-50">
                         <div className="bg-white rounded-3xl shadow-lg p-8 max-w-sm w-full text-center space-y-4 border border-slate-200">
-                            <div className="mx-auto bg-violet-700 w-14 h-14 rounded-2xl flex items-center justify-center text-2xl">🛒</div>
-                            <h1 className="text-xl font-bold text-violet-800">Central de Compras da Casa</h1>
-                            <p className="text-xs text-slate-500">Entre com a conta Google autorizada para sincronizar seus dados em todos os aparelhos.</p>
+                            <span className="inline-block text-[10px] font-bold uppercase tracking-widest bg-violet-100 text-violet-800 px-3 py-1 rounded-full">
+                                Beta Fechado
+                            </span>
+                            <div className="mx-auto bg-violet-700 w-14 h-14 rounded-2xl flex items-center justify-center text-white shadow">
+                                <Icon name="home" className="w-7 h-7" />
+                            </div>
+                            <div className="space-y-1.5">
+                                <h1 className="text-xl font-bold text-violet-800">The One Hub</h1>
+                                <p className="text-xs text-slate-500 leading-relaxed">
+                                    Entre com sua conta Google para criar sua casa ou acessar uma casa existente com código de convite.
+                                </p>
+                            </div>
+                            {conviteUrl && (
+                                <div className="bg-violet-50 border border-violet-200 text-violet-800 rounded-2xl px-3 py-2 text-xs font-semibold">
+                                    Convite detectado: <code className="font-mono font-bold">{conviteUrl}</code> — entre com sua conta Google para continuar.
+                                </div>
+                            )}
                             {erroLogin && <p className="text-xs text-rose-600">{erroLogin}</p>}
                             <button onClick={async () => { try { setErroLogin(''); await CB.signIn(); } catch (e) { setErroLogin('Erro ao entrar: ' + e.message); } }} className="w-full bg-violet-700 hover:bg-violet-600 text-white py-3 rounded-xl text-sm font-bold shadow">
                                 Entrar com Google
