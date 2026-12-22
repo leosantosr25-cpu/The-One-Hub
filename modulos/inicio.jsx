@@ -7,26 +7,26 @@
         padrao: {
             isComic: false,
             isAventura: false,
-            anelRotina: '#467573',
-            anelEstudos: '#4e6f8f',
-            anelTreinos: '#a8d10f',
-            trilho: 'rgba(148, 163, 184, 0.25)',
+            anelRotina: '#1d3b3a',
+            anelEstudos: '#0369a1',
+            anelTreinos: '#15803d',
+            trilho: '#e2e8f0',
             ok: '#047857',
-            okBg: '#d1fae5',
+            okBg: '#ecfdf5',
             warn: '#b45309',
-            warnBg: '#fef3c7',
+            warnBg: '#fffbeb',
             danger: '#be123c',
-            dangerBg: '#ffe4e6',
-            accent: '#467573',
+            dangerBg: '#fff1f2',
+            accent: '#1d3b3a',
             accentInk: '#ffffff',
-            lime: '#c5f01e',
-            limeInk: '#1f2a35',
-            finFixos: '#4e6f8f',
+            lime: '#1d3b3a',
+            limeInk: '#ffffff',
+            finFixos: '#1d3b3a',
             finVar: '#d97706',
-            finMerc: '#467573',
-            finLivre: '#a8d10f',
+            finMerc: '#0369a1',
+            finLivre: '#15803d',
             muted: '#64748b',
-            ink: '#1f2a35',
+            ink: '#0f172a',
             stroke: 'transparent'
         },
         comic: {
@@ -252,38 +252,41 @@
                         })}
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-                        <span className="text-2xl sm:text-3xl font-extrabold leading-none" style={{ color: palette.ink }}>
+                        <span className="text-2xl sm:text-3xl font-bold leading-none tabular-nums" style={{ color: palette.ink }}>
                             {media}%
                         </span>
-                        <span className="text-[10px] font-bold uppercase tracking-wider mt-1" style={{ color: palette.muted }}>
-                            {fechados}/3 anéis
+                        <span className="text-[11px] font-medium mt-1" style={{ color: palette.muted }}>
+                            {fechados} de 3 metas
                         </span>
                     </div>
                 </div>
 
-                <div className="w-full sm:w-auto flex-1 space-y-2 min-w-[180px]">
+                <div className="w-full sm:w-auto flex-1 space-y-2 min-w-[188px]">
                     {aneis.map((anel) => (
                         <button
                             key={anel.id}
                             type="button"
                             onClick={() => onAbrir(anel.modulo)}
-                            className="inicio-ring-legend w-full flex items-center justify-between gap-3 px-3 py-2 text-left transition hover:translate-x-0.5"
+                            className="inicio-ring-legend w-full flex items-center justify-between gap-3 px-3.5 py-2.5 text-left active:scale-[0.99]"
                         >
                             <div className="flex items-center gap-2.5 min-w-0">
                                 <span
-                                    className="w-3 h-3 rounded-full shrink-0"
+                                    className="w-2.5 h-2.5 rounded-full shrink-0"
                                     style={{
                                         background: anel.cor,
                                         border: palette.isComic || palette.isAventura ? `2px solid ${palette.stroke}` : 'none'
                                     }}
                                 />
                                 <div className="min-w-0">
-                                    <p className="text-xs font-bold truncate">{anel.nome}</p>
-                                    <p className="text-[10px] truncate" style={{ color: palette.muted }}>{anel.detalhe}</p>
+                                    <p className="text-[13px] font-semibold truncate">{anel.nome}</p>
+                                    <p className="text-[11px] truncate tabular-nums" style={{ color: palette.muted }}>{anel.detalhe}</p>
                                 </div>
                             </div>
-                            <span className="text-xs font-extrabold shrink-0" style={{ color: anel.cor }}>
-                                {Math.round(anel.pct)}%
+                            <span className="flex items-center gap-1 shrink-0">
+                                <span className="text-xs font-bold tabular-nums" style={{ color: anel.cor }}>
+                                    {Math.round(anel.pct)}%
+                                </span>
+                                <Icon name="chevron-right" className="w-3.5 h-3.5 opacity-45" />
                             </span>
                         </button>
                     ))}
@@ -292,13 +295,13 @@
         );
     }
 
-    function DonutCircular({ pct = 0, cor = '#467573', valorCentro = '', subCentro = '', segmentos = null, palette }) {
+    function DonutCircular({ pct = 0, cor = '#1d3b3a', valorCentro = '', subCentro = '', segmentos = null, palette }) {
         const [hoverSeg, setHoverSeg] = useState(null);
-        const size = 96;
-        const cx = 48;
-        const cy = 48;
-        const r = 36;
-        const stroke = 11;
+        const size = 84;
+        const cx = 42;
+        const cy = 42;
+        const r = 32;
+        const stroke = 9;
         const c = 2 * Math.PI * r;
 
         if (Array.isArray(segmentos) && segmentos.length > 0) {
@@ -307,7 +310,7 @@
             const segAtivo = hoverSeg ? segmentos.find((s) => s.id === hoverSeg) : null;
 
             return (
-                <div className="relative w-24 h-24 shrink-0 select-none" onMouseLeave={() => setHoverSeg(null)}>
+                <div className="relative w-20 h-20 shrink-0 select-none" onMouseLeave={() => setHoverSeg(null)}>
                     <svg viewBox={`0 0 ${size} ${size}`} className="w-full h-full -rotate-90">
                         <circle cx={cx} cy={cy} r={r} fill="none" stroke={palette.trilho} strokeWidth={stroke} />
                         {total > 0 && segmentos.map((seg) => {
@@ -326,7 +329,7 @@
                                     r={r}
                                     fill="none"
                                     stroke={seg.cor}
-                                    strokeWidth={ativo ? stroke + 3 : stroke}
+                                    strokeWidth={ativo ? stroke + 2.5 : stroke}
                                     strokeDasharray={`${dash} ${c}`}
                                     strokeDashoffset={offset}
                                     className="cursor-pointer transition-all duration-200"
@@ -339,11 +342,11 @@
                             );
                         })}
                     </svg>
-                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-1.5">
-                        <span className="text-[11px] font-extrabold leading-tight truncate max-w-[66px]" style={{ color: palette.ink }}>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-1">
+                        <span className="text-[11px] font-bold leading-tight truncate max-w-[58px] tabular-nums" style={{ color: palette.ink }}>
                             {segAtivo ? segAtivo.texto : valorCentro}
                         </span>
-                        <span className="text-[9px] font-semibold truncate max-w-[66px]" style={{ color: palette.muted }}>
+                        <span className="text-[9px] font-medium truncate max-w-[58px]" style={{ color: palette.muted }}>
                             {segAtivo ? segAtivo.label : subCentro}
                         </span>
                     </div>
@@ -355,7 +358,7 @@
         const offset = c - (pctClamp / 100) * c;
 
         return (
-            <div className="relative w-24 h-24 shrink-0 select-none">
+            <div className="relative w-20 h-20 shrink-0 select-none">
                 <svg viewBox={`0 0 ${size} ${size}`} className="w-full h-full -rotate-90">
                     {palette.isComic && (
                         <circle cx={cx} cy={cy} r={r} fill="none" stroke="#08090B" strokeWidth={stroke + 3} opacity="0.65" />
@@ -375,11 +378,11 @@
                     />
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-1">
-                    <span className="text-sm font-extrabold leading-tight" style={{ color: palette.ink }}>
+                    <span className="text-[13px] font-bold leading-tight tabular-nums" style={{ color: palette.ink }}>
                         {valorCentro}
                     </span>
                     {subCentro && (
-                        <span className="text-[9px] font-semibold truncate max-w-[64px]" style={{ color: palette.muted }}>
+                        <span className="text-[9px] font-medium truncate max-w-[56px]" style={{ color: palette.muted }}>
                             {subCentro}
                         </span>
                     )}
@@ -976,10 +979,11 @@
 
         const mediaHero = Math.round(aneisHero.reduce((acc, a) => acc + a.pct, 0) / 3);
         const fraseHero = mediaHero >= 85
-            ? 'Ritmo excelente! Seus anéis estão quase fechados.'
+            ? 'Ritmo excelente. Suas metas do período estão quase fechadas.'
             : (mediaHero >= 50
-                ? 'Bom progresso até aqui. Falta pouco para fechar o dia!'
-                : 'Bora dar o próximo passo em Rotina, Estudos ou Treinos!');
+                ? 'Bom progresso até aqui. Falta pouco para concluir o período.'
+                : 'Acompanhe seu dia em Rotina, Estudos e Treinos.');
+        const usarArteTema = Boolean(palette.isComic || palette.isAventura);
 
         const finSegmentos = useMemo(() => {
             const f = resumo.financas;
@@ -999,8 +1003,8 @@
                 icone: 'calendar',
                 arte: artes.rotina,
                 badge: resumo.rotina.pct >= 80
-                    ? { txt: 'EM DIA', bg: palette.okBg, cor: palette.ok }
-                    : { txt: `${resumo.rotina.todosPendentes.length} PEND.`, bg: palette.warnBg, cor: palette.warn },
+                    ? { txt: 'Em dia', bg: palette.okBg, cor: palette.ok }
+                    : { txt: `${resumo.rotina.todosPendentes.length} pendente(s)`, bg: palette.warnBg, cor: palette.warn },
                 donut: {
                     pct: resumo.rotina.pct,
                     cor: palette.anelRotina,
@@ -1009,14 +1013,14 @@
                 },
                 linhas: [
                     resumo.rotina.proximoEvHoje
-                        ? `Próx: ${resumo.rotina.proximoEvHoje.hora_inicio || 'Hoje'} • ${resumo.rotina.proximoEvHoje.titulo}`
+                        ? `${resumo.rotina.proximoEvHoje.hora_inicio || 'Hoje'} — ${resumo.rotina.proximoEvHoje.titulo}`
                         : 'Sem blocos pendentes hoje',
                     `${resumo.rotina.todosPendentes.length} tarefa(s) no To-Do da semana`
                 ],
                 acoes: [
-                    { label: '+ Tarefa', onClick: () => setModalRapido('tarefa'), destaque: true },
+                    { label: 'Nova tarefa', icone: 'plus', onClick: () => setModalRapido('tarefa'), destaque: true },
                     ...(resumo.rotina.todosPendentes.length > 0
-                        ? [{ label: '✓ Próx.', onClick: concluirPrimeiroTodo }]
+                        ? [{ label: 'Concluir', icone: 'check', onClick: concluirPrimeiroTodo }]
                         : [])
                 ]
             },
@@ -1026,8 +1030,8 @@
                 icone: 'wallet',
                 arte: artes.financas,
                 badge: resumo.financas.fixosPendentesQtd > 0
-                    ? { txt: `${resumo.financas.fixosPendentesQtd} FIXO(S)`, bg: palette.warnBg, cor: palette.warn }
-                    : { txt: 'CONTAS OK', bg: palette.okBg, cor: palette.ok },
+                    ? { txt: `${resumo.financas.fixosPendentesQtd} fixo(s)`, bg: palette.warnBg, cor: palette.warn }
+                    : { txt: 'Em dia', bg: palette.okBg, cor: palette.ok },
                 donut: {
                     pct: resumo.financas.totalGanhos > 0
                         ? Math.min(100, Math.round((resumo.financas.totalGasto / resumo.financas.totalGanhos) * 100))
@@ -1042,11 +1046,11 @@
                         ? `Livre: R$ ${dinheiro(resumo.financas.saldoLivre)}`
                         : `Ganhos no período: R$ ${dinheiro(resumo.financas.totalGanhos)}`,
                     resumo.financas.proxFixo
-                        ? `Próx. conta: ${resumo.financas.proxFixo.nome} (dia ${resumo.financas.proxFixo.dia_vencimento})`
+                        ? `Próxima conta: ${resumo.financas.proxFixo.nome} (dia ${resumo.financas.proxFixo.dia_vencimento})`
                         : 'Todas as contas fixas pagas'
                 ],
                 acoes: [
-                    { label: '+ Gasto', onClick: () => setModalRapido('gasto'), destaque: true }
+                    { label: 'Lançar gasto', icone: 'plus', onClick: () => setModalRapido('gasto'), destaque: true }
                 ]
             },
             estudos: {
@@ -1055,8 +1059,8 @@
                 icone: 'graduation-cap',
                 arte: artes.estudos,
                 badge: resumo.estudos.pct >= 100
-                    ? { txt: 'META BATIDA', bg: palette.okBg, cor: palette.ok }
-                    : { txt: `${resumo.estudos.pct}% META`, bg: palette.warnBg, cor: palette.warn },
+                    ? { txt: 'Meta batida', bg: palette.okBg, cor: palette.ok }
+                    : { txt: `${resumo.estudos.pct}% da meta`, bg: palette.warnBg, cor: palette.warn },
                 donut: {
                     pct: resumo.estudos.pct,
                     cor: palette.anelEstudos,
@@ -1068,11 +1072,11 @@
                         ? `Timer ativo: ${timerEstudo.materia_nome || 'Estudo'}`
                         : `Feito: ${formatarMinutos(resumo.estudos.minFeitos)} no período`,
                     resumo.estudos.proxCompromisso
-                        ? `Próx: ${resumo.estudos.proxCompromisso.titulo || resumo.estudos.proxCompromisso.tipo} (${formatarDataCurtaBR(resumo.estudos.proxCompromisso.data)})`
+                        ? `Próximo: ${resumo.estudos.proxCompromisso.titulo || resumo.estudos.proxCompromisso.tipo} (${formatarDataCurtaBR(resumo.estudos.proxCompromisso.data)})`
                         : 'Sem provas próximas'
                 ],
                 acoes: [
-                    { label: '▶ Estudar', onClick: () => onAbrirModulo('estudos', 'painel', 'timer'), destaque: true }
+                    { label: 'Estudar', icone: 'play', onClick: () => onAbrirModulo('estudos', 'painel', 'timer'), destaque: true }
                 ]
             },
             treinos: {
@@ -1081,8 +1085,8 @@
                 icone: 'dumbbell',
                 arte: artes.treinos,
                 badge: resumo.treinos.pct >= 100
-                    ? { txt: 'META BATIDA', bg: palette.okBg, cor: palette.ok }
-                    : { txt: `${resumo.treinos.feitos}/${resumo.treinos.meta}`, bg: palette.okBg, cor: palette.ok },
+                    ? { txt: 'Meta batida', bg: palette.okBg, cor: palette.ok }
+                    : { txt: `${resumo.treinos.feitos}/${resumo.treinos.meta} sessões`, bg: palette.okBg, cor: palette.ok },
                 donut: {
                     pct: resumo.treinos.pct,
                     cor: palette.anelTreinos,
@@ -1094,21 +1098,21 @@
                         ? `Último: ${resumo.treinos.ultimoTreino.titulo || resumo.treinos.ultimoTreino.rotina_nome || 'Treino'}`
                         : 'Nenhuma sessão registrada',
                     resumo.treinos.diasSemTreinar !== null
-                        ? (resumo.treinos.diasSemTreinar === 0 ? 'Treinou hoje!' : `Há ${resumo.treinos.diasSemTreinar} dia(s)`)
+                        ? (resumo.treinos.diasSemTreinar === 0 ? 'Treinou hoje' : `Há ${resumo.treinos.diasSemTreinar} dia(s)`)
                         : 'Comece sua primeira ficha'
                 ],
                 acoes: [
-                    { label: '▶ Treinar', onClick: () => onAbrirModulo('treinos', 'ao_vivo'), destaque: true }
+                    { label: 'Treinar', icone: 'play', onClick: () => onAbrirModulo('treinos', 'ao_vivo'), destaque: true }
                 ]
             },
             dieta: {
                 id: 'dieta',
-                nome: 'Dieta & Hidratação',
+                nome: 'Dieta',
                 icone: 'utensils',
                 arte: artes.dieta,
                 badge: resumo.dieta.pctAgua >= 100
-                    ? { txt: 'ÁGUA OK', bg: palette.okBg, cor: palette.ok }
-                    : { txt: `${resumo.dieta.pctAgua}% ÁGUA`, bg: palette.warnBg, cor: palette.warn },
+                    ? { txt: 'Água em dia', bg: palette.okBg, cor: palette.ok }
+                    : { txt: `${resumo.dieta.pctAgua}% da água`, bg: palette.warnBg, cor: palette.warn },
                 donut: {
                     pct: resumo.dieta.pctKcal,
                     cor: resumo.dieta.kcal > resumo.dieta.metaKcal ? palette.danger : palette.anelTreinos,
@@ -1117,21 +1121,21 @@
                 },
                 linhas: [
                     `Água: ${resumo.dieta.agua} / ${resumo.dieta.metaAgua} ml (${resumo.dieta.pctAgua}%)`,
-                    `Calorias: ${resumo.dieta.kcal} / ${resumo.dieta.metaKcal} kcal · ${resumo.dieta.refeicoesQtd} refeição(ões)`
+                    `${resumo.dieta.kcal} / ${resumo.dieta.metaKcal} kcal (${resumo.dieta.refeicoesQtd} ref.)`
                 ],
                 acoes: [
-                    { label: '💧 +250ml', onClick: adicionarAguaRapido, destaque: true },
-                    { label: 'Cardápio', onClick: () => onAbrirModulo('dieta', 'cardapio') }
+                    { label: '+250 ml', icone: 'droplet', onClick: adicionarAguaRapido, destaque: true },
+                    { label: 'Cardápio', icone: 'utensils', onClick: () => onAbrirModulo('dieta', 'cardapio') }
                 ]
             },
             compras: {
                 id: 'compras',
-                nome: 'Compras & Estoque',
+                nome: 'Compras',
                 icone: 'shopping-bag',
                 arte: artes.compras,
                 badge: resumo.compras.vencendoQtd > 0
-                    ? { txt: `${resumo.compras.vencendoQtd} VENCENDO`, bg: palette.dangerBg, cor: palette.danger }
-                    : { txt: 'ESTOQUE OK', bg: palette.okBg, cor: palette.ok },
+                    ? { txt: `${resumo.compras.vencendoQtd} vencendo`, bg: palette.dangerBg, cor: palette.danger }
+                    : { txt: 'Em dia', bg: palette.okBg, cor: palette.ok },
                 donut: {
                     pct: resumo.compras.pctEstoqueOk,
                     cor: resumo.compras.vencendoQtd > 0 ? palette.danger : palette.ok,
@@ -1143,7 +1147,7 @@
                     `Mercado: R$ ${dinheiro(resumo.compras.totalMercado)}`
                 ],
                 acoes: [
-                    { label: '+ Item', onClick: () => setModalRapido('compra'), destaque: true }
+                    { label: 'Adicionar item', icone: 'plus', onClick: () => setModalRapido('compra'), destaque: true }
                 ]
             },
             casa: {
@@ -1152,8 +1156,8 @@
                 icone: 'home',
                 arte: artes.casa,
                 badge: resumo.casa.atrasadasQtd > 0
-                    ? { txt: `${resumo.casa.atrasadasQtd} ATRASADA(S)`, bg: palette.dangerBg, cor: palette.danger }
-                    : { txt: 'TUDO EM DIA', bg: palette.okBg, cor: palette.ok },
+                    ? { txt: `${resumo.casa.atrasadasQtd} atrasada(s)`, bg: palette.dangerBg, cor: palette.danger }
+                    : { txt: 'Em dia', bg: palette.okBg, cor: palette.ok },
                 donut: {
                     pct: resumo.casa.pctCasaOk,
                     cor: resumo.casa.atrasadasQtd > 0 ? palette.warn : palette.ok,
@@ -1162,12 +1166,12 @@
                 },
                 linhas: [
                     resumo.casa.tarefaMaisUrgente
-                        ? `Próx: ${resumo.casa.tarefaMaisUrgente.nome}`
+                        ? `Próxima: ${resumo.casa.tarefaMaisUrgente.nome}`
                         : 'Sem tarefas cadastradas',
                     `${resumo.casa.casaComprasPendentes} item(ns) em compras da casa`
                 ],
                 acoes: [
-                    { label: '✓ Fazer', onClick: concluirTarefaCasaUrgente, destaque: true }
+                    { label: 'Concluir', icone: 'check', onClick: concluirTarefaCasaUrgente, destaque: true }
                 ]
             },
             lazer: {
@@ -1176,8 +1180,8 @@
                 icone: 'sparkles',
                 arte: artes.lazer,
                 badge: resumo.lazer.gameplayHojeFeito
-                    ? { txt: 'JOGOU HOJE', bg: palette.okBg, cor: palette.ok }
-                    : { txt: `${resumo.lazer.rolesMes} ROLÊS/MÊS`, bg: palette.warnBg, cor: palette.warn },
+                    ? { txt: 'Jogou hoje', bg: palette.okBg, cor: palette.ok }
+                    : { txt: `${resumo.lazer.rolesMes} rolê(s)/mês`, bg: palette.warnBg, cor: palette.warn },
                 donut: {
                     pct: resumo.lazer.pctLazer,
                     cor: palette.anelEstudos,
@@ -1189,45 +1193,48 @@
                         ? `Rolê: ${resumo.lazer.proxRole.titulo}`
                         : `${resumo.lazer.msgsSem} contato(s) na semana`,
                     resumo.lazer.midiaEmAndamento
-                        ? `Vendo/Lendo: ${resumo.lazer.midiaEmAndamento.titulo}`
+                        ? `Vendo/lendo: ${resumo.lazer.midiaEmAndamento.titulo}`
                         : `${resumo.lazer.gameplayMes} dia(s) de jogo no mês`
                 ],
                 acoes: [
-                    { label: resumo.lazer.gameplayHojeFeito ? '✓ Jogado' : '🎮 Hoje', onClick: alternarGameplayHoje, destaque: true },
-                    { label: 'Rolês', onClick: () => onAbrirModulo('lazer', 'social') }
+                    { label: resumo.lazer.gameplayHojeFeito ? 'Jogado hoje' : 'Marcar jogo', icone: resumo.lazer.gameplayHojeFeito ? 'check' : 'gamepad-2', onClick: alternarGameplayHoje, destaque: true },
+                    { label: 'Rolês', icone: 'users', onClick: () => onAbrirModulo('lazer', 'social') }
                 ]
             }
         };
 
         return (
-            <div className="inicio-scope max-w-6xl mx-auto px-4 md:px-7 py-4 space-y-5">
+            <div className="inicio-scope inicio-enter max-w-6xl mx-auto px-4 md:px-7 py-5 sm:py-6 space-y-5">
                 {/* ==================== HERO PULSO DO DIA ==================== */}
                 <section className="inicio-hero p-5 sm:p-6">
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                        {/* Esquerda: Arte principal + Saudação + Controles */}
+                        {/* Esquerda: Saudação + Controles */}
                         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 flex-1 min-w-0">
-                            <div className="inicio-hero-art w-24 h-24 sm:w-28 sm:h-28 shrink-0 overflow-hidden">
-                                <img src={artes.hero} alt="Central" className="w-full h-full object-cover" />
-                            </div>
-                            <div className="min-w-0 flex-1 space-y-2">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <span className="inicio-kicker text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5">
-                                        Painel Central
-                                    </span>
-                                    <span className="text-xs font-semibold capitalize" style={{ color: palette.muted }}>
-                                        {formatarDataExtenso()}
-                                    </span>
+                            {usarArteTema && (
+                                <div className="inicio-hero-art w-20 h-20 sm:w-24 sm:h-24 shrink-0 overflow-hidden">
+                                    <img src={artes.hero} alt="Central" className="w-full h-full object-cover" />
                                 </div>
-                                <h1 className="inicio-title text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
-                                    {saudacaoPorHora()}, {membro.nome}!
+                            )}
+                            <div className="min-w-0 flex-1 space-y-2.5">
+                                <div className="flex flex-wrap items-center gap-2 text-xs font-medium" style={{ color: palette.muted }}>
+                                    <span className="capitalize">{formatarDataExtenso()}</span>
+                                    {casaAtiva && casaAtiva.name && (
+                                        <>
+                                            <span className="opacity-40">/</span>
+                                            <span className="truncate max-w-[180px]">{casaAtiva.name}</span>
+                                        </>
+                                    )}
+                                </div>
+                                <h1 className="inicio-title text-2xl sm:text-[28px] font-bold tracking-tight leading-tight">
+                                    {saudacaoPorHora()}, {membro.nome}
                                 </h1>
-                                <p className="text-xs sm:text-sm font-medium" style={{ color: palette.muted }}>
+                                <p className="text-sm leading-relaxed max-w-md" style={{ color: palette.muted }}>
                                     {fraseHero}
                                 </p>
 
                                 {/* Seletor de Período + Organizar + Sair */}
                                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                                    <div className="inicio-segmented inline-flex p-1 gap-1">
+                                    <div className="inicio-segmented inline-flex p-1 gap-0.5">
                                         {[
                                             { id: 'hoje', label: 'Hoje' },
                                             { id: 'semana', label: 'Semana' },
@@ -1237,7 +1244,7 @@
                                                 key={p.id}
                                                 type="button"
                                                 onClick={() => setPeriodo(p.id)}
-                                                className={`inicio-seg-btn px-3 py-1 text-xs font-bold transition ${periodo === p.id ? 'ativo' : ''}`}
+                                                className={`inicio-seg-btn px-3.5 py-1 text-xs font-semibold ${periodo === p.id ? 'ativo' : ''}`}
                                             >
                                                 {p.label}
                                             </button>
@@ -1247,20 +1254,22 @@
                                     <button
                                         type="button"
                                         onClick={() => setOrganizando((v) => !v)}
-                                        className={`inicio-btn px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 ${organizando ? 'ativo' : ''}`}
+                                        className={`inicio-btn px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 active:scale-[0.98] ${organizando ? 'ativo' : ''}`}
                                         title="Reordenar cards"
                                     >
                                         <Icon name="sliders" className="w-3.5 h-3.5" />
-                                        <span>{organizando ? 'Concluir ordem' : 'Organizar'}</span>
+                                        <span>{organizando ? 'Concluir' : 'Organizar'}</span>
                                     </button>
 
                                     <button
                                         type="button"
                                         onClick={sair}
-                                        className="inicio-btn px-2.5 py-1.5 text-xs font-bold flex items-center gap-1"
+                                        className="inicio-btn px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 active:scale-[0.98]"
                                         title="Sair da conta"
+                                        aria-label="Sair da conta"
                                     >
                                         <Icon name="log-out" className="w-3.5 h-3.5" />
+                                        <span className="hidden sm:inline">Sair</span>
                                     </button>
                                 </div>
 
@@ -1270,17 +1279,17 @@
                                             <button
                                                 type="button"
                                                 onClick={() => onAbrirModulo('estudos', 'painel')}
-                                                className="inicio-chip px-2.5 py-1 text-[11px] font-bold flex items-center gap-1.5"
+                                                className="inicio-chip min-h-[34px] px-3 py-1 text-xs font-semibold flex items-center gap-1.5 active:scale-[0.98]"
                                             >
                                                 <Icon name="clock" className="w-3.5 h-3.5" />
-                                                <span>Estudo {timerEstudo.rodando ? 'rodando' : 'pausado'}: {timerEstudo.materia_nome || 'Geral'}</span>
+                                                <span>Estudo {timerEstudo.rodando ? 'em andamento' : 'pausado'}: {timerEstudo.materia_nome || 'Geral'}</span>
                                             </button>
                                         )}
                                         {descansoTreino && !descansoTreino.notificado && (
                                             <button
                                                 type="button"
                                                 onClick={() => onAbrirModulo('treinos', 'ao_vivo')}
-                                                className="inicio-chip px-2.5 py-1 text-[11px] font-bold flex items-center gap-1.5"
+                                                className="inicio-chip min-h-[34px] px-3 py-1 text-xs font-semibold flex items-center gap-1.5 active:scale-[0.98]"
                                             >
                                                 <Icon name="dumbbell" className="w-3.5 h-3.5" />
                                                 <span>Descanso ativo: {descansoTreino.exercicio || 'Treino'}</span>
@@ -1302,12 +1311,9 @@
                     </div>
                 </section>
 
-                {/* ==================== FAIXA ATENÇÃO AGORA ==================== */}
+                {/* ==================== FAIXA DE ALERTAS ==================== */}
                 {resumo.alertas.length > 0 && (
-                    <section className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-                        <span className="text-[10px] font-extrabold uppercase tracking-wider shrink-0" style={{ color: palette.muted }}>
-                            Atenção agora:
-                        </span>
+                    <section aria-label="Alertas prioritários" className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
                         {resumo.alertas.map((al) => {
                             const bg = al.tipo === 'danger' ? palette.dangerBg : (al.tipo === 'warn' ? palette.warnBg : palette.okBg);
                             const cor = al.tipo === 'danger' ? palette.danger : (al.tipo === 'warn' ? palette.warn : palette.ok);
@@ -1317,24 +1323,22 @@
                                     type="button"
                                     onClick={() => onAbrirModulo(al.modulo, al.subAba)}
                                     style={{ background: bg, color: cor }}
-                                    className="inicio-alert-pill shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold transition hover:scale-[1.02]"
+                                    className="inicio-alert-pill shrink-0 flex items-center gap-2 px-3.5 py-2 text-xs font-semibold active:scale-[0.98]"
                                 >
-                                    <Icon name={al.icone} className="w-3.5 h-3.5" />
+                                    <Icon name={al.icone} className="w-3.5 h-3.5 shrink-0" />
                                     <span>{al.texto}</span>
-                                    <Icon name="arrow-right" className="w-3 h-3 opacity-75" />
+                                    <Icon name="chevron-right" className="w-3.5 h-3.5 opacity-60 shrink-0" />
                                 </button>
                             );
                         })}
                     </section>
                 )}
 
-                {/* ==================== BENTO GRID DOS 8 MÓDULOS ==================== */}
-                <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
+                {/* ==================== GRID DOS 8 MÓDULOS ==================== */}
+                <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     {ordemCards.map((id, idx) => {
                         const card = cardsMap[id];
                         if (!card) return null;
-                        const spanClass = 'lg:col-span-3';
-                        const capaAltura = 'h-24';
 
                         return (
                             <div
@@ -1348,29 +1352,79 @@
                                         onAbrirModulo(card.id);
                                     }
                                 }}
-                                className={`inicio-card ${spanClass} overflow-hidden flex flex-col justify-between cursor-pointer group transition-transform duration-200 hover:-translate-y-0.5`}
+                                className="inicio-card overflow-hidden flex flex-col justify-between cursor-pointer group active:scale-[0.99] transition-transform duration-150"
                             >
-                                {/* Capa com arte do módulo */}
-                                <div className={`relative ${capaAltura} w-full overflow-hidden ${card.id === 'dieta' ? 'bg-gradient-to-br from-emerald-50 to-lime-100' : ''}`}>
-                                    <img
-                                        src={card.arte}
-                                        alt={card.nome}
-                                        className={`w-full h-full ${card.id === 'dieta' ? 'object-contain p-1.5' : 'object-cover'} transition-transform duration-500 group-hover:scale-105`}
-                                    />
-                                    <div
-                                        className="absolute inset-0"
-                                        style={{
-                                            background: 'linear-gradient(180deg, rgba(15,23,42,0.12) 0%, rgba(15,23,42,0.78) 100%)'
-                                        }}
-                                    />
-                                    <div className="absolute top-2.5 right-2.5 flex items-center gap-1">
+                                {usarArteTema ? (
+                                    <div className={`relative h-24 w-full overflow-hidden ${card.id === 'dieta' ? 'bg-gradient-to-br from-emerald-50 to-lime-100' : ''}`}>
+                                        <img
+                                            src={card.arte}
+                                            alt={card.nome}
+                                            className={`w-full h-full ${card.id === 'dieta' ? 'object-contain p-1.5' : 'object-cover'} transition-transform duration-500 group-hover:scale-105`}
+                                        />
+                                        <div
+                                            className="absolute inset-0"
+                                            style={{
+                                                background: 'linear-gradient(180deg, rgba(15,23,42,0.12) 0%, rgba(15,23,42,0.78) 100%)'
+                                            }}
+                                        />
+                                        <div className="absolute top-2.5 right-2.5 flex items-center gap-1">
+                                            {organizando ? (
+                                                <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                                                    <button
+                                                        type="button"
+                                                        disabled={idx === 0}
+                                                        onClick={() => moverCardOrdem(card.id, -1)}
+                                                        className="w-8 h-8 rounded-lg bg-white/95 text-slate-900 font-bold text-xs flex items-center justify-center disabled:opacity-40"
+                                                        title="Mover antes"
+                                                    >
+                                                        <Icon name="chevron-left" className="w-4 h-4" />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        disabled={idx === ordemCards.length - 1}
+                                                        onClick={() => moverCardOrdem(card.id, 1)}
+                                                        className="w-8 h-8 rounded-lg bg-white/95 text-slate-900 font-bold text-xs flex items-center justify-center disabled:opacity-40"
+                                                        title="Mover depois"
+                                                    >
+                                                        <Icon name="chevron-right" className="w-4 h-4" />
+                                                    </button>
+                                                </div>
+                                            ) : (
+                                                <span
+                                                    style={{ background: card.badge.bg, color: card.badge.cor }}
+                                                    className="inicio-badge text-[10px] font-bold px-2.5 py-0.5"
+                                                >
+                                                    {card.badge.txt}
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div className="absolute bottom-2.5 left-3.5 right-3.5 flex items-center justify-between text-white">
+                                            <div className="flex items-center gap-2 min-w-0">
+                                                <Icon name={card.icone} className="w-4 h-4 shrink-0" />
+                                                <h2 className="inicio-title text-base sm:text-lg font-bold truncate leading-none">
+                                                    {card.nome}
+                                                </h2>
+                                            </div>
+                                            <Icon name="arrow-right" className="w-4 h-4 opacity-80 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="px-4 pt-4 pb-1 flex items-center justify-between gap-2">
+                                        <div className="flex items-center gap-2.5 min-w-0">
+                                            <span className="w-9 h-9 rounded-xl bg-slate-100 text-[#1d3b3a] flex items-center justify-center shrink-0">
+                                                <Icon name={card.icone} className="w-[18px] h-[18px]" />
+                                            </span>
+                                            <h2 className="inicio-title text-[15px] font-bold truncate" style={{ color: palette.ink }}>
+                                                {card.nome}
+                                            </h2>
+                                        </div>
                                         {organizando ? (
-                                            <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                                            <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
                                                 <button
                                                     type="button"
                                                     disabled={idx === 0}
                                                     onClick={() => moverCardOrdem(card.id, -1)}
-                                                    className="w-7 h-7 rounded-lg bg-white/90 text-slate-900 font-bold text-xs flex items-center justify-center disabled:opacity-40"
+                                                    className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center disabled:opacity-35"
                                                     title="Mover antes"
                                                 >
                                                     <Icon name="chevron-left" className="w-4 h-4" />
@@ -1379,7 +1433,7 @@
                                                     type="button"
                                                     disabled={idx === ordemCards.length - 1}
                                                     onClick={() => moverCardOrdem(card.id, 1)}
-                                                    className="w-7 h-7 rounded-lg bg-white/90 text-slate-900 font-bold text-xs flex items-center justify-center disabled:opacity-40"
+                                                    className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center disabled:opacity-35"
                                                     title="Mover depois"
                                                 >
                                                     <Icon name="chevron-right" className="w-4 h-4" />
@@ -1388,25 +1442,16 @@
                                         ) : (
                                             <span
                                                 style={{ background: card.badge.bg, color: card.badge.cor }}
-                                                className="inicio-badge text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5"
+                                                className="inicio-badge text-[11px] font-semibold px-2.5 py-0.5 shrink-0 whitespace-nowrap"
                                             >
                                                 {card.badge.txt}
                                             </span>
                                         )}
                                     </div>
-                                    <div className="absolute bottom-2.5 left-3.5 right-3.5 flex items-center justify-between text-white">
-                                        <div className="flex items-center gap-2 min-w-0">
-                                            <Icon name={card.icone} className="w-4 h-4 shrink-0" />
-                                            <h2 className="inicio-title text-base sm:text-lg font-extrabold truncate leading-none">
-                                                {card.nome}
-                                            </h2>
-                                        </div>
-                                        <Icon name="arrow-right" className="w-4 h-4 opacity-80 group-hover:translate-x-0.5 transition-transform shrink-0" />
-                                    </div>
-                                </div>
+                                )}
 
-                                {/* Corpo: Gráfico redondo + 2 linhas concisas */}
-                                <div className="p-3.5 sm:p-4 flex items-center gap-3.5 flex-1">
+                                {/* Corpo: Donut compacto + 2 linhas concisas */}
+                                <div className="p-4 flex items-center gap-3.5 flex-1">
                                     <DonutCircular
                                         pct={card.donut.pct}
                                         cor={card.donut.cor}
@@ -1415,11 +1460,11 @@
                                         segmentos={card.donut.segmentos}
                                         palette={palette}
                                     />
-                                    <div className="min-w-0 flex-1 space-y-1.5">
+                                    <div className="min-w-0 flex-1 space-y-1">
                                         {card.linhas.map((ln, lIdx) => (
                                             <p
                                                 key={lIdx}
-                                                className={`text-xs leading-snug line-clamp-2 ${lIdx === 0 ? 'font-bold' : 'font-medium'}`}
+                                                className={`leading-snug line-clamp-2 tabular-nums ${lIdx === 0 ? 'text-[13px] font-semibold' : 'text-xs font-normal'}`}
                                                 style={{ color: lIdx === 0 ? palette.ink : palette.muted }}
                                             >
                                                 {ln}
@@ -1430,24 +1475,31 @@
 
                                 {/* Rodapé: Ações rápidas */}
                                 <div
-                                    className="px-3.5 pb-3.5 pt-0 flex items-center justify-between gap-2"
+                                    className={`px-4 pb-4 flex items-center justify-between gap-2 ${usarArteTema ? 'pt-0' : 'pt-3 border-t border-slate-100'}`}
                                     onClick={(e) => e.stopPropagation()}
                                 >
-                                    <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: palette.muted }}>
-                                        Abrir módulo
-                                    </span>
-                                    <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
                                         {card.acoes.map((ac, aIdx) => (
                                             <button
                                                 key={aIdx}
                                                 type="button"
                                                 onClick={ac.onClick}
-                                                className={`inicio-action-btn px-2.5 py-1 text-[11px] font-bold transition ${ac.destaque ? 'destaque' : ''}`}
+                                                className={`inicio-action-btn px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 active:scale-[0.98] ${ac.destaque ? 'destaque' : ''}`}
                                             >
-                                                {ac.label}
+                                                {ac.icone && <Icon name={ac.icone} className="w-3.5 h-3.5 shrink-0" />}
+                                                <span>{ac.label}</span>
                                             </button>
                                         ))}
                                     </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => !organizando && onAbrirModulo(card.id)}
+                                        className="w-8 h-8 rounded-lg flex items-center justify-center opacity-55 hover:opacity-100 transition-opacity shrink-0"
+                                        title={`Abrir ${card.nome}`}
+                                        aria-label={`Abrir ${card.nome}`}
+                                    >
+                                        <Icon name="chevron-right" className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                                    </button>
                                 </div>
                             </div>
                         );
@@ -1456,14 +1508,16 @@
 
                 {/* ==================== MINI-MODAIS DE AÇÃO RÁPIDA ==================== */}
                 {modalRapido === 'gasto' && (
-                    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setModalRapido(null)}>
-                        <form onSubmit={salvarGastoRapido} onClick={(e) => e.stopPropagation()} className="inicio-modal w-full max-w-sm p-5 space-y-3.5">
+                    <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4" onClick={() => setModalRapido(null)}>
+                        <form onSubmit={salvarGastoRapido} onClick={(e) => e.stopPropagation()} className="inicio-modal w-full max-w-sm p-5 sm:p-6 space-y-4">
                             <div className="flex items-center justify-between">
-                                <h3 className="inicio-title text-lg font-extrabold">Lançar Gasto Rápido</h3>
-                                <button type="button" onClick={() => setModalRapido(null)} className="text-sm font-bold px-2 py-1">✕</button>
+                                <h3 className="inicio-title text-lg font-bold">Lançar gasto rápido</h3>
+                                <button type="button" onClick={() => setModalRapido(null)} className="w-8 h-8 rounded-lg flex items-center justify-center opacity-65 hover:opacity-100" aria-label="Fechar">
+                                    <Icon name="x" className="w-4 h-4" />
+                                </button>
                             </div>
                             <div>
-                                <label className="block text-[11px] font-bold uppercase mb-1">Valor (R$)</label>
+                                <label className="block text-xs font-semibold mb-1.5" style={{ color: palette.muted }}>Valor (R$)</label>
                                 <input
                                     type="number"
                                     step="0.01"
@@ -1473,12 +1527,12 @@
                                     value={gastoValor}
                                     onChange={(e) => setGastoValor(e.target.value)}
                                     placeholder="0,00"
-                                    className="w-full px-3 py-2 rounded-xl text-sm font-bold"
+                                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl text-sm font-semibold tabular-nums"
                                 />
                             </div>
                             <div>
-                                <label className="block text-[11px] font-bold uppercase mb-1">Categoria</label>
-                                <select value={gastoCat} onChange={(e) => setGastoCat(e.target.value)} className="w-full px-3 py-2 rounded-xl text-sm font-semibold">
+                                <label className="block text-xs font-semibold mb-1.5" style={{ color: palette.muted }}>Categoria</label>
+                                <select value={gastoCat} onChange={(e) => setGastoCat(e.target.value)} className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl text-sm font-medium">
                                     <option value="delivery">Delivery</option>
                                     <option value="mercado">Mercado</option>
                                     <option value="transporte">Transporte</option>
@@ -1488,32 +1542,34 @@
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-[11px] font-bold uppercase mb-1">Descrição (opcional)</label>
+                                <label className="block text-xs font-semibold mb-1.5" style={{ color: palette.muted }}>Descrição (opcional)</label>
                                 <input
                                     type="text"
                                     value={gastoDesc}
                                     onChange={(e) => setGastoDesc(e.target.value)}
                                     placeholder="Ex: Almoço, Uber..."
-                                    className="w-full px-3 py-2 rounded-xl text-sm"
+                                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl text-sm"
                                 />
                             </div>
                             <div className="flex justify-end gap-2 pt-1">
-                                <button type="button" onClick={() => setModalRapido(null)} className="inicio-btn px-3.5 py-2 text-xs font-bold">Cancelar</button>
-                                <button type="submit" className="inicio-action-btn destaque px-4 py-2 text-xs font-bold">Salvar Gasto</button>
+                                <button type="button" onClick={() => setModalRapido(null)} className="inicio-btn px-4 py-2 text-xs font-semibold">Cancelar</button>
+                                <button type="submit" className="inicio-modal-primary px-5 py-2 text-xs font-semibold">Salvar gasto</button>
                             </div>
                         </form>
                     </div>
                 )}
 
                 {modalRapido === 'compra' && (
-                    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setModalRapido(null)}>
-                        <form onSubmit={salvarItemCompraRapido} onClick={(e) => e.stopPropagation()} className="inicio-modal w-full max-w-sm p-5 space-y-3.5">
+                    <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4" onClick={() => setModalRapido(null)}>
+                        <form onSubmit={salvarItemCompraRapido} onClick={(e) => e.stopPropagation()} className="inicio-modal w-full max-w-sm p-5 sm:p-6 space-y-4">
                             <div className="flex items-center justify-between">
-                                <h3 className="inicio-title text-lg font-extrabold">Adicionar na Lista de Compras</h3>
-                                <button type="button" onClick={() => setModalRapido(null)} className="text-sm font-bold px-2 py-1">✕</button>
+                                <h3 className="inicio-title text-lg font-bold">Adicionar à lista de compras</h3>
+                                <button type="button" onClick={() => setModalRapido(null)} className="w-8 h-8 rounded-lg flex items-center justify-center opacity-65 hover:opacity-100" aria-label="Fechar">
+                                    <Icon name="x" className="w-4 h-4" />
+                                </button>
                             </div>
                             <div>
-                                <label className="block text-[11px] font-bold uppercase mb-1">Item</label>
+                                <label className="block text-xs font-semibold mb-1.5" style={{ color: palette.muted }}>Item</label>
                                 <input
                                     type="text"
                                     required
@@ -1521,37 +1577,39 @@
                                     value={compraNome}
                                     onChange={(e) => setCompraNome(e.target.value)}
                                     placeholder="Ex: Café, Leite, Arroz..."
-                                    className="w-full px-3 py-2 rounded-xl text-sm font-semibold"
+                                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl text-sm font-medium"
                                 />
                             </div>
                             <div>
-                                <label className="block text-[11px] font-bold uppercase mb-1">Quantidade</label>
+                                <label className="block text-xs font-semibold mb-1.5" style={{ color: palette.muted }}>Quantidade</label>
                                 <input
                                     type="number"
                                     min="1"
                                     step="1"
                                     value={compraQtd}
                                     onChange={(e) => setCompraQtd(e.target.value)}
-                                    className="w-full px-3 py-2 rounded-xl text-sm font-bold"
+                                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl text-sm font-semibold tabular-nums"
                                 />
                             </div>
                             <div className="flex justify-end gap-2 pt-1">
-                                <button type="button" onClick={() => setModalRapido(null)} className="inicio-btn px-3.5 py-2 text-xs font-bold">Cancelar</button>
-                                <button type="submit" className="inicio-action-btn destaque px-4 py-2 text-xs font-bold">Adicionar Item</button>
+                                <button type="button" onClick={() => setModalRapido(null)} className="inicio-btn px-4 py-2 text-xs font-semibold">Cancelar</button>
+                                <button type="submit" className="inicio-modal-primary px-5 py-2 text-xs font-semibold">Adicionar item</button>
                             </div>
                         </form>
                     </div>
                 )}
 
                 {modalRapido === 'tarefa' && (
-                    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setModalRapido(null)}>
-                        <form onSubmit={salvarTarefaRapida} onClick={(e) => e.stopPropagation()} className="inicio-modal w-full max-w-sm p-5 space-y-3.5">
+                    <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4" onClick={() => setModalRapido(null)}>
+                        <form onSubmit={salvarTarefaRapida} onClick={(e) => e.stopPropagation()} className="inicio-modal w-full max-w-sm p-5 sm:p-6 space-y-4">
                             <div className="flex items-center justify-between">
-                                <h3 className="inicio-title text-lg font-extrabold">Nova Tarefa Rápida (Rotina)</h3>
-                                <button type="button" onClick={() => setModalRapido(null)} className="text-sm font-bold px-2 py-1">✕</button>
+                                <h3 className="inicio-title text-lg font-bold">Nova tarefa rápida</h3>
+                                <button type="button" onClick={() => setModalRapido(null)} className="w-8 h-8 rounded-lg flex items-center justify-center opacity-65 hover:opacity-100" aria-label="Fechar">
+                                    <Icon name="x" className="w-4 h-4" />
+                                </button>
                             </div>
                             <div>
-                                <label className="block text-[11px] font-bold uppercase mb-1">Título</label>
+                                <label className="block text-xs font-semibold mb-1.5" style={{ color: palette.muted }}>Título</label>
                                 <input
                                     type="text"
                                     required
@@ -1559,24 +1617,24 @@
                                     value={tarefaTitulo}
                                     onChange={(e) => setTarefaTitulo(e.target.value)}
                                     placeholder="Ex: Responder e-mails, Pagar boleto..."
-                                    className="w-full px-3 py-2 rounded-xl text-sm font-semibold"
+                                    className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl text-sm font-medium"
                                 />
                             </div>
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label className="block text-[11px] font-bold uppercase mb-1">Duração (min)</label>
+                                    <label className="block text-xs font-semibold mb-1.5" style={{ color: palette.muted }}>Duração (min)</label>
                                     <input
                                         type="number"
                                         min="5"
                                         step="5"
                                         value={tarefaDuracao}
                                         onChange={(e) => setTarefaDuracao(e.target.value)}
-                                        className="w-full px-3 py-2 rounded-xl text-sm font-bold"
+                                        className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl text-sm font-semibold tabular-nums"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-[11px] font-bold uppercase mb-1">Prioridade</label>
-                                    <select value={tarefaPrio} onChange={(e) => setTarefaPrio(e.target.value)} className="w-full px-3 py-2 rounded-xl text-sm font-semibold">
+                                    <label className="block text-xs font-semibold mb-1.5" style={{ color: palette.muted }}>Prioridade</label>
+                                    <select value={tarefaPrio} onChange={(e) => setTarefaPrio(e.target.value)} className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl text-sm font-medium">
                                         <option value="alta">Alta</option>
                                         <option value="media">Média</option>
                                         <option value="baixa">Baixa</option>
@@ -1584,8 +1642,8 @@
                                 </div>
                             </div>
                             <div className="flex justify-end gap-2 pt-1">
-                                <button type="button" onClick={() => setModalRapido(null)} className="inicio-btn px-3.5 py-2 text-xs font-bold">Cancelar</button>
-                                <button type="submit" className="inicio-action-btn destaque px-4 py-2 text-xs font-bold">Salvar Tarefa</button>
+                                <button type="button" onClick={() => setModalRapido(null)} className="inicio-btn px-4 py-2 text-xs font-semibold">Cancelar</button>
+                                <button type="submit" className="inicio-modal-primary px-5 py-2 text-xs font-semibold">Salvar tarefa</button>
                             </div>
                         </form>
                     </div>

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#e3e8ed">
+    <meta name="theme-color" content="#f6f8fa">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/svg+xml" href="./icon.svg">
@@ -47,93 +47,196 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,600;0,700;0,800;1,700;1,800&family=Bangers&family=Barlow+Condensed:ital,wght@0,700;0,800;1,800;1,900&family=Fredoka:wght@400;600;700&family=Inter:wght@300;400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,600;0,700;0,800;1,700;1,800&family=Bangers&family=Barlow+Condensed:ital,wght@0,700;0,800;1,800;1,900&family=Fredoka:wght@400;600;700&family=Inter:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <style>
         :root {
-            --neu-bg: #e3e8ed;
-            --neu-inset: #d9e0e7;
-            --neu-shadow-out: 8px 8px 18px #c3cad2, -8px -8px 18px #fafcff;
-            --neu-shadow-sm: 4px 4px 9px #c4cbd3, -4px -4px 9px #fafcff;
-            --neu-shadow-in: inset 3px 3px 7px #c0c8d0, inset -3px -3px 7px #f8fbff;
-            --lime: #c5f01e;
-            --lime-deep: #a8d10f;
-            --ink: #1f2a35;
+            --neu-bg: #f6f8fa;
+            --surface: #ffffff;
+            --surface-alt: #f1f5f9;
+            --neu-inset: #ffffff;
+            --border-subtle: #e2e8f0;
+            --border-strong: #cbd5e1;
+            --neu-shadow-out: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+            --neu-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+            --neu-shadow-in: none;
+            --primary: #1d3b3a;
+            --primary-hover: #152c2b;
+            --lime: #1d3b3a;
+            --lime-deep: #152c2b;
+            --ink: #0f172a;
+            --ink-muted: #475569;
+            --ink-subtle: #64748b;
         }
         html { scroll-behavior: smooth; }
         body {
-            font-family: 'Inter', sans-serif;
-            background: radial-gradient(1200px 600px at 100% -10%, #f3f6f9 0%, transparent 60%), var(--neu-bg) !important;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+            background: var(--neu-bg) !important;
             color: var(--ink);
             -webkit-font-smoothing: antialiased;
+            -webkit-tap-highlight-color: transparent;
         }
+        body:not(.tema-comic):not(.tema-aventura) h1,
+        body:not(.tema-comic):not(.tema-aventura) h2,
+        body:not(.tema-comic):not(.tema-aventura) h3,
+        body:not(.tema-comic):not(.tema-aventura) h4,
+        body:not(.tema-comic):not(.tema-aventura) .font-display,
+        body:not(.tema-comic):not(.tema-aventura) .inicio-title {
+            font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+            letter-spacing: -0.02em;
+        }
+        .tabular-nums { font-variant-numeric: tabular-nums; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-        /* Cards e painéis existentes ganham relevo Soft UI (cards com borda colorida de destaque ficam como estão) */
+        /* Cards e superfícies limpas (tema Padrão) */
         .neu-card,
         main .bg-white.rounded-3xl:not([class*="border-2"]),
         main .bg-white.rounded-2xl:not([class*="border-2"]) {
-            background: linear-gradient(145deg, #eff3f7, #e0e6ec) !important;
-            border: 1px solid rgba(255, 255, 255, 0.75) !important;
+            background: var(--surface) !important;
+            border: 1px solid var(--border-subtle) !important;
             box-shadow: var(--neu-shadow-out) !important;
         }
-        /* Campos afundados (não afeta campos já embutidos em caixas pequenas) */
-        .neu-inset,
+        body:not(.tema-comic):not(.tema-aventura) [class*="shadow-[8px_8px_18px"] {
+            box-shadow: var(--neu-shadow-out) !important;
+            border-color: var(--border-subtle) !important;
+        }
+        /* Campos e caixas internas sem efeito afundado */
         main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([class*="focus:outline-none"]),
         main select,
         main textarea {
-            background: var(--neu-inset) !important;
-            border: 1px solid rgba(255, 255, 255, 0.55) !important;
-            box-shadow: var(--neu-shadow-in) !important;
+            background: #ffffff !important;
+            border: 1px solid var(--border-strong) !important;
+            box-shadow: none !important;
+            transition: border-color .15s ease, box-shadow .15s ease;
+        }
+        .neu-inset,
+        div.neu-inset,
+        button.neu-inset {
+            background: var(--surface-alt) !important;
+            border: 1px solid var(--border-subtle) !important;
+            box-shadow: none !important;
         }
         main input:focus, main select:focus, main textarea:focus {
             outline: none;
-            box-shadow: var(--neu-shadow-in), 0 0 0 2px rgba(168, 209, 15, 0.55) !important;
+            border-color: var(--primary) !important;
+            box-shadow: 0 0 0 3px rgba(29, 59, 58, 0.12) !important;
         }
 
         .neu-sidebar {
-            background: linear-gradient(160deg, #f4f7fa 0%, #e1e6ec 100%);
-            border: 1px solid rgba(255, 255, 255, 0.8);
-            box-shadow: 10px 10px 24px #c0c7cf, -8px -8px 20px #fbfdff;
+            background: #ffffff;
+            border: 1px solid var(--border-subtle);
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
         }
         .neu-banner {
-            background: linear-gradient(135deg, #2f4a49 0%, #1f3534 100%);
-            box-shadow: 10px 10px 22px #bcc3cb, -8px -8px 18px #f9fbff, inset 0 1px 0 rgba(255, 255, 255, 0.16);
+            background: var(--primary);
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
         }
         .neu-icon-btn {
-            background: linear-gradient(145deg, #f1f5f9, #dde4ea);
-            border: 1px solid rgba(255, 255, 255, 0.8);
+            background: #ffffff;
+            border: 1px solid var(--border-subtle);
             box-shadow: var(--neu-shadow-sm);
-            transition: box-shadow .15s ease, transform .15s ease;
+            color: var(--ink-muted);
+            transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .1s ease;
         }
-        .neu-icon-btn:hover { transform: translateY(-1px); }
-        .neu-icon-btn:active { box-shadow: var(--neu-shadow-in); transform: none; }
-        .neu-pill-accent {
-            background: linear-gradient(145deg, #3f716f, #2b4f4e);
-            color: #ffffff;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            box-shadow: 4px 4px 10px rgba(34, 45, 56, 0.25);
-        }
-        .neu-pill-lime {
-            background: linear-gradient(145deg, #d3f63f, #b5de14);
+        .neu-icon-btn:hover {
+            background: #f8fafc;
+            border-color: var(--border-strong);
             color: var(--ink);
-            border: 1px solid rgba(255, 255, 255, 0.55);
-            box-shadow: 4px 4px 10px rgba(120, 150, 10, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5);
         }
-        .neu-pill-lime:hover { filter: brightness(1.04); }
+        .neu-icon-btn:active {
+            transform: scale(0.98);
+        }
+        .neu-pill-accent,
+        .neu-pill-lime,
         .neu-nav-active {
-            background: linear-gradient(145deg, #d3f63f, #b5de14);
-            color: var(--ink);
-            box-shadow: 4px 4px 10px rgba(120, 150, 10, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+            background: var(--primary);
+            color: #ffffff;
+            border: 1px solid #162e2d;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
+            transition: background-color .15s ease, transform .1s ease;
+        }
+        .neu-pill-accent:hover,
+        .neu-pill-lime:hover,
+        .neu-nav-active:hover {
+            background: var(--primary-hover);
+        }
+        .neu-pill-accent:active,
+        .neu-pill-lime:active,
+        .neu-nav-active:active {
+            transform: scale(0.98);
+        }
+        body:not(.tema-comic):not(.tema-aventura) .neu-pill-lime svg,
+        body:not(.tema-comic):not(.tema-aventura) .neu-nav-active svg {
+            color: currentColor !important;
+        }
+        body:not(.tema-comic):not(.tema-aventura) .neu-nav-active span[class*="bg-[#1f2a35]"] {
+            background: rgba(255, 255, 255, 0.22) !important;
+            color: #ffffff !important;
         }
         .neu-mobile-nav {
-            background: linear-gradient(145deg, #f4f7fa, #e2e7ed);
-            border: 1px solid rgba(255, 255, 255, 0.85);
-            box-shadow: 8px 8px 20px rgba(150, 160, 172, 0.55), -6px -6px 16px rgba(255, 255, 255, 0.9);
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-subtle);
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
         }
-        /* Modais e pop-ups: cantos e sombras mais refinados */
+        /* Barra global sticky */
+        .hub-topbar {
+            background: rgba(246, 248, 250, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        .hub-tab {
+            min-height: 38px;
+            border-radius: 12px;
+            color: var(--ink-muted);
+            transition: background-color .15s ease, color .15s ease, transform .1s ease;
+        }
+        .hub-tab:hover {
+            background: rgba(15, 23, 42, 0.05);
+            color: var(--ink);
+        }
+        .hub-tab.ativo {
+            background: var(--primary);
+            color: #ffffff;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+        }
+        body.tema-comic .hub-topbar {
+            background: var(--paper);
+            border-bottom: 3px solid var(--ink);
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+        }
+        body.tema-comic .hub-tab {
+            border-radius: 4px;
+            color: var(--ink);
+        }
+        body.tema-comic .hub-tab.ativo {
+            background: var(--ochre);
+            color: var(--ink);
+            border: 2px solid var(--ink);
+            box-shadow: 2px 2px 0 var(--ink);
+        }
+        body.tema-aventura .hub-topbar {
+            background: var(--cream);
+            border-bottom: 3px solid var(--ink);
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+        }
+        body.tema-aventura .hub-tab {
+            border-radius: 14px;
+            color: var(--ink);
+        }
+        body.tema-aventura .hub-tab.ativo {
+            background: var(--sun);
+            color: var(--ink);
+            border: 2px solid var(--ink);
+            box-shadow: 2px 2px 0 var(--ink);
+        }
+        /* Modais e pop-ups */
         .fixed > .bg-white.rounded-3xl, form.bg-white.rounded-3xl {
-            box-shadow: 0 24px 60px rgba(28, 40, 52, 0.28) !important;
+            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22) !important;
         }
 
         /* ============================================================
@@ -396,23 +499,23 @@
            ABA FINANCEIRA — ESTILOS BASE (PADRÃO / FALLBACK)
            ============================================================ */
         .fin-scope {
-            --fin-ink: #1f2a35;
+            --fin-ink: #0f172a;
             --fin-muted: #64748b;
             --fin-surface: #ffffff;
-            --fin-surface-alt: #f4f7fa;
-            --fin-hero-bg: #1e293b;
+            --fin-surface-alt: #f8fafc;
+            --fin-hero-bg: #1d3b3a;
             --fin-hero-ink: #ffffff;
-            --fin-accent: #467573;
-            --fin-green: #2f855a;
-            --fin-red: #c53030;
-            --fin-orange: #dd6b20;
-            --fin-blue: #2b6cb0;
-            --fin-ochre: #d69e2e;
-            --fin-border: rgba(255, 255, 255, 0.78);
+            --fin-accent: #1d3b3a;
+            --fin-green: #047857;
+            --fin-red: #be123c;
+            --fin-orange: #d97706;
+            --fin-blue: #0369a1;
+            --fin-ochre: #b45309;
+            --fin-border: #e2e8f0;
             --fin-border-w: 1px;
-            --fin-shadow: 8px 8px 18px #c3cad2, -8px -8px 18px #fafcff;
-            --fin-shadow-sm: 4px 4px 10px #c4cbd3, -4px -4px 10px #fafcff;
-            --fin-radius: 22px;
+            --fin-shadow: var(--neu-shadow-out);
+            --fin-shadow-sm: var(--neu-shadow-sm);
+            --fin-radius: 20px;
         }
         .fin-card {
             background: var(--fin-surface);
@@ -788,21 +891,21 @@
            ============================================================ */
         .casa-scope {
             --casa-bg: transparent;
-            --casa-surface: linear-gradient(145deg, #eff3f7, #e0e6ec);
-            --casa-surface-alt: #dce4ec;
-            --casa-ink: #1f2a35;
-            --casa-muted: #5b6878;
-            --casa-border: rgba(255, 255, 255, 0.78);
+            --casa-surface: #ffffff;
+            --casa-surface-alt: #f8fafc;
+            --casa-ink: #0f172a;
+            --casa-muted: #64748b;
+            --casa-border: #e2e8f0;
             --casa-border-w: 1px;
-            --casa-shadow: 8px 8px 18px #c3cad2, -8px -8px 18px #fafcff;
-            --casa-shadow-sm: 4px 4px 9px #c4cbd3, -4px -4px 9px #fafcff;
-            --casa-radius: 22px;
-            --casa-accent: #467573;
+            --casa-shadow: var(--neu-shadow-out);
+            --casa-shadow-sm: var(--neu-shadow-sm);
+            --casa-radius: 20px;
+            --casa-accent: #1d3b3a;
             --casa-accent-ink: #ffffff;
-            --casa-secondary: #2b6cb0;
-            --casa-danger: #c53030;
-            --casa-warn: #d97706;
-            --casa-ok: #2f855a;
+            --casa-secondary: #0369a1;
+            --casa-danger: #be123c;
+            --casa-warn: #b45309;
+            --casa-ok: #047857;
         }
         .casa-banner {
             background: linear-gradient(135deg, #2f4a49 0%, #1f3534 100%);
@@ -1066,21 +1169,21 @@
            ============================================================ */
         .lazer-scope {
             --lazer-bg: transparent;
-            --lazer-surface: linear-gradient(145deg, #eff3f7, #e0e6ec);
-            --lazer-surface-alt: #dce4ec;
-            --lazer-ink: #1f2a35;
-            --lazer-muted: #5b6878;
-            --lazer-border: rgba(255, 255, 255, 0.78);
+            --lazer-surface: #ffffff;
+            --lazer-surface-alt: #f8fafc;
+            --lazer-ink: #0f172a;
+            --lazer-muted: #64748b;
+            --lazer-border: #e2e8f0;
             --lazer-border-w: 1px;
-            --lazer-shadow: 8px 8px 18px #c3cad2, -8px -8px 18px #fafcff;
-            --lazer-shadow-sm: 4px 4px 9px #c4cbd3, -4px -4px 9px #fafcff;
-            --lazer-radius: 22px;
-            --lazer-accent: #467573;
+            --lazer-shadow: var(--neu-shadow-out);
+            --lazer-shadow-sm: var(--neu-shadow-sm);
+            --lazer-radius: 20px;
+            --lazer-accent: #1d3b3a;
             --lazer-accent-ink: #ffffff;
-            --lazer-secondary: #2b6cb0;
-            --lazer-danger: #c53030;
-            --lazer-warn: #d97706;
-            --lazer-ok: #2f855a;
+            --lazer-secondary: #0369a1;
+            --lazer-danger: #be123c;
+            --lazer-warn: #b45309;
+            --lazer-ok: #047857;
         }
         .lazer-banner {
             background: linear-gradient(135deg, #2f4a49 0%, #1f3534 100%);
@@ -1369,15 +1472,15 @@
            ============================================================ */
         .rotina-scope {
             --rotina-bg: transparent;
-            --rotina-surface: linear-gradient(145deg, #eff3f7, #e0e6ec);
-            --rotina-surface-alt: #dce4ec;
-            --rotina-ink: #1f2a35;
-            --rotina-muted: #5b6878;
-            --rotina-border: rgba(255, 255, 255, 0.78);
+            --rotina-surface: #ffffff;
+            --rotina-surface-alt: #f8fafc;
+            --rotina-ink: #0f172a;
+            --rotina-muted: #64748b;
+            --rotina-border: #e2e8f0;
             --rotina-border-w: 1px;
-            --rotina-shadow: 8px 8px 18px #c3cad2, -8px -8px 18px #fafcff;
-            --rotina-shadow-sm: 4px 4px 9px #c4cbd3, -4px -4px 9px #fafcff;
-            --rotina-radius: 22px;
+            --rotina-shadow: var(--neu-shadow-out);
+            --rotina-shadow-sm: var(--neu-shadow-sm);
+            --rotina-radius: 20px;
             color: var(--rotina-ink);
         }
         .rotina-banner {
@@ -1608,69 +1711,145 @@
         /* ============================================================
            ABA INÍCIO (PADRÃO / COMIC / AVENTURA)
            ============================================================ */
+        @keyframes inicioEnter {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .inicio-enter {
+            animation: inicioEnter .28s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .inicio-enter { animation: none !important; }
+        }
         body.inicio-ativa::before {
             opacity: 0.05 !important;
         }
         .inicio-hero,
         .inicio-card,
         .inicio-modal {
-            background: linear-gradient(145deg, #eff3f7, #e0e6ec);
-            border: 1px solid rgba(255, 255, 255, 0.78);
-            border-radius: 26px;
+            background: #ffffff;
+            border: 1px solid var(--border-subtle);
+            border-radius: 20px;
             box-shadow: var(--neu-shadow-out);
             color: var(--ink);
+            transition: border-color .15s ease, box-shadow .15s ease;
+        }
+        .inicio-card:hover {
+            border-color: var(--border-strong);
         }
         .inicio-hero-art {
-            border-radius: 22px;
-            border: 2px solid rgba(255, 255, 255, 0.85);
+            border-radius: 18px;
+            border: 1px solid var(--border-subtle);
             box-shadow: var(--neu-shadow-sm);
         }
         .inicio-kicker {
-            background: var(--lime);
-            color: var(--ink);
+            background: var(--primary);
+            color: #ffffff;
             border-radius: 999px;
         }
         .inicio-segmented {
-            background: var(--neu-inset);
-            border-radius: 999px;
-            box-shadow: var(--neu-shadow-in);
+            background: #f1f5f9;
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            box-shadow: none;
         }
         .inicio-seg-btn {
-            border-radius: 999px;
-            color: #475569;
+            border-radius: 9px;
+            color: var(--ink-muted);
+            min-height: 32px;
+            transition: background-color .15s ease, color .15s ease, box-shadow .15s ease;
         }
         .inicio-seg-btn.ativo {
-            background: linear-gradient(145deg, #d3f63f, #b5de14);
+            background: #ffffff;
             color: var(--ink);
-            box-shadow: 2px 2px 6px rgba(120, 150, 10, 0.35);
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
         }
-        .inicio-btn,
-        .inicio-ring-legend,
-        .inicio-action-btn,
-        .inicio-alert-pill,
-        .inicio-chip {
-            border-radius: 999px;
-        }
-        .inicio-btn,
-        .inicio-ring-legend,
-        .inicio-action-btn {
-            background: linear-gradient(145deg, #f1f5f9, #dde4ea);
-            border: 1px solid rgba(255, 255, 255, 0.8);
+        .inicio-btn {
+            background: #ffffff;
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
             box-shadow: var(--neu-shadow-sm);
+            color: var(--ink-muted);
+            min-height: 36px;
+            transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .1s ease;
+        }
+        .inicio-btn:hover {
+            background: #f8fafc;
+            border-color: var(--border-strong);
             color: var(--ink);
         }
-        .inicio-btn.ativo,
-        .inicio-action-btn.destaque {
-            background: linear-gradient(145deg, #d3f63f, #b5de14);
+        .inicio-btn.ativo {
+            background: var(--primary);
+            color: #ffffff;
+            border-color: var(--primary);
+        }
+        .inicio-ring-legend {
+            background: #f8fafc;
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            box-shadow: none;
             color: var(--ink);
+            min-height: 44px;
+            transition: background-color .15s ease, border-color .15s ease, transform .1s ease;
+        }
+        .inicio-ring-legend:hover {
+            background: #f1f5f9;
+            border-color: var(--border-strong);
+        }
+        .inicio-action-btn {
+            background: #f8fafc;
+            border: 1px solid var(--border-subtle);
+            border-radius: 11px;
+            box-shadow: none;
+            color: var(--ink);
+            min-height: 36px;
+            transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .1s ease;
+        }
+        .inicio-action-btn:hover {
+            background: #f1f5f9;
+            border-color: var(--border-strong);
+        }
+        .inicio-action-btn.destaque {
+            background: #f1f5f9;
+            border-color: var(--border-strong);
+            color: var(--primary);
+        }
+        .inicio-action-btn.destaque:hover {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #ffffff;
+        }
+        .inicio-modal-primary {
+            background: var(--primary);
+            color: #ffffff;
+            border-radius: 12px;
+            min-height: 42px;
+            transition: background-color .15s ease, transform .1s ease;
+        }
+        .inicio-modal-primary:hover {
+            background: var(--primary-hover);
+        }
+        .inicio-modal-primary:active {
+            transform: scale(0.98);
         }
         .inicio-badge {
             border-radius: 999px;
-            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+            box-shadow: none;
+        }
+        .inicio-alert-pill {
+            border-radius: 12px;
+            min-height: 38px;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            transition: filter .15s ease, transform .1s ease;
+        }
+        .inicio-alert-pill:hover {
+            filter: brightness(0.97);
         }
         .inicio-chip {
-            background: #2f4a49;
-            color: #ffffff;
+            background: #f1f5f9;
+            color: var(--primary);
+            border: 1px solid var(--border-strong);
+            border-radius: 10px;
         }
 
         /* Tema Comic na aba Início */
@@ -1728,9 +1907,13 @@
             box-shadow: 3px 3px 0 #08090B !important;
         }
         body.tema-comic .inicio-btn.ativo,
-        body.tema-comic .inicio-action-btn.destaque {
+        body.tema-comic .inicio-action-btn.destaque,
+        body.tema-comic .inicio-modal-primary {
             background: #F5B800 !important;
             color: #141619 !important;
+            border: 2px solid #08090B !important;
+            border-radius: 4px !important;
+            box-shadow: 3px 3px 0 #08090B !important;
         }
         body.tema-comic .inicio-badge,
         body.tema-comic .inicio-alert-pill,
@@ -1801,9 +1984,13 @@
             box-shadow: 3px 3px 0 #1F3A5F !important;
         }
         body.tema-aventura .inicio-btn.ativo,
-        body.tema-aventura .inicio-action-btn.destaque {
+        body.tema-aventura .inicio-action-btn.destaque,
+        body.tema-aventura .inicio-modal-primary {
             background: #6BCB77 !important;
             color: #1F3A5F !important;
+            border: 2px solid #1F3A5F !important;
+            border-radius: 14px !important;
+            box-shadow: 3px 3px 0 #1F3A5F !important;
         }
         body.tema-aventura .inicio-badge,
         body.tema-aventura .inicio-alert-pill,
@@ -2540,9 +2727,9 @@
         }
 
         const TEMAS_DISPONIVEIS = [
-            { id: 'padrao', nome: 'Padrão', emoji: '✨' },
-            { id: 'comic', nome: 'HQ', emoji: '💥' },
-            { id: 'aventura', nome: 'Ilustrado', emoji: '🎨' }
+            { id: 'padrao', nome: 'Padrão', icone: 'sliders' },
+            { id: 'comic', nome: 'HQ', icone: 'zap' },
+            { id: 'aventura', nome: 'Ilustrado', icone: 'sparkles' }
         ];
 
         const ARTES_COMIC = [
@@ -3451,112 +3638,134 @@
                         </div>
                     )}
 
-                    <div className={(moduloAtivo === 'compras' || moduloAtivo === 'treinos' || moduloAtivo === 'estudos' || moduloAtivo === 'financas' || moduloAtivo === 'casa' || moduloAtivo === 'lazer' || moduloAtivo === 'rotina' || moduloAtivo === 'dieta') ? 'md:pl-[264px]' : ''}>
-                        <div className="max-w-6xl mx-auto px-4 md:px-7 pt-3 flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1 whitespace-nowrap">Áreas:</span>
+                    <header className={`hub-topbar sticky top-0 z-30 ${(moduloAtivo !== 'inicio') ? 'md:pl-[264px]' : ''}`}>
+                        <div className="max-w-6xl mx-auto px-4 md:px-7 py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+                            {/* Linha superior no mobile / controles à direita no desktop */}
+                            <div className="order-1 lg:order-2 flex items-center justify-between lg:justify-end gap-2 shrink-0">
+                                <button
+                                    type="button"
+                                    onClick={() => abrirModulo('inicio')}
+                                    className="lg:hidden flex items-center gap-2 text-sm font-bold tracking-tight active:scale-[0.98] transition-transform"
+                                >
+                                    <span className="w-7 h-7 rounded-lg bg-[#1d3b3a] text-white flex items-center justify-center shrink-0">
+                                        <Icon name="home" className="w-3.5 h-3.5" />
+                                    </span>
+                                    <span>The One Hub</span>
+                                </button>
+
+                                <div className="flex items-center gap-1.5">
+                                    <button
+                                        type="button"
+                                        onClick={() => setModalCasaAberto(true)}
+                                        className="neu-icon-btn min-h-[36px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0"
+                                        title={`Casa ativa: ${casaAtiva.name} (${membrosCasa.length} membro(s))`}
+                                    >
+                                        <Icon name="users" className="w-3.5 h-3.5" />
+                                        <span className="max-w-[96px] sm:max-w-[150px] truncate">{casaAtiva.name}</span>
+                                        <span className="text-[11px] opacity-65 tabular-nums">{membrosCasa.length}</span>
+                                    </button>
+
+                                    <div className="relative shrink-0">
+                                        <button
+                                            type="button"
+                                            onClick={() => { setSeletorTemaAberto((v) => !v); setSeletorFundoAberto(false); }}
+                                            className="neu-icon-btn min-h-[36px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap"
+                                            title="Escolher tema visual"
+                                        >
+                                            <Icon name={(TEMAS_DISPONIVEIS.find((t) => t.id === temaAtivo) || TEMAS_DISPONIVEIS[0]).icone} className="w-3.5 h-3.5" />
+                                            <span className="hidden sm:inline">{(TEMAS_DISPONIVEIS.find((t) => t.id === temaAtivo) || TEMAS_DISPONIVEIS[0]).nome}</span>
+                                        </button>
+                                        {seletorTemaAberto && (
+                                            <div className="neu-card absolute right-0 top-11 z-50 w-44 rounded-2xl p-1.5 space-y-0.5">
+                                                <div className="flex items-center justify-between px-2 py-1">
+                                                    <span className="text-[11px] font-semibold opacity-65">Tema visual</span>
+                                                    <button type="button" onClick={() => setSeletorTemaAberto(false)} className="text-xs font-semibold p-1 opacity-70 hover:opacity-100" aria-label="Fechar">
+                                                        <Icon name="x" className="w-3.5 h-3.5" />
+                                                    </button>
+                                                </div>
+                                                {TEMAS_DISPONIVEIS.map((t) => (
+                                                    <button
+                                                        key={t.id}
+                                                        type="button"
+                                                        onClick={() => selecionarTema(t.id)}
+                                                        className={`w-full min-h-[36px] flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-left transition ${
+                                                            temaAtivo === t.id ? 'neu-pill-lime' : 'hover:bg-slate-100'
+                                                        }`}
+                                                    >
+                                                        <span className="flex items-center gap-2">
+                                                            <Icon name={t.icone} className="w-3.5 h-3.5" />
+                                                            <span>{t.nome}</span>
+                                                        </span>
+                                                        {temaAtivo === t.id && <Icon name="check" className="w-3.5 h-3.5" />}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {temSeletorFundo && (
+                                        <div className="relative shrink-0">
+                                            <button
+                                                type="button"
+                                                onClick={() => { setSeletorFundoAberto((v) => !v); setSeletorTemaAberto(false); }}
+                                                className="neu-icon-btn min-h-[36px] flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap"
+                                                title="Alterar imagem de fundo"
+                                            >
+                                                <Icon name="image" className="w-3.5 h-3.5" />
+                                                <span className="hidden sm:inline">Fundo</span>
+                                            </button>
+                                            {seletorFundoAberto && (
+                                                <div className="neu-card absolute right-0 top-11 z-50 w-64 rounded-2xl p-3">
+                                                    <div className="flex items-center justify-between mb-2">
+                                                        <span className="text-xs font-semibold">Imagem de fundo</span>
+                                                        <button type="button" onClick={() => setSeletorFundoAberto(false)} className="p-1 opacity-70 hover:opacity-100" aria-label="Fechar">
+                                                            <Icon name="x" className="w-3.5 h-3.5" />
+                                                        </button>
+                                                    </div>
+                                                    <div className="grid grid-cols-3 gap-1.5 max-h-60 overflow-y-auto">
+                                                        {artesTema.map((art) => (
+                                                            <button
+                                                                key={art.id || 'none'}
+                                                                type="button"
+                                                                onClick={() => { setArteFundo(art.id); setSeletorFundoAberto(false); }}
+                                                                className={`p-1 text-[10px] font-semibold text-center transition border rounded-lg ${
+                                                                    arteFundo === art.id ? 'neu-pill-lime' : 'border-slate-200 bg-white hover:bg-slate-50'
+                                                                }`}
+                                                            >
+                                                                {art.src ? (
+                                                                    <img src={art.src} alt={art.nome} className="w-full h-10 object-cover rounded-sm mb-1" />
+                                                                ) : (
+                                                                    <div className="w-full h-10 flex items-center justify-center bg-slate-100 rounded-sm mb-1 text-[10px] text-slate-400">Nenhum</div>
+                                                                )}
+                                                                <span className="block truncate">{art.nome}</span>
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Trilho de navegação das 9 áreas */}
+                            <nav aria-label="Áreas principais" className="order-2 lg:order-1 flex items-center gap-1 overflow-x-auto no-scrollbar -mx-1 px-1">
                                 {AREAS_HUB.map(area => (
                                     <button
                                         key={area.id}
+                                        type="button"
                                         onClick={() => abrirModulo(area.id)}
-                                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap ${
-                                            moduloAtivo === area.id
-                                                ? 'neu-pill-lime font-bold'
-                                                : 'neu-icon-btn text-slate-600 hover:text-slate-900'
+                                        className={`hub-tab flex items-center gap-1.5 px-3 py-2 text-xs font-semibold whitespace-nowrap active:scale-[0.98] ${
+                                            moduloAtivo === area.id ? 'ativo font-bold' : ''
                                         }`}
                                     >
                                         <Icon name={area.icone} className="w-3.5 h-3.5" />
                                         <span>{area.nome}</span>
                                     </button>
                                 ))}
-                            </div>
-
-                            <button
-                                type="button"
-                                onClick={() => setModalCasaAberto(true)}
-                                className="neu-icon-btn flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0"
-                                title={`Casa ativa: ${casaAtiva.name} (${membrosCasa.length} membro(s))`}
-                            >
-                                <Icon name="users" className="w-3.5 h-3.5" />
-                                <span className="max-w-[110px] sm:max-w-[160px] truncate">{casaAtiva.name}</span>
-                                <span className="text-[10px] opacity-70">({membrosCasa.length})</span>
-                            </button>
-
-                            <div className="relative shrink-0">
-                                <button
-                                    type="button"
-                                    onClick={() => { setSeletorTemaAberto((v) => !v); setSeletorFundoAberto(false); }}
-                                    className="neu-icon-btn flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap"
-                                    title="Escolher tema visual"
-                                >
-                                    <span>{(TEMAS_DISPONIVEIS.find((t) => t.id === temaAtivo) || TEMAS_DISPONIVEIS[0]).emoji}</span>
-                                    <span className="hidden sm:inline">{(TEMAS_DISPONIVEIS.find((t) => t.id === temaAtivo) || TEMAS_DISPONIVEIS[0]).nome}</span>
-                                </button>
-                                {seletorTemaAberto && (
-                                    <div className="neu-card absolute right-0 top-10 z-50 w-44 p-2 space-y-1">
-                                        <div className="flex items-center justify-between px-1.5 py-1">
-                                            <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">Tema</span>
-                                            <button type="button" onClick={() => setSeletorTemaAberto(false)} className="text-xs font-bold px-1">✕</button>
-                                        </div>
-                                        {TEMAS_DISPONIVEIS.map((t) => (
-                                            <button
-                                                key={t.id}
-                                                type="button"
-                                                onClick={() => selecionarTema(t.id)}
-                                                className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-bold text-left transition ${
-                                                    temaAtivo === t.id ? 'neu-pill-lime' : 'hover:bg-black/5'
-                                                }`}
-                                            >
-                                                <span>{t.emoji}</span>
-                                                <span>{t.nome}</span>
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-
-                            {temSeletorFundo && (
-                                <div className="relative shrink-0">
-                                    <button
-                                        type="button"
-                                        onClick={() => { setSeletorFundoAberto((v) => !v); setSeletorTemaAberto(false); }}
-                                        className="neu-icon-btn flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold whitespace-nowrap"
-                                        title="Alterar imagem de fundo"
-                                    >
-                                        <span>🖼️</span>
-                                        <span className="hidden sm:inline">Fundo</span>
-                                    </button>
-                                    {seletorFundoAberto && (
-                                        <div className="neu-card absolute right-0 top-10 z-50 w-64 p-3">
-                                            <div className="flex items-center justify-between mb-2">
-                                                <span className="font-display text-base uppercase">Imagem de Fundo</span>
-                                                <button type="button" onClick={() => setSeletorFundoAberto(false)} className="text-xs font-bold px-1.5 py-0.5">✕</button>
-                                            </div>
-                                            <div className="grid grid-cols-3 gap-1.5 max-h-60 overflow-y-auto">
-                                                {artesTema.map((art) => (
-                                                    <button
-                                                        key={art.id || 'none'}
-                                                        type="button"
-                                                        onClick={() => { setArteFundo(art.id); setSeletorFundoAberto(false); }}
-                                                        className={`p-1 text-[10px] font-bold text-center transition border-2 border-current rounded ${
-                                                            arteFundo === art.id ? 'neu-pill-lime' : 'bg-white/80 hover:bg-white'
-                                                        }`}
-                                                    >
-                                                        {art.src ? (
-                                                            <img src={art.src} alt={art.nome} className="w-full h-10 object-cover rounded-sm mb-1 border border-current" />
-                                                        ) : (
-                                                            <div className="w-full h-10 flex items-center justify-center bg-black/5 rounded-sm mb-1 border border-current text-xs">∅</div>
-                                                        )}
-                                                        <span className="block truncate">{art.nome}</span>
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
+                            </nav>
                         </div>
-                    </div>
+                    </header>
 
                     <React.Fragment key={casaAtiva.id}>
                     {moduloAtivo === 'inicio' && (
