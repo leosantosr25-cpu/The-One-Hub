@@ -1121,7 +1121,8 @@ window.notificarFimDescanso = (info) => {
 
 const PROXIMO_TIPO_SERIE = { normal: 'warmup', warmup: 'failure', failure: 'normal' };
 
-function ModuloTreinos({ user, mostrarToast, executar, sair, descansoTreino: descansoProp, setDescansoTreino: setDescansoProp, subAbaInicial }) {
+function ModuloTreinos({ user, mostrarToast, executar, sair, descansoTreino: descansoProp, setDescansoTreino: setDescansoProp, subAbaInicial, temaAtivo }) {
+    const [sessaoCartao, setSessaoCartao] = useState(null);
     const [loading, setLoading] = useState(true);
     const [erroNuvem, setErroNuvem] = useState('');
     const [abaAtiva, setAbaAtiva] = useState('painel');
@@ -1641,6 +1642,7 @@ function ModuloTreinos({ user, mostrarToast, executar, sair, descansoTreino: des
                                 zerarDescanso();
                                 setTreinoAtivo(null);
                                 setAbaAtiva('historico');
+                                setSessaoCartao(sessaoFinal);
                                 mostrarToast(`Treino "${sessaoFinal.titulo}" salvo! (${sessaoFinal.duracao_min} min)`);
                             });
                         }}
@@ -1757,12 +1759,23 @@ function ModuloTreinos({ user, mostrarToast, executar, sair, descansoTreino: des
                 />
             )}
 
+            {sessaoCartao && window.CartaoTreino && (
+                <window.CartaoTreino
+                    sessao={sessaoCartao}
+                    sessoes={sessoes}
+                    metaSemanal={metaSemanal}
+                    temaAtivo={temaAtivo}
+                    onFechar={() => setSessaoCartao(null)}
+                />
+            )}
+
             {sessaoDetalhe && (
                 <ModalDetalheSessao
                     sessao={sessaoDetalhe}
                     onClose={() => setSessaoDetalhe(null)}
                     onRepetir={() => repetirTreino(sessaoDetalhe)}
                     onExcluir={() => excluirSessao(sessaoDetalhe)}
+                    onCartao={() => { setSessaoCartao(sessaoDetalhe); setSessaoDetalhe(null); }}
                 />
             )}
         </div>
@@ -2331,6 +2344,10 @@ function TreinoAoVivoView({ treinoAtivo, setTreinoAtivo, todosExercicios, histor
             alert('Adicione pelo menos 1 exercício antes de finalizar.');
             return;
         }
+        const algumaFeita = treinoAtivo.exercicios.some(ex => ex.series.some(s => s.concluida));
+        if (!algumaFeita && !confirm('Nenhuma série foi marcada como feita, então a carga e as séries vão contar zero. Finalizar mesmo assim?')) {
+            return;
+        }
         setSalvando(true);
         let volume_kg = 0;
         let series_totais = 0;
@@ -2340,8 +2357,10 @@ function TreinoAoVivoView({ treinoAtivo, setTreinoAtivo, todosExercicios, histor
                 .map(s => {
                     const kg = Number(String(s.kg).replace(',', '.')) || 0;
                     const reps = Number(s.reps) || 0;
-                    volume_kg += kg * reps;
-                    series_totais++;
+                    if (s.concluida) {
+                        volume_kg += kg * reps;
+                        series_totais++;
+                    }
                     return { kg, reps, tipo: s.tipo || 'normal', concluida: Boolean(s.concluida) };
                 });
             return { exercicio_id: ex.exercicio_id, nome: ex.nome, grupo: ex.grupo, superset: ex.superset || '', series };
@@ -2361,6 +2380,7 @@ function TreinoAoVivoView({ treinoAtivo, setTreinoAtivo, todosExercicios, histor
             duracao_min,
             volume_kg: Math.round(volume_kg),
             series_totais,
+            contagem: 'marcadas',
             notas: treinoAtivo.notas || '',
             origem: 'hub',
             exercicios: exerciciosLimpos
@@ -3560,7 +3580,7 @@ function ModalImportarHevy({ sessoesExistentes, onClose, onImportar }) {
     );
 }
 
-function ModalDetalheSessao({ sessao, onClose, onRepetir, onExcluir }) {
+function ModalDetalheSessao({ sessao, onClose, onRepetir, onExcluir, onCartao }) {
     return (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 max-h-[85vh] overflow-y-auto">
@@ -3596,6 +3616,7 @@ function ModalDetalheSessao({ sessao, onClose, onRepetir, onExcluir }) {
                     })}
                 </div>
                 <div className="flex justify-between items-center pt-2 gap-2">
+                    <button onClick={onCartao} className="text-violet-700 text-xs font-bold hover:underline">Criar cartão para postar</button>
                     <button onClick={onExcluir} className="text-rose-600 text-xs font-bold hover:underline">Excluir treino</button>
                     <div className="flex gap-2">
                         <button onClick={onRepetir} className="neu-pill-lime px-4 py-2 rounded-xl text-xs font-bold">Repetir Treino</button>
