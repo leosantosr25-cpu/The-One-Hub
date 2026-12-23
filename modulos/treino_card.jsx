@@ -1,6 +1,6 @@
 (function () {
     const { useState, useEffect, useRef, useMemo } = React;
-    const L = 1080, A = 1920;
+    const L = 1080, A = 1920, FOTO_H = 830;
 
     const FRASES = {
         engracada: [
@@ -183,24 +183,24 @@
 
     function enfeites(c, id, t) {
         if (id === 'padrao') {
-            halter(c, 930, 1210, -0.5, t.destaque);
+            halter(c, 930, 1050, -0.5, t.destaque);
         } else if (id === 'comic') {
             estrela(c, 915, 300, 125, 12, 0.68, '#ff4d2e', t.borda, 0.2);
             texto(c, 'POW!', 915, 322, 160, 68, t.fonte, 400, '#ffffff');
-            halter(c, 140, 1190, -0.45, '#00d8ff', t.borda);
+            halter(c, 140, 1030, -0.45, '#00d8ff', t.borda);
         } else if (id === 'aventura') {
             estrela(c, 98, 275, 74, 5, 0.48, '#f7c631', t.borda, -0.2);
             estrela(c, 985, 345, 52, 5, 0.48, '#ff7eb6', t.borda, 0.3);
-            estrela(c, 970, 1170, 82, 5, 0.48, '#f7c631', t.borda, 0.15);
-            halter(c, 140, 1190, -0.4, '#ff8f85', t.borda);
+            estrela(c, 970, 1010, 82, 5, 0.48, '#f7c631', t.borda, 0.15);
+            halter(c, 140, 1030, -0.4, '#ff8f85', t.borda);
         } else {
             // fitas adesivas e adesivos originais
             [[120, 262, -0.7], [960, 262, 0.7]].forEach(([x, y, g]) => {
                 c.save(); c.translate(x, y); c.rotate(g); c.fillStyle = 'rgba(255,214,10,0.92)'; c.fillRect(-105, -28, 210, 56); c.restore();
             });
-            estrela(c, 945, 1175, 100, 14, 0.82, '#ff5c8d', t.borda);
-            texto(c, 'UHUU!', 945, 1192, 140, 48, t.fonte, 700, '#ffffff');
-            halter(c, 150, 1185, -0.35, '#22c55e', t.borda);
+            estrela(c, 945, 1015, 100, 14, 0.82, '#ff5c8d', t.borda);
+            texto(c, 'UHUU!', 945, 1032, 140, 48, t.fonte, 700, '#ffffff');
+            halter(c, 150, 1025, -0.35, '#22c55e', t.borda);
         }
     }
 
@@ -210,7 +210,113 @@
         c.drawImage(img, x - (iw - w) * (0.5 - desloc.x), y - (ih - h) * (0.5 - desloc.y), iw, ih);
     }
 
-    function desenhar(canvas, { temaId, sessao, resumo, img, zoom, desloc, frase, visiveis }) {
+    // ==================== MASCOTE ====================
+    // Para usar sua arte: coloque PNGs com fundo transparente em art/mascote-treino/ (veja o LEIAME.md de lá).
+    const PASTA_MASCOTE = 'art/mascote-treino';
+    const humorDoTreino = (r) => {
+        if (r.conquistas.some((c) => /recorde|Meta da semana/i.test(c))) return 'comemorando';
+        if (r.duracao >= 75 || r.volume >= 8000) return 'cansado';
+        return 'normal';
+    };
+
+    const falaDoTreino = (r) => {
+        if (r.conquistas.some((c) => /recorde/i.test(c))) return 'Recorde novo! Guarda esse print.';
+        if (r.conquistas.some((c) => /Meta da semana/.test(c))) return 'Semana fechada. Pode se gabar!';
+        const carros = Math.floor((r.volume - 1) / 1000);
+        if (carros >= 2) return `${num(r.volume)} kg? Isso é mais que ${carros} carros populares!`;
+        if (r.duracao > 0 && r.duracao < 30) return 'Curto, mas foi. O sofá perdeu.';
+        return 'Mandou bem! Amanhã tem mais.';
+    };
+
+    const PELES = { padrao: '#c7f36b', comic: '#00d8ff', aventura: '#ffb36b', gumball: '#ff7ab0' };
+
+    // Esboço provisório: desenhado numa área de 400 x 400
+    function esbocoMascote(c, x, y, tam, temaId, humor) {
+        const pele = PELES[temaId] || PELES.padrao;
+        const linha = '#13202b';
+        c.save(); c.translate(x, y); c.scale(tam / 400, tam / 400);
+        c.lineJoin = 'round'; c.lineCap = 'round';
+        const pintar = (cor, esp = 9) => { c.fillStyle = cor; c.fill(); c.strokeStyle = linha; c.lineWidth = esp; c.stroke(); };
+        const elipse = (cx, cy, rx, ry, cor, giro = 0) => { c.beginPath(); c.ellipse(cx, cy, rx, ry, giro, 0, Math.PI * 2); pintar(cor); };
+        const traco = (pontos, esp = 8) => { c.beginPath(); c.moveTo(pontos[0], pontos[1]); c.quadraticCurveTo(pontos[2], pontos[3], pontos[4], pontos[5]); c.strokeStyle = linha; c.lineWidth = esp; c.stroke(); };
+
+        if (temaId === 'aventura') { c.beginPath(); c.moveTo(130, 210); c.quadraticCurveTo(10, 300, 40, 395); c.lineTo(360, 395); c.quadraticCurveTo(390, 300, 270, 210); c.closePath(); pintar('#e5484d'); }
+        // braços flexionados
+        [1, -1].forEach((lado) => {
+            const e = (v) => 200 - lado * (200 - v);
+            elipse(e(92), 262, 68, 40, pele, lado * 0.35);
+            elipse(e(48), 212, 32, 62, pele, lado * -0.15);
+            elipse(e(62), 146, 36, 34, pele);
+            traco([e(42), 140, e(62), 156, e(84), 140], 5);
+            if (temaId === 'gumball') { caixa(c, e(48) - 30, 170, 60, 24, 10); pintar(lado > 0 ? '#ffd60a' : '#22c55e', 6); }
+        });
+        // tronco e regata
+        c.beginPath(); c.moveTo(104, 226); c.quadraticCurveTo(200, 192, 296, 226); c.quadraticCurveTo(290, 330, 252, 396); c.lineTo(148, 396); c.quadraticCurveTo(110, 330, 104, 226); c.closePath(); pintar(pele);
+        c.beginPath(); c.moveTo(150, 232); c.quadraticCurveTo(200, 282, 250, 232); c.lineTo(264, 330); c.lineTo(252, 396); c.lineTo(148, 396); c.lineTo(136, 330); c.closePath(); pintar('#243447');
+        estrela(c, 200, 330, 30, 5, 0.48, '#ffd60a', linha);
+        // cabeça
+        elipse(200, 142, 84, 80, pele);
+        caixa(c, 116, 82, 168, 30, 14); pintar('#ff4d2e', 7);
+        if (humor === 'comemorando') {
+            c.beginPath(); c.moveTo(146, 76); c.lineTo(138, 14); c.lineTo(174, 46); c.lineTo(200, 4); c.lineTo(226, 46); c.lineTo(262, 14); c.lineTo(254, 76); c.closePath(); pintar('#ffd60a');
+        }
+        if (temaId === 'comic') {
+            caixa(c, 138, 124, 52, 30, 10); pintar(linha, 4); caixa(c, 210, 124, 52, 30, 10); pintar(linha, 4); traco([188, 134, 200, 128, 212, 134], 6);
+        } else if (humor === 'cansado') {
+            traco([150, 134, 166, 148, 182, 134]); traco([218, 134, 234, 148, 250, 134]);
+        } else {
+            [166, 234].forEach((ox) => { elipse(ox, 140, 15, 18, '#ffffff'); c.beginPath(); c.arc(ox + 2, 143, 8, 0, 7); c.fillStyle = linha; c.fill(); });
+        }
+        traco([140, 112, 164, 108, 186, 120], 7); traco([260, 112, 236, 108, 214, 120], 7);
+        if (humor === 'cansado') { elipse(200, 184, 18, 20, '#7a1f2b'); [[108, 150], [296, 118], [312, 182]].forEach(([gx, gy]) => elipse(gx, gy, 9, 15, '#8fd3f4')); }
+        else { c.beginPath(); c.moveTo(160, 172); c.quadraticCurveTo(200, 234, 240, 172); c.closePath(); pintar('#ffffff', 7); }
+        [142, 258].forEach((bx) => { c.beginPath(); c.ellipse(bx, 174, 14, 9, 0, 0, 7); c.fillStyle = 'rgba(255,90,110,0.45)'; c.fill(); });
+        c.restore();
+    }
+
+    function balao(c, frase, t) {
+        const x = 420, y = 1590, w = 610, h = 270;
+        const contorno = t.borda || '#13202b';
+        c.save(); c.lineJoin = 'round';
+        const forma = () => {
+            c.beginPath();
+            c.moveTo(x + 46, y);
+            c.arcTo(x + w, y, x + w, y + h, 46); c.arcTo(x + w, y + h, x, y + h, 46); c.arcTo(x, y + h, x, y, 46);
+            c.lineTo(x, y + 190); c.lineTo(x - 62, y + 170); c.lineTo(x, y + 112);
+            c.arcTo(x, y, x + w, y, 46); c.closePath();
+        };
+        c.translate(10, 12); forma(); c.fillStyle = 'rgba(8,9,11,0.35)'; c.fill(); c.translate(-10, -12);
+        forma(); c.fillStyle = '#ffffff'; c.fill(); c.strokeStyle = contorno; c.lineWidth = 9; c.stroke();
+        let tam = 52, linhas;
+        do { c.font = `800 ${tam}px ${t.texto}`; linhas = quebrar(c, frase, w - 70); tam -= 2; } while (linhas.length * (tam + 10) > h - 40 && tam > 26);
+        const passo = tam + 12;
+        linhas.forEach((ln, i) => texto(c, ln, x + w / 2, y + h / 2 - ((linhas.length - 1) * passo) / 2 + tam * 0.34 + i * passo, w - 50, tam + 2, t.texto, 800, '#13202b'));
+        c.restore();
+    }
+
+    function mascoteEBalao(c, { temaId, t, humor, frase, arteMascote }) {
+        estrela(c, 210, 1745, 205, 18, 0.8, 'rgba(255,255,255,0.28)');
+        if (arteMascote) {
+            const k = Math.min(390 / arteMascote.width, 400 / arteMascote.height);
+            const w = arteMascote.width * k, h = arteMascote.height * k;
+            c.drawImage(arteMascote, 210 - w / 2, 1915 - h, w, h);
+        } else {
+            esbocoMascote(c, 22, 1535, 385, temaId, humor);
+        }
+        balao(c, frase, t);
+    }
+
+    // Brilhos e moldura em volta do cartão
+    function acabamento(c, temaId, t) {
+        const cor = temaId === 'padrao' ? t.destaque : '#ffffff';
+        [[52, 70, 26], [1030, 62, 20], [28, 560, 18], [1052, 720, 24], [32, 920, 26], [1050, 1390, 18], [28, 1430, 22]].forEach(([x, y, r]) => estrela(c, x, y, r, 4, 0.32, cor));
+        c.save();
+        c.strokeStyle = temaId === 'padrao' ? t.destaque : t.borda; c.lineWidth = 16; c.strokeRect(8, 8, L - 16, A - 16);
+        c.setLineDash([22, 18]); c.strokeStyle = '#ffffff'; c.lineWidth = 4; c.strokeRect(24, 24, L - 48, A - 48);
+        c.restore();
+    }
+
+    function desenhar(canvas, { temaId, sessao, resumo, img, zoom, desloc, frase, visiveis, arteMascote }) {
         const c = canvas.getContext('2d');
         const t = TEMAS[temaId] || TEMAS.padrao;
         fundoTema(c, temaId, t);
@@ -222,7 +328,7 @@
         texto(c, `${sessao.titulo}  |  ${dia}/${mes}/${ano}`, 540, 196, 900, 38, t.texto, 700, t.sobre);
 
         // Foto
-        const fx = 60, fy = 240, fw = 960, fh = 990;
+        const fx = 60, fy = 240, fw = 960, fh = FOTO_H;
         if (t.borda) { c.fillStyle = t.borda; caixa(c, fx - 6, fy + 10, fw + 30, fh + 20, t.raio + 10); c.fill(); }
         c.fillStyle = t.painel; caixa(c, fx - 12, fy - 12, fw + 24, fh + 24, t.raio + 8); c.fill();
         c.save(); caixa(c, fx, fy, fw, fh, t.raio); c.clip();
@@ -241,7 +347,7 @@
                 const sozinho = colunas === 2 && i === itens.length - 1 && itens.length % 2 === 1;
                 const w = colunas === 1 || sozinho ? 960 : 470;
                 const x = 60 + (colunas === 2 && !sozinho ? (i % 2) * 490 : 0);
-                const y = 1266 + Math.floor(i / colunas) * (alt + 16);
+                const y = 1100 + Math.floor(i / colunas) * (alt + 16);
                 c.fillStyle = t.painel; caixa(c, x, y, w, alt, Math.min(t.raio, 30)); c.fill();
                 if (t.borda) { c.strokeStyle = t.borda; c.lineWidth = 6; c.stroke(); }
                 texto(c, it.valor, x + w / 2, y + alt / 2 + 8, w - 40, 72, t.fonte, temaId === 'comic' ? 400 : 800, t.tinta);
@@ -253,24 +359,20 @@
         const detalhes = [];
         if (visiveis.topo && resumo.topo) detalhes.push(`Maior carga: ${num(resumo.topo.kg)} kg em ${resumo.topo.nome}`);
         if (visiveis.grupos) detalhes.push(`${resumo.exercicios} exercício(s)${resumo.grupos.length ? `: ${resumo.grupos.join(', ')}` : ''}`);
-        detalhes.forEach((d, i) => texto(c, d, 540, 1578 + i * 44, 960, 32, t.texto, 700, t.sobre));
+        detalhes.forEach((d, i) => texto(c, d, 540, 1412 + i * 42, 960, 32, t.texto, 700, t.sobre));
 
         // Conquista principal
         if (visiveis.conquistas && resumo.conquistas.length) {
             const linha = resumo.conquistas.slice(0, 2).join('  •  ');
             c.font = `800 32px ${t.texto}`;
             const w = Math.min(960, c.measureText(linha).width + 70);
-            c.fillStyle = t.destaque; caixa(c, 540 - w / 2, 1650, w, 68, 34); c.fill();
+            c.fillStyle = t.destaque; caixa(c, 540 - w / 2, 1480, w, 64, 32); c.fill();
             if (t.borda) { c.strokeStyle = t.borda; c.lineWidth = 5; c.stroke(); }
-            texto(c, linha, 540, 1695, w - 40, 32, t.texto, 800, temaId === 'comic' ? '#ffffff' : t.tinta);
+            texto(c, linha, 540, 1523, w - 40, 32, t.texto, 800, temaId === 'comic' ? '#ffffff' : t.tinta);
         }
 
-        // Frase
-        const corFrase = temaId === 'gumball' ? '#ffffff' : t.sobre;
-        c.font = `700 52px ${t.texto}`;
-        const linhas = quebrar(c, `“${frase}”`, 940).slice(0, 3);
-        const base = 1810 - ((linhas.length - 1) * 58) / 2;
-        linhas.forEach((ln, i) => texto(c, ln, 540, base + i * 58, 960, 52, t.texto, 700, corFrase));
+        acabamento(c, temaId, t);
+        mascoteEBalao(c, { temaId, t, humor: humorDoTreino(resumo), frase, arteMascote });
     }
 
     // ==================== TELA ====================
@@ -285,12 +387,28 @@
         const [arte, setArte] = useState(null);
         const [zoom, setZoom] = useState(1);
         const [desloc, setDesloc] = useState({ x: 0, y: 0 });
-        const [tom, setTom] = useState('engracada');
+        const [tom, setTom] = useState('treino');
+        const [arteMascote, setArteMascote] = useState(null);
         const [indice, setIndice] = useState(() => Math.floor(Math.random() * 10));
         const [visiveis, setVisiveis] = useState({ volume: true, series: true, duracao: true, reps: true, topo: true, grupos: true, conquistas: true });
         const [fontes, setFontes] = useState(false);
         const [aviso, setAviso] = useState('');
-        const frase = FRASES[tom][indice % FRASES[tom].length];
+        const frase = tom === 'treino' ? falaDoTreino(resumo) : FRASES[tom][indice % FRASES[tom].length];
+        const humor = humorDoTreino(resumo);
+
+        useEffect(() => {
+            let ativo = true;
+            const tentar = ([nome, ...resto]) => {
+                if (!nome) return;
+                const img = new Image();
+                img.onload = () => ativo && setArteMascote(img);
+                img.onerror = () => tentar(resto);
+                img.src = `${PASTA_MASCOTE}/${nome}.png`;
+            };
+            setArteMascote(null);
+            tentar([`${temaId}-${humor}`, `${temaId}-normal`]);
+            return () => { ativo = false; };
+        }, [temaId, humor]);
 
         useEffect(() => {
             const img = new Image();
@@ -310,12 +428,12 @@
             const canvas = canvasRef.current;
             if (!canvas) return;
             arquivoRef.current = null;
-            desenhar(canvas, { temaId, sessao, resumo, img: foto || arte, zoom: foto ? zoom : 1, desloc: foto ? desloc : { x: 0, y: 0 }, frase, visiveis });
+            desenhar(canvas, { temaId, sessao, resumo, img: foto || arte, zoom: foto ? zoom : 1, desloc: foto ? desloc : { x: 0, y: 0 }, frase, visiveis, arteMascote });
             const espera = setTimeout(() => canvas.toBlob((b) => {
                 if (b) arquivoRef.current = new File([b], `treino-${sessao.data}.png`, { type: 'image/png' });
             }, 'image/png'), 250);
             return () => clearTimeout(espera);
-        }, [temaId, sessao, resumo, foto, arte, zoom, desloc, frase, visiveis, fontes]);
+        }, [temaId, sessao, resumo, foto, arte, zoom, desloc, frase, visiveis, fontes, arteMascote]);
 
         const escolherFoto = (e) => {
             const arquivo = e.target.files && e.target.files[0];
@@ -353,8 +471,8 @@
             if (!arraste.current || !foto) return;
             const r = e.currentTarget.getBoundingClientRect();
             const escala = L / r.width;
-            const k = Math.max(960 / foto.width, 990 / foto.height) * zoom;
-            const sobraX = foto.width * k - 960, sobraY = foto.height * k - 990;
+            const k = Math.max(960 / foto.width, FOTO_H / foto.height) * zoom;
+            const sobraX = foto.width * k - 960, sobraY = foto.height * k - FOTO_H;
             const dx = (e.clientX - arraste.current.x) * escala, dy = (e.clientY - arraste.current.y) * escala;
             arraste.current = { x: e.clientX, y: e.clientY };
             const limitar = (v) => Math.max(-0.5, Math.min(0.5, v));
@@ -396,9 +514,10 @@
                         )}
 
                         <div className="flex flex-wrap gap-2">
-                            <button type="button" className={chip(tom === 'engracada')} onClick={() => setTom('engracada')}>Frase engraçada</button>
+                            <button type="button" className={chip(tom === 'treino')} onClick={() => setTom('treino')}>Sobre este treino</button>
+                            <button type="button" className={chip(tom === 'engracada')} onClick={() => setTom('engracada')}>Engraçada</button>
                             <button type="button" className={chip(tom === 'motivacional')} onClick={() => setTom('motivacional')}>Motivacional</button>
-                            <button type="button" className={chip(false)} onClick={() => setIndice((i) => i + 1)}>Trocar frase</button>
+                            {tom !== 'treino' && <button type="button" className={chip(false)} onClick={() => setIndice((i) => i + 1)}>Trocar frase</button>}
                         </div>
 
                         <div>
