@@ -211,6 +211,7 @@ Nomes em português, números sem unidade.`;
     .dieta-scope { --d-agua: #3b82f6; --d-agua-2: #60a5fa; --d-kcal: #a8d10f; --d-p: #e11d48; --d-c: #d97706; --d-g: #467573; --d-trilho: rgba(148,163,184,.25); }
     body.tema-comic .dieta-scope { --d-agua: #00D8FF; --d-agua-2: #7dd3fc; --d-kcal: #F5B800; --d-p: #FF4D2E; --d-c: #C084FC; --d-g: #4ADE80; --d-trilho: rgba(21,19,15,.18); }
     body.tema-aventura .dieta-scope { --d-agua: #29A8DF; --d-agua-2: #7cc8ec; --d-kcal: #6BCB77; --d-p: #FF7EB6; --d-c: #F7C631; --d-g: #CDBCF5; --d-trilho: rgba(31,58,95,.13); }
+    body.tema-gumball .dieta-scope { --d-agua: #00A8E8; --d-agua-2: #06B6D4; --d-kcal: #FFD60A; --d-p: #FF5C8D; --d-c: #FF7A00; --d-g: #22C55E; --d-trilho: rgba(20,27,45,.12); }
     @keyframes dieta-flutuar { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-8px) rotate(2deg); } }
     @keyframes dieta-pulso { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
     @keyframes dieta-festa { 0%,100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-12px) rotate(-7deg); } 75% { transform: translateY(-12px) rotate(7deg); } }
@@ -231,10 +232,12 @@ Nomes em português, números sem unidade.`;
     .dieta-onda { position: absolute; top: -9px; left: 0; width: 200%; height: 12px; animation: dieta-onda 2.2s linear infinite; }
     body.tema-comic .dieta-copo { border: 3px solid #15130f; border-radius: 4px 4px 22px 22px; box-shadow: 3px 3px 0 #15130f; }
     body.tema-aventura .dieta-copo { border: 3px solid #1F3A5F; box-shadow: 3px 3px 0 #1F3A5F; }
+    body.tema-gumball .dieta-copo { border: 2px solid #141B2D; box-shadow: 3px 3px 0 #141B2D; }
     .dieta-modal-input { width: 100%; padding: .55rem .75rem; border-radius: .85rem; font-size: .8rem; background: #eef2f6; border: 1px solid rgba(148,163,184,.35); outline: none; }
     .dieta-modal-input:focus { box-shadow: 0 0 0 2px rgba(168,209,15,.55); }
     body.tema-comic .dieta-modal-input { background: #fbf6e6; border: 2px solid #15130f; border-radius: 4px; }
     body.tema-aventura .dieta-modal-input { background: #EBF7FF; border: 2px solid #1F3A5F; }
+    body.tema-gumball .dieta-modal-input { background: #F0F9FF; border: 2px solid #141B2D; }
     .dieta-chip { display: inline-flex; align-items: center; gap: .25rem; padding: .3rem .7rem; border-radius: 999px; font-size: 11px; font-weight: 700; transition: transform .12s ease; }
     .dieta-chip:active { transform: scale(.96); }
     `;

@@ -75,12 +75,12 @@
             -webkit-font-smoothing: antialiased;
             -webkit-tap-highlight-color: transparent;
         }
-        body:not(.tema-comic):not(.tema-aventura) h1,
-        body:not(.tema-comic):not(.tema-aventura) h2,
-        body:not(.tema-comic):not(.tema-aventura) h3,
-        body:not(.tema-comic):not(.tema-aventura) h4,
-        body:not(.tema-comic):not(.tema-aventura) .font-display,
-        body:not(.tema-comic):not(.tema-aventura) .inicio-title {
+        body:not(.tema-comic):not(.tema-aventura):not(.tema-gumball) h1,
+        body:not(.tema-comic):not(.tema-aventura):not(.tema-gumball) h2,
+        body:not(.tema-comic):not(.tema-aventura):not(.tema-gumball) h3,
+        body:not(.tema-comic):not(.tema-aventura):not(.tema-gumball) h4,
+        body:not(.tema-comic):not(.tema-aventura):not(.tema-gumball) .font-display,
+        body:not(.tema-comic):not(.tema-aventura):not(.tema-gumball) .inicio-title {
             font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
             letter-spacing: -0.02em;
         }
@@ -96,7 +96,7 @@
             border: 1px solid var(--border-subtle) !important;
             box-shadow: var(--neu-shadow-out) !important;
         }
-        body:not(.tema-comic):not(.tema-aventura) [class*="shadow-[8px_8px_18px"] {
+        body:not(.tema-comic):not(.tema-aventura):not(.tema-gumball) [class*="shadow-[8px_8px_18px"] {
             box-shadow: var(--neu-shadow-out) !important;
             border-color: var(--border-subtle) !important;
         }
@@ -165,11 +165,11 @@
         .neu-nav-active:active {
             transform: scale(0.98);
         }
-        body:not(.tema-comic):not(.tema-aventura) .neu-pill-lime svg,
-        body:not(.tema-comic):not(.tema-aventura) .neu-nav-active svg {
+        body:not(.tema-comic):not(.tema-aventura):not(.tema-gumball) .neu-pill-lime svg,
+        body:not(.tema-comic):not(.tema-aventura):not(.tema-gumball) .neu-nav-active svg {
             color: currentColor !important;
         }
-        body:not(.tema-comic):not(.tema-aventura) .neu-nav-active span[class*="bg-[#1f2a35]"] {
+        body:not(.tema-comic):not(.tema-aventura):not(.tema-gumball) .neu-nav-active span[class*="bg-[#1f2a35]"] {
             background: rgba(255, 255, 255, 0.22) !important;
             color: #ffffff !important;
         }
@@ -233,6 +233,22 @@
             color: var(--ink);
             border: 2px solid var(--ink);
             box-shadow: 2px 2px 0 var(--ink);
+        }
+        body.tema-gumball .hub-topbar {
+            background: rgba(255, 255, 255, 0.96);
+            border-bottom: 2px solid #141B2D;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+        }
+        body.tema-gumball .hub-tab {
+            border-radius: 14px;
+            color: #141B2D;
+        }
+        body.tema-gumball .hub-tab.ativo {
+            background: #FFD60A;
+            color: #141B2D;
+            border: 2px solid #141B2D;
+            box-shadow: 2px 2px 0 #141B2D;
         }
         /* Modais e pop-ups */
         .fixed > .bg-white.rounded-3xl, form.bg-white.rounded-3xl {
@@ -493,6 +509,141 @@
             border: 3px solid var(--ink) !important;
             border-radius: 22px !important;
             box-shadow: 4px 4px 0 var(--ink) !important;
+        }
+
+        /* ============================================================
+           TEMA GUMBALL / ELMORE MIXED-MEDIA
+           ============================================================ */
+        html, body.tema-gumball {
+            overflow-x: clip;
+        }
+        body.tema-gumball {
+            --gb-bg: #E6F6FF;
+            --gb-card: #FFFFFF;
+            --gb-surface-alt: #F0F9FF;
+            --gb-ink: #141B2D;
+            --gb-muted: #475569;
+            --gb-blue: #00A8E8;
+            --gb-orange: #FF7A00;
+            --gb-pink: #FF5C8D;
+            --gb-yellow: #FFD60A;
+            --gb-green: #22C55E;
+            --gb-indigo: #6366F1;
+            --gb-coral: #EF4444;
+            --gb-cyan: #06B6D4;
+            --comic-bg-art: none;
+            font-family: 'Nunito', system-ui, sans-serif;
+            background-color: var(--gb-bg) !important;
+            background-image:
+                radial-gradient(circle at 2px 2px, rgba(0, 168, 232, 0.14) 1.5px, transparent 0),
+                radial-gradient(circle at 12px 12px, rgba(20, 27, 45, 0.06) 1px, transparent 0) !important;
+            background-size: 24px 24px !important;
+            color: var(--gb-ink) !important;
+        }
+        body.tema-gumball::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background-image: var(--comic-bg-art);
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            opacity: 0.14;
+            mix-blend-mode: multiply;
+        }
+        body.tema-gumball #root {
+            position: relative;
+            z-index: 1;
+        }
+        body.tema-gumball main,
+        body.tema-gumball .inicio-card,
+        body.tema-gumball .neu-card {
+            min-width: 0;
+        }
+        body.tema-gumball h1,
+        body.tema-gumball h2,
+        body.tema-gumball h3,
+        body.tema-gumball .font-display {
+            font-family: 'Fredoka', system-ui, sans-serif !important;
+            letter-spacing: -0.01em;
+            font-weight: 700 !important;
+        }
+        body.tema-gumball .neu-card,
+        body.tema-gumball main .bg-white.rounded-3xl,
+        body.tema-gumball main .bg-white.rounded-2xl,
+        body.tema-gumball .fixed > .bg-white.rounded-3xl,
+        body.tema-gumball form.bg-white.rounded-3xl {
+            background: var(--gb-card) !important;
+            border: 2px solid var(--gb-ink) !important;
+            border-radius: 20px !important;
+            box-shadow: 3px 3px 0 var(--gb-ink) !important;
+            color: var(--gb-ink);
+        }
+        body.tema-gumball main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+        body.tema-gumball main select,
+        body.tema-gumball main textarea {
+            background: var(--gb-card) !important;
+            color: var(--gb-ink) !important;
+            border: 2px solid var(--gb-ink) !important;
+            border-radius: 14px !important;
+            box-shadow: 2px 2px 0 var(--gb-ink) !important;
+        }
+        body.tema-gumball main input:focus,
+        body.tema-gumball main select:focus,
+        body.tema-gumball main textarea:focus {
+            box-shadow: 3px 3px 0 var(--gb-blue) !important;
+        }
+        body.tema-gumball .neu-sidebar {
+            background: #FFFFFF !important;
+            color: var(--gb-ink) !important;
+            border: 2px solid var(--gb-ink) !important;
+            border-radius: 22px !important;
+            box-shadow: 4px 4px 0 var(--gb-ink) !important;
+        }
+        body.tema-gumball .neu-banner {
+            background: linear-gradient(135deg, #00A8E8 0%, #06B6D4 55%, #FFD60A 100%) !important;
+            color: var(--gb-ink) !important;
+            border: 2px solid var(--gb-ink) !important;
+            border-radius: 20px !important;
+            box-shadow: 3px 3px 0 var(--gb-ink) !important;
+        }
+        body.tema-gumball .neu-banner * {
+            color: var(--gb-ink) !important;
+        }
+        body.tema-gumball .neu-icon-btn {
+            background: #FFFFFF !important;
+            color: var(--gb-ink) !important;
+            border: 2px solid var(--gb-ink) !important;
+            border-radius: 14px !important;
+            box-shadow: 2px 2px 0 var(--gb-ink) !important;
+        }
+        body.tema-gumball .neu-icon-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 0 0 0 var(--gb-ink) !important;
+        }
+        body.tema-gumball .neu-pill-lime,
+        body.tema-gumball .neu-nav-active {
+            background: var(--gb-yellow) !important;
+            color: var(--gb-ink) !important;
+            border: 2px solid var(--gb-ink) !important;
+            border-radius: 14px !important;
+            box-shadow: 3px 3px 0 var(--gb-ink) !important;
+        }
+        body.tema-gumball .neu-pill-accent {
+            background: var(--gb-blue) !important;
+            color: #FFFFFF !important;
+            border: 2px solid var(--gb-ink) !important;
+            border-radius: 14px !important;
+            box-shadow: 3px 3px 0 var(--gb-ink) !important;
+        }
+        body.tema-gumball .neu-mobile-nav {
+            background: #FFFFFF !important;
+            color: var(--gb-ink) !important;
+            border: 2px solid var(--gb-ink) !important;
+            border-radius: 20px !important;
+            box-shadow: 3px 3px 0 var(--gb-ink) !important;
         }
 
         /* ============================================================
@@ -887,6 +1038,108 @@
         }
 
         /* ============================================================
+           ESTÉTICA FINANCEIRA: TEMA GUMBALL (tema-gumball)
+           ============================================================ */
+        body.tema-gumball .fin-scope {
+            --fin-ink: #141B2D;
+            --fin-muted: #475569;
+            --fin-surface: #FFFFFF;
+            --fin-surface-alt: #F0F9FF;
+            --fin-hero-bg: #141B2D;
+            --fin-hero-ink: #FFFFFF;
+            --fin-accent: #FFD60A;
+            --fin-green: #22C55E;
+            --fin-red: #EF4444;
+            --fin-orange: #FF7A00;
+            --fin-blue: #00A8E8;
+            --fin-ochre: #FFD60A;
+            --fin-lilac: #6366F1;
+            --fin-mint: #06B6D4;
+            --fin-border: #141B2D;
+            --fin-border-w: 2px;
+            --fin-shadow: 3px 3px 0 #141B2D;
+            --fin-shadow-sm: 2px 2px 0 #141B2D;
+            --fin-radius: 20px;
+            font-family: 'Nunito', system-ui, sans-serif;
+        }
+        body.tema-gumball .fin-scope .fin-banner {
+            background: linear-gradient(125deg, #E6F6FF 0%, #B8ECFF 48%, #FFF8D6 85%, #FFD60A 100%) !important;
+            color: #141B2D !important;
+            border: 2px solid #141B2D !important;
+            border-radius: 22px !important;
+            box-shadow: 3px 3px 0 #141B2D !important;
+        }
+        body.tema-gumball .fin-scope .fin-card {
+            background: #FFFFFF !important;
+            border: 2px solid #141B2D !important;
+            border-radius: 20px !important;
+            box-shadow: 3px 3px 0 #141B2D !important;
+        }
+        body.tema-gumball .fin-scope .fin-hero-card {
+            background: linear-gradient(145deg, #141B2D 0%, #1E2942 100%) !important;
+            color: #FFFFFF !important;
+            border: 2px solid #141B2D !important;
+            border-radius: 22px !important;
+            box-shadow: 3px 3px 0 #00A8E8 !important;
+        }
+        body.tema-gumball .fin-scope .fin-kicker {
+            background: #FF5C8D !important;
+            color: #FFFFFF !important;
+            border: 2px solid #141B2D !important;
+            border-radius: 999px !important;
+            box-shadow: 2px 2px 0 #141B2D !important;
+            font-weight: 800;
+        }
+        body.tema-gumball .fin-scope .fin-section-title,
+        body.tema-gumball .fin-scope .fin-display,
+        body.tema-gumball .fin-scope .fin-num-big {
+            font-family: 'Fredoka', system-ui, sans-serif !important;
+            font-weight: 700 !important;
+        }
+        body.tema-gumball .fin-scope .fin-title-green {
+            display: inline-block;
+            background: #22C55E;
+            color: #141B2D !important;
+            padding: 4px 16px;
+            border: 2px solid #141B2D;
+            border-radius: 16px;
+            box-shadow: 3px 3px 0 #141B2D;
+        }
+        body.tema-gumball .fin-scope .fin-icon-box {
+            border: 2px solid #141B2D !important;
+            border-radius: 14px !important;
+            box-shadow: 2px 2px 0 #141B2D !important;
+        }
+        body.tema-gumball .fin-scope .fin-bar-track {
+            height: 12px;
+            border: 2px solid #141B2D !important;
+            background: #E6F6FF !important;
+            border-radius: 999px !important;
+        }
+        body.tema-gumball .fin-scope .fin-bar-fill {
+            border-radius: 999px !important;
+            border-right: 2px solid #141B2D;
+        }
+        body.tema-gumball .fin-scope .fin-btn {
+            border: 2px solid #141B2D !important;
+            border-radius: 14px !important;
+            box-shadow: 2px 2px 0 #141B2D !important;
+        }
+        body.tema-gumball .fin-scope .fin-chip,
+        body.tema-gumball .fin-scope .fin-pill-badge {
+            border: 2px solid #141B2D !important;
+            border-radius: 999px !important;
+            box-shadow: 2px 2px 0 #141B2D !important;
+        }
+        body.tema-gumball .fin-scope .fin-tag-outline {
+            border: 2px solid #141B2D !important;
+            border-radius: 999px !important;
+            background: #FFD60A !important;
+            color: #141B2D !important;
+            font-weight: 800;
+        }
+
+        /* ============================================================
            ABA CASA (COMPARTILHADA) — ESTILOS BASE (SOFT-UI / FALLBACK)
            ============================================================ */
         .casa-scope {
@@ -1162,6 +1415,75 @@
             border: 2px solid #1F3A5F !important;
             border-radius: 999px !important;
             box-shadow: 2px 2px 0 #1F3A5F !important;
+        }
+
+        /* ============================================================
+           ABA CASA — TEMA GUMBALL (tema-gumball)
+           ============================================================ */
+        body.tema-gumball .casa-scope {
+            --casa-bg: #E6F6FF;
+            --casa-surface: #FFFFFF;
+            --casa-surface-alt: #F0F9FF;
+            --casa-ink: #141B2D;
+            --casa-muted: #475569;
+            --casa-border: #141B2D;
+            --casa-border-w: 2px;
+            --casa-shadow: 3px 3px 0 #141B2D;
+            --casa-shadow-sm: 2px 2px 0 #141B2D;
+            --casa-radius: 20px;
+            --casa-accent: #00A8E8;
+            --casa-accent-ink: #FFFFFF;
+            --casa-secondary: #FF5C8D;
+            --casa-danger: #EF4444;
+            --casa-warn: #FFD60A;
+            --casa-ok: #22C55E;
+            font-family: 'Nunito', system-ui, sans-serif;
+            color: var(--casa-ink);
+        }
+        body.tema-gumball .casa-scope .casa-banner {
+            background: linear-gradient(125deg, #B8ECFF 0%, #E6F6FF 48%, #FFF8D6 84%, #FFD60A 100%) !important;
+            color: #141B2D !important;
+            border: 2px solid #141B2D !important;
+            border-radius: 22px !important;
+            box-shadow: 3px 3px 0 #141B2D !important;
+        }
+        body.tema-gumball .casa-scope .casa-card,
+        body.tema-gumball .casa-scope .casa-modal {
+            background: #FFFFFF !important;
+            color: #141B2D !important;
+            border: 2px solid #141B2D !important;
+            border-radius: 20px !important;
+            box-shadow: 3px 3px 0 #141B2D !important;
+        }
+        body.tema-gumball .casa-scope .casa-card-alt,
+        body.tema-gumball .casa-scope .casa-hero-stat {
+            background: #F0F9FF !important;
+            color: #141B2D !important;
+            border: 2px solid #141B2D !important;
+            border-radius: 16px !important;
+            box-shadow: 2px 2px 0 #141B2D !important;
+        }
+        body.tema-gumball .casa-scope .casa-title {
+            font-family: 'Fredoka', system-ui, sans-serif !important;
+            font-weight: 700 !important;
+        }
+        body.tema-gumball .casa-scope .casa-kicker {
+            background: #FF7A00 !important;
+            color: #FFFFFF !important;
+            border: 2px solid #141B2D !important;
+            border-radius: 999px !important;
+            box-shadow: 2px 2px 0 #141B2D !important;
+        }
+        body.tema-gumball .casa-scope .casa-btn {
+            border: 2px solid #141B2D !important;
+            border-radius: 14px !important;
+            box-shadow: 2px 2px 0 #141B2D !important;
+        }
+        body.tema-gumball .casa-scope .casa-chip,
+        body.tema-gumball .casa-scope .casa-badge {
+            border: 2px solid #141B2D !important;
+            border-radius: 999px !important;
+            box-shadow: 2px 2px 0 #141B2D !important;
         }
 
         /* ============================================================
@@ -1468,6 +1790,81 @@
         }
 
         /* ============================================================
+           ABA LAZER & SOCIAL — TEMA GUMBALL (tema-gumball)
+           ============================================================ */
+        body.tema-gumball .lazer-scope {
+            --lazer-bg: #E6F6FF;
+            --lazer-surface: #FFFFFF;
+            --lazer-surface-alt: #F0F9FF;
+            --lazer-ink: #141B2D;
+            --lazer-muted: #475569;
+            --lazer-border: #141B2D;
+            --lazer-border-w: 2px;
+            --lazer-shadow: 3px 3px 0 #141B2D;
+            --lazer-shadow-sm: 2px 2px 0 #141B2D;
+            --lazer-radius: 20px;
+            --lazer-accent: #00A8E8;
+            --lazer-accent-ink: #FFFFFF;
+            --lazer-secondary: #FF5C8D;
+            --lazer-danger: #EF4444;
+            --lazer-warn: #FFD60A;
+            --lazer-ok: #22C55E;
+            font-family: 'Nunito', system-ui, sans-serif;
+            color: var(--lazer-ink);
+        }
+        body.tema-gumball .lazer-scope .lazer-banner {
+            background: linear-gradient(125deg, #B8ECFF 0%, #FFE0EC 52%, #FFF3B0 100%) !important;
+            color: #141B2D !important;
+            border: 2px solid #141B2D !important;
+            border-radius: 22px !important;
+            box-shadow: 3px 3px 0 #141B2D !important;
+        }
+        body.tema-gumball .lazer-scope .lazer-card,
+        body.tema-gumball .lazer-scope .lazer-modal {
+            background: #FFFFFF !important;
+            color: #141B2D !important;
+            border: 2px solid #141B2D !important;
+            border-radius: 20px !important;
+            box-shadow: 3px 3px 0 #141B2D !important;
+        }
+        body.tema-gumball .lazer-scope .lazer-card-alt,
+        body.tema-gumball .lazer-scope .lazer-stat {
+            background: #F0F9FF !important;
+            color: #141B2D !important;
+            border: 2px solid #141B2D !important;
+            border-radius: 16px !important;
+            box-shadow: 2px 2px 0 #141B2D !important;
+        }
+        body.tema-gumball .lazer-scope .lazer-title {
+            font-family: 'Fredoka', system-ui, sans-serif !important;
+            font-weight: 700 !important;
+        }
+        body.tema-gumball .lazer-scope .lazer-kicker {
+            background: #FF5C8D !important;
+            color: #FFFFFF !important;
+            border: 2px solid #141B2D !important;
+            border-radius: 999px !important;
+            box-shadow: 2px 2px 0 #141B2D !important;
+        }
+        body.tema-gumball .lazer-scope .lazer-btn {
+            border: 2px solid #141B2D !important;
+            border-radius: 14px !important;
+            box-shadow: 2px 2px 0 #141B2D !important;
+        }
+        body.tema-gumball .lazer-scope .lazer-chip,
+        body.tema-gumball .lazer-scope .lazer-badge {
+            border: 2px solid #141B2D !important;
+            border-radius: 999px !important;
+            box-shadow: 2px 2px 0 #141B2D !important;
+        }
+        body.tema-gumball .lazer-scope .lazer-bar-track {
+            height: 11px;
+            background: #E6F6FF !important;
+            border: 2px solid #141B2D !important;
+            border-radius: 999px !important;
+        }
+
+        /* ============================================================
            ABA ROTINA (AGENDA INTELIGENTE) — BASE SOFT UI (PADRÃO)
            ============================================================ */
         .rotina-scope {
@@ -1706,6 +2103,77 @@
         }
         body.tema-aventura .rotina-scope .rotina-drop-active {
             outline: 3px dashed #29A8DF !important;
+        }
+
+        /* ============================================================
+           ABA ROTINA — TEMA GUMBALL (tema-gumball)
+           ============================================================ */
+        body.tema-gumball .rotina-scope {
+            --rotina-bg: #E6F6FF;
+            --rotina-surface: #FFFFFF;
+            --rotina-surface-alt: #F0F9FF;
+            --rotina-ink: #141B2D;
+            --rotina-muted: #475569;
+            --rotina-border: #141B2D;
+            --rotina-border-w: 2px;
+            --rotina-shadow: 3px 3px 0 #141B2D;
+            --rotina-shadow-sm: 2px 2px 0 #141B2D;
+            --rotina-radius: 20px;
+            font-family: 'Nunito', system-ui, sans-serif;
+            color: #141B2D;
+        }
+        body.tema-gumball .rotina-scope .rotina-banner {
+            background: linear-gradient(125deg, #B8ECFF 0%, #E6F6FF 48%, #FFF3B0 100%) !important;
+            color: #141B2D !important;
+            border: 2px solid #141B2D !important;
+            border-radius: 22px !important;
+            box-shadow: 3px 3px 0 #141B2D !important;
+        }
+        body.tema-gumball .rotina-scope .rotina-card,
+        body.tema-gumball .rotina-scope .rotina-modal {
+            background: #FFFFFF !important;
+            color: #141B2D !important;
+            border: 2px solid #141B2D !important;
+            border-radius: 20px !important;
+            box-shadow: 3px 3px 0 #141B2D !important;
+        }
+        body.tema-gumball .rotina-scope .rotina-card-alt {
+            background: #F0F9FF !important;
+            color: #141B2D !important;
+            border: 2px solid #141B2D !important;
+            border-radius: 16px !important;
+            box-shadow: 2px 2px 0 #141B2D !important;
+        }
+        body.tema-gumball .rotina-scope .rotina-title {
+            font-family: 'Fredoka', system-ui, sans-serif !important;
+            font-weight: 700 !important;
+        }
+        body.tema-gumball .rotina-scope .rotina-kicker {
+            background: #00A8E8 !important;
+            color: #FFFFFF !important;
+            border: 2px solid #141B2D !important;
+            border-radius: 999px !important;
+            box-shadow: 2px 2px 0 #141B2D !important;
+        }
+        body.tema-gumball .rotina-scope .rotina-btn {
+            border: 2px solid #141B2D !important;
+            border-radius: 14px !important;
+            box-shadow: 2px 2px 0 #141B2D !important;
+        }
+        body.tema-gumball .rotina-scope .rotina-chip,
+        body.tema-gumball .rotina-scope .rotina-badge {
+            border: 2px solid #141B2D !important;
+            border-radius: 999px !important;
+            box-shadow: 2px 2px 0 #141B2D !important;
+        }
+        body.tema-gumball .rotina-scope .rotina-bar-track {
+            height: 11px;
+            background: #E6F6FF !important;
+            border: 2px solid #141B2D !important;
+            border-radius: 999px !important;
+        }
+        body.tema-gumball .rotina-scope .rotina-drop-active {
+            outline: 3px dashed #00A8E8 !important;
         }
 
         /* ============================================================
@@ -2007,6 +2475,82 @@
             background: #EBF7FF !important;
             color: #1F3A5F !important;
             border: 2px solid #1F3A5F !important;
+        }
+
+        /* Tema Gumball na aba Início */
+        body.tema-gumball .inicio-hero,
+        body.tema-gumball .inicio-card,
+        body.tema-gumball .inicio-modal {
+            background: #FFFFFF !important;
+            color: #141B2D !important;
+            border: 2px solid #141B2D !important;
+            border-radius: 22px !important;
+            box-shadow: 3px 3px 0 #141B2D !important;
+        }
+        body.tema-gumball .inicio-hero {
+            background: linear-gradient(125deg, #E6F6FF 0%, #FFFFFF 55%, #FFF8D6 100%) !important;
+        }
+        body.tema-gumball .inicio-hero-art {
+            border: 2px solid #141B2D !important;
+            border-radius: 18px !important;
+            box-shadow: 3px 3px 0 #141B2D !important;
+        }
+        body.tema-gumball .inicio-title {
+            font-family: 'Fredoka', system-ui, sans-serif !important;
+            font-weight: 700 !important;
+        }
+        body.tema-gumball .inicio-kicker {
+            background: #FF5C8D !important;
+            color: #FFFFFF !important;
+            border: 2px solid #141B2D !important;
+            box-shadow: 2px 2px 0 #141B2D !important;
+        }
+        body.tema-gumball .inicio-segmented {
+            background: #F0F9FF !important;
+            border: 2px solid #141B2D !important;
+            box-shadow: none !important;
+        }
+        body.tema-gumball .inicio-seg-btn {
+            color: #475569 !important;
+        }
+        body.tema-gumball .inicio-seg-btn.ativo {
+            background: #FFD60A !important;
+            color: #141B2D !important;
+            border: 2px solid #141B2D !important;
+            box-shadow: none !important;
+        }
+        body.tema-gumball .inicio-btn,
+        body.tema-gumball .inicio-ring-legend,
+        body.tema-gumball .inicio-action-btn {
+            background: #FFFFFF !important;
+            color: #141B2D !important;
+            border: 2px solid #141B2D !important;
+            box-shadow: 2px 2px 0 #141B2D !important;
+        }
+        body.tema-gumball .inicio-btn.ativo,
+        body.tema-gumball .inicio-action-btn.destaque,
+        body.tema-gumball .inicio-modal-primary {
+            background: #00A8E8 !important;
+            color: #FFFFFF !important;
+            border: 2px solid #141B2D !important;
+            border-radius: 14px !important;
+            box-shadow: 3px 3px 0 #141B2D !important;
+        }
+        body.tema-gumball .inicio-badge,
+        body.tema-gumball .inicio-alert-pill,
+        body.tema-gumball .inicio-chip {
+            border: 2px solid #141B2D !important;
+            box-shadow: 2px 2px 0 #141B2D !important;
+        }
+        body.tema-gumball .inicio-chip {
+            background: #FF7A00 !important;
+            color: #FFFFFF !important;
+        }
+        body.tema-gumball .inicio-modal input,
+        body.tema-gumball .inicio-modal select {
+            background: #F0F9FF !important;
+            color: #141B2D !important;
+            border: 2px solid #141B2D !important;
         }
     </style>
 </head>
@@ -2729,7 +3273,8 @@
         const TEMAS_DISPONIVEIS = [
             { id: 'padrao', nome: 'Padrão', icone: 'sliders' },
             { id: 'comic', nome: 'HQ', icone: 'zap' },
-            { id: 'aventura', nome: 'Ilustrado', icone: 'sparkles' }
+            { id: 'aventura', nome: 'Ilustrado', icone: 'sparkles' },
+            { id: 'gumball', nome: 'Gumball', icone: 'smile' }
         ];
 
         const ARTES_COMIC = [
@@ -2762,12 +3307,28 @@
             { id: 'social', nome: 'Social', src: 'art/aventura/social.jpg' },
         ];
 
+        const ARTES_GUMBALL = [
+            { id: '', nome: 'Céu de Elmore (Sem arte)', src: '' },
+            { id: 'mascote', nome: 'Mascote', src: 'art/gumball/mascote.jpg' },
+            { id: 'compras', nome: 'Compras', src: 'art/gumball/compras.jpg' },
+            { id: 'estudos', nome: 'Estudos', src: 'art/gumball/estudos.jpg' },
+            { id: 'treinos', nome: 'Treinos', src: 'art/gumball/treinos.jpg' },
+            { id: 'casa', nome: 'Casa', src: 'art/gumball/casa.jpg' },
+            { id: 'rotina', nome: 'Rotina', src: 'art/gumball/rotina.jpg' },
+            { id: 'financas', nome: 'Finanças', src: 'art/gumball/financas.jpg' },
+            { id: 'projetos', nome: 'Projetos', src: 'art/gumball/projetos.jpg' },
+            { id: 'desenvolvimento', nome: 'Desenv.', src: 'art/gumball/desenvolvimento.jpg' },
+            { id: 'lazer', nome: 'Lazer', src: 'art/gumball/lazer.jpg' },
+            { id: 'social', nome: 'Social', src: 'art/gumball/social.jpg' },
+        ];
+
         const ARTES_POR_TEMA = {
             comic: ARTES_COMIC,
             aventura: ARTES_AVENTURA,
+            gumball: ARTES_GUMBALL,
         };
 
-        const TEMA_CLASSES = ['tema-comic', 'tema-aventura'];
+        const TEMA_CLASSES = ['tema-comic', 'tema-aventura', 'tema-gumball'];
 
         function OnboardingCasa({ user, conviteInicial, onConcluido, onSair, mostrarToast }) {
             const [modo, setModo] = useState(conviteInicial ? 'entrar' : 'criar');

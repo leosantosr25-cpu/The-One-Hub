@@ -78,6 +78,32 @@
             muted: '#4A6384',
             ink: '#1F3A5F',
             stroke: '#1F3A5F'
+        },
+        gumball: {
+            isComic: false,
+            isAventura: false,
+            isGumball: true,
+            anelRotina: '#00A8E8',
+            anelEstudos: '#6366F1',
+            anelTreinos: '#22C55E',
+            trilho: 'rgba(20, 27, 45, 0.12)',
+            ok: '#15803D',
+            okBg: '#DCFCE7',
+            warn: '#C2410C',
+            warnBg: '#FEF3C7',
+            danger: '#DC2626',
+            dangerBg: '#FEE2E2',
+            accent: '#00A8E8',
+            accentInk: '#FFFFFF',
+            lime: '#FFD60A',
+            limeInk: '#141B2D',
+            finFixos: '#00A8E8',
+            finVar: '#FF7A00',
+            finMerc: '#FF5C8D',
+            finLivre: '#22C55E',
+            muted: '#475569',
+            ink: '#141B2D',
+            stroke: '#141B2D'
         }
     };
 
@@ -114,6 +140,17 @@
             compras: 'art/aventura/compras.jpg',
             casa: 'art/aventura/casa.jpg',
             lazer: 'art/aventura/lazer.jpg'
+        },
+        gumball: {
+            hero: 'art/gumball/mascote.jpg',
+            rotina: 'art/gumball/rotina.jpg',
+            financas: 'art/gumball/financas.jpg',
+            estudos: 'art/gumball/estudos.jpg',
+            treinos: 'art/gumball/treinos.jpg',
+            dieta: 'art/mascote-dieta.png',
+            compras: 'art/gumball/compras.jpg',
+            casa: 'art/gumball/casa.jpg',
+            lazer: 'art/gumball/lazer.jpg'
         }
     };
 
@@ -274,7 +311,7 @@
                                     className="w-2.5 h-2.5 rounded-full shrink-0"
                                     style={{
                                         background: anel.cor,
-                                        border: palette.isComic || palette.isAventura ? `2px solid ${palette.stroke}` : 'none'
+                                        border: palette.isComic || palette.isAventura || palette.isGumball ? `2px solid ${palette.stroke}` : 'none'
                                     }}
                                 />
                                 <div className="min-w-0">
@@ -983,7 +1020,7 @@
             : (mediaHero >= 50
                 ? 'Bom progresso até aqui. Falta pouco para concluir o período.'
                 : 'Acompanhe seu dia em Rotina, Estudos e Treinos.');
-        const usarArteTema = Boolean(palette.isComic || palette.isAventura);
+        const usarArteTema = Boolean(palette.isComic || palette.isAventura || palette.isGumball);
 
         const finSegmentos = useMemo(() => {
             const f = resumo.financas;

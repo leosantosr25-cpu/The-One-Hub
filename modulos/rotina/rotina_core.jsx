@@ -45,6 +45,28 @@
             chipBg: '#FFF4C2',
             chipInk: '#1F3A5F'
         },
+        gumball: {
+            isComic: false,
+            isAventura: false,
+            isGumball: true,
+            accent: '#00A8E8',
+            accentInk: '#FFFFFF',
+            secondary: '#FF7A00',
+            secondaryInk: '#FFFFFF',
+            danger: '#EF4444',
+            dangerInk: '#FFFFFF',
+            warn: '#FFD60A',
+            warnInk: '#141B2D',
+            ok: '#22C55E',
+            okInk: '#141B2D',
+            muted: '#475569',
+            stroke: '#141B2D',
+            surface: '#FFFFFF',
+            surfaceAlt: '#F0F9FF',
+            ink: '#141B2D',
+            chipBg: '#FFF8D6',
+            chipInk: '#141B2D'
+        },
         padrao: {
             isComic: false,
             isAventura: false,
@@ -69,14 +91,14 @@
     };
 
     const CATEGORIAS_ROTINA = {
-        compromisso: { id: 'compromisso', label: 'Compromisso', icone: 'calendar', cor: '#be123c', corComic: '#FF4D2E', corAventura: '#FF7B72', duracao: 60, energia: 'mental', contexto: 'rua', modulo: null },
-        treino:      { id: 'treino',      label: 'Treino',      icone: 'dumbbell', iconeAlt: 'activity', cor: '#0f766e', corComic: '#4ADE80', corAventura: '#6BCB77', duracao: 60, energia: 'fisico', contexto: 'rua', modulo: 'treinos' },
-        estudo:      { id: 'estudo',      label: 'Estudo',      icone: 'graduation-cap', cor: '#467573', corComic: '#00D8FF', corAventura: '#29A8DF', duracao: 90, energia: 'mental', contexto: 'casa', modulo: 'estudos' },
-        casa:        { id: 'casa',        label: 'Casa',        icone: 'home',     cor: '#b45309', corComic: '#F5B800', corAventura: '#F7C631', duracao: 30, energia: 'fisico', contexto: 'casa', modulo: 'casa' },
-        mercado:     { id: 'mercado',     label: 'Mercado',     icone: 'shopping-cart', cor: '#6d28d9', corComic: '#C084FC', corAventura: '#FF7EB6', duracao: 60, energia: 'fisico', contexto: 'rua', modulo: 'compras' },
-        financas:    { id: 'financas',    label: 'Finanças',    icone: 'wallet',   cor: '#0369a1', corComic: '#38BDF8', corAventura: '#29A8DF', duracao: 15, energia: 'leve',   contexto: 'digital', modulo: 'financas' },
-        lazer:       { id: 'lazer',       label: 'Lazer',       icone: 'sparkles', cor: '#db2777', corComic: '#FF7EB6', corAventura: '#FF7EB6', duracao: 90, energia: 'leve',   contexto: 'rua', modulo: 'lazer' },
-        tarefa:      { id: 'tarefa',      label: 'Tarefa',      icone: 'check-square', cor: '#475569', corComic: '#94A3B8', corAventura: '#64748B', duracao: 30, energia: 'leve', contexto: 'casa', modulo: null }
+        compromisso: { id: 'compromisso', label: 'Compromisso', icone: 'calendar', cor: '#be123c', corComic: '#FF4D2E', corAventura: '#FF7B72', corGumball: '#EF4444', duracao: 60, energia: 'mental', contexto: 'rua', modulo: null },
+        treino:      { id: 'treino',      label: 'Treino',      icone: 'dumbbell', iconeAlt: 'activity', cor: '#0f766e', corComic: '#4ADE80', corAventura: '#6BCB77', corGumball: '#22C55E', duracao: 60, energia: 'fisico', contexto: 'rua', modulo: 'treinos' },
+        estudo:      { id: 'estudo',      label: 'Estudo',      icone: 'graduation-cap', cor: '#467573', corComic: '#00D8FF', corAventura: '#29A8DF', corGumball: '#6366F1', duracao: 90, energia: 'mental', contexto: 'casa', modulo: 'estudos' },
+        casa:        { id: 'casa',        label: 'Casa',        icone: 'home',     cor: '#b45309', corComic: '#F5B800', corAventura: '#F7C631', corGumball: '#FF7A00', duracao: 30, energia: 'fisico', contexto: 'casa', modulo: 'casa' },
+        mercado:     { id: 'mercado',     label: 'Mercado',     icone: 'shopping-cart', cor: '#6d28d9', corComic: '#C084FC', corAventura: '#FF7EB6', corGumball: '#FF5C8D', duracao: 60, energia: 'fisico', contexto: 'rua', modulo: 'compras' },
+        financas:    { id: 'financas',    label: 'Finanças',    icone: 'wallet',   cor: '#0369a1', corComic: '#38BDF8', corAventura: '#29A8DF', corGumball: '#00A8E8', duracao: 15, energia: 'leve',   contexto: 'digital', modulo: 'financas' },
+        lazer:       { id: 'lazer',       label: 'Lazer',       icone: 'sparkles', cor: '#db2777', corComic: '#FF7EB6', corAventura: '#FF7EB6', corGumball: '#06B6D4', duracao: 90, energia: 'leve',   contexto: 'rua', modulo: 'lazer' },
+        tarefa:      { id: 'tarefa',      label: 'Tarefa',      icone: 'check-square', cor: '#475569', corComic: '#94A3B8', corAventura: '#64748B', corGumball: '#FFD60A', duracao: 30, energia: 'leve', contexto: 'casa', modulo: null }
     };
 
     const TURNOS_ROTINA = [
@@ -202,6 +224,7 @@
         const cat = CATEGORIAS_ROTINA[catId] || CATEGORIAS_ROTINA.tarefa;
         if (temaAtivo === 'comic') return cat.corComic || cat.cor;
         if (temaAtivo === 'aventura') return cat.corAventura || cat.cor;
+        if (temaAtivo === 'gumball') return cat.corGumball || cat.cor;
         return cat.cor;
     }
 

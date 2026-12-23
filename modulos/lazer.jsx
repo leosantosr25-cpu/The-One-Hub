@@ -42,6 +42,25 @@ const LAZER_THEMES = {
         chipBg: '#FFF4C2',
         chipInk: '#1F3A5F'
     },
+    gumball: {
+        isComic: false,
+        isAventura: false,
+        isGumball: true,
+        accent: '#00A8E8',
+        accentInk: '#FFFFFF',
+        secondary: '#FF5C8D',
+        secondaryInk: '#FFFFFF',
+        danger: '#EF4444',
+        dangerInk: '#FFFFFF',
+        warn: '#FFD60A',
+        warnInk: '#141B2D',
+        ok: '#22C55E',
+        okInk: '#141B2D',
+        muted: '#475569',
+        stroke: '#141B2D',
+        chipBg: '#FFF8D6',
+        chipInk: '#141B2D'
+    },
     padrao: {
         isComic: false,
         isAventura: false,

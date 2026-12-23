@@ -38,6 +38,22 @@ const FIN_THEMES = {
         heroWave1: '#7fd37d',
         heroWave2: '#ffd966',
     },
+    // Estética Gumball / Elmore (tema-gumball)
+    gumball: {
+        isComic: false,
+        isGumball: true,
+        stroke: '#141B2D',
+        strokeW: 2.5,
+        green: '#22C55E',
+        red: '#EF4444',
+        orange: '#FF7A00',
+        blue: '#00A8E8',
+        ochre: '#FFD60A',
+        track: '#E6F6FF',
+        muted: '#475569',
+        heroWave1: '#00A8E8',
+        heroWave2: '#FFD60A',
+    },
     padrao: {
         isComic: false,
         stroke: '#1f2a35',
