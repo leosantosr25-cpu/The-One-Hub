@@ -2205,6 +2205,11 @@
         .inicio-card:hover {
             border-color: var(--border-strong);
         }
+        .inicio-barra { display: flex; height: 10px; border-radius: 999px; overflow: hidden; }
+        .inicio-barra > span { height: 100%; }
+        .inicio-mes { display: grid; grid-template-columns: repeat(11, 1fr); gap: 3px; }
+        .inicio-mes > span { aspect-ratio: 1; border-radius: 3px; }
+
         .inicio-hero-art {
             border-radius: 18px;
             border: 1px solid var(--border-subtle);
@@ -3168,7 +3173,7 @@
     </script>
 
     <script type="text/babel" src="./core/utils.jsx"></script>
-    <script type="text/babel" src="./modulos/inicio.jsx"></script>
+    <script type="text/babel" src="./modulos/inicio.jsx?v=2"></script>
     <script type="text/babel" src="./modulos/compras.jsx"></script>
     <script type="text/babel" src="./modulos/treinos.jsx?v=2"></script>
     <script type="text/babel" src="./modulos/estudos/estudos_core.jsx"></script>
