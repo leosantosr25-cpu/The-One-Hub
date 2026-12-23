@@ -229,201 +229,107 @@
         return Math.round((alvo - hoje) / 86400000);
     };
 
-    // ==================== COMPONENTES SVG PUROS ====================
-    function AneisConcentricosHero({ aneis, palette, onAbrir }) {
-        const size = 210;
-        const cx = 105;
-        const cy = 105;
-        const stroke = 14;
-        const raios = [86, 65, 44];
+    // ==================== VISUALIZAÇÕES DOS MOSAICOS ====================
+    const LETRAS_SEMANA = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
 
-        const media = Math.round(
-            aneis.reduce((acc, a) => acc + Math.min(100, Math.max(0, a.pct)), 0) / Math.max(1, aneis.length)
-        );
-        const fechados = aneis.filter((a) => a.pct >= 100).length;
-
+    // Barra dividida em partes proporcionais (gastos, estoque, tarefas)
+    function BarraPartes({ partes, palette, rotulo }) {
+        const total = partes.reduce((acc, p) => acc + Math.max(0, p.valor), 0);
+        const visiveis = partes.filter((p) => p.valor > 0);
         return (
-            <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-5">
-                <div className="relative w-[176px] h-[176px] sm:w-[196px] sm:h-[196px] shrink-0">
-                    <svg viewBox={`0 0 ${size} ${size}`} className="w-full h-full -rotate-90">
-                        {aneis.map((anel, idx) => {
-                            const r = raios[idx] || 44;
-                            const c = 2 * Math.PI * r;
-                            const pctClamp = Math.min(100, Math.max(0, anel.pct));
-                            const offset = c - (pctClamp / 100) * c;
-                            return (
-                                <g key={anel.id}>
-                                    {palette.isComic && (
-                                        <circle
-                                            cx={cx}
-                                            cy={cy}
-                                            r={r}
-                                            fill="none"
-                                            stroke="#08090B"
-                                            strokeWidth={stroke + 4}
-                                            opacity="0.7"
-                                        />
-                                    )}
-                                    <circle
-                                        cx={cx}
-                                        cy={cy}
-                                        r={r}
-                                        fill="none"
-                                        stroke={palette.trilho}
-                                        strokeWidth={stroke}
-                                    />
-                                    <circle
-                                        cx={cx}
-                                        cy={cy}
-                                        r={r}
-                                        fill="none"
-                                        stroke={anel.cor}
-                                        strokeWidth={stroke}
-                                        strokeLinecap={palette.isComic ? 'butt' : 'round'}
-                                        strokeDasharray={c}
-                                        strokeDashoffset={offset}
-                                        style={{ transition: 'stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1)' }}
-                                    />
-                                </g>
-                            );
-                        })}
-                    </svg>
-                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-                        <span className="text-2xl sm:text-3xl font-bold leading-none tabular-nums" style={{ color: palette.ink }}>
-                            {media}%
-                        </span>
-                        <span className="text-[11px] font-medium mt-1" style={{ color: palette.muted }}>
-                            {fechados} de 3 metas
-                        </span>
-                    </div>
+            <div>
+                <div className="inicio-barra" role="img" aria-label={rotulo} style={{ background: palette.trilho }}>
+                    {total > 0 && visiveis.map((p) => (
+                        <span key={p.id} title={p.nome} style={{ width: `${(p.valor / total) * 100}%`, background: p.cor }} />
+                    ))}
                 </div>
-
-                <div className="w-full sm:w-auto flex-1 space-y-2 min-w-[188px]">
-                    {aneis.map((anel) => (
-                        <button
-                            key={anel.id}
-                            type="button"
-                            onClick={() => onAbrir(anel.modulo)}
-                            className="inicio-ring-legend w-full flex items-center justify-between gap-3 px-3.5 py-2.5 text-left active:scale-[0.99]"
-                        >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                                <span
-                                    className="w-2.5 h-2.5 rounded-full shrink-0"
-                                    style={{
-                                        background: anel.cor,
-                                        border: palette.isComic || palette.isAventura || palette.isGumball ? `2px solid ${palette.stroke}` : 'none'
-                                    }}
-                                />
-                                <div className="min-w-0">
-                                    <p className="text-[13px] font-semibold truncate">{anel.nome}</p>
-                                    <p className="text-[11px] truncate tabular-nums" style={{ color: palette.muted }}>{anel.detalhe}</p>
-                                </div>
-                            </div>
-                            <span className="flex items-center gap-1 shrink-0">
-                                <span className="text-xs font-bold tabular-nums" style={{ color: anel.cor }}>
-                                    {Math.round(anel.pct)}%
-                                </span>
-                                <Icon name="chevron-right" className="w-3.5 h-3.5 opacity-45" />
-                            </span>
-                        </button>
+                <div className="flex flex-wrap gap-x-2 gap-y-0.5 mt-1.5 text-[10px]" style={{ color: palette.muted }}>
+                    {visiveis.map((p) => (
+                        <span key={p.id} className="flex items-center gap-1">
+                            <i className="w-2 h-2 rounded-full shrink-0" style={{ background: p.cor }} />{p.curto}
+                        </span>
                     ))}
                 </div>
             </div>
         );
     }
 
-    function DonutCircular({ pct = 0, cor = '#1d3b3a', valorCentro = '', subCentro = '', segmentos = null, palette }) {
-        const [hoverSeg, setHoverSeg] = useState(null);
-        const size = 84;
-        const cx = 42;
-        const cy = 42;
-        const r = 32;
-        const stroke = 9;
-        const c = 2 * Math.PI * r;
-
-        if (Array.isArray(segmentos) && segmentos.length > 0) {
-            const total = segmentos.reduce((acc, s) => acc + Math.max(0, Number(s.valor) || 0), 0);
-            let acumulado = 0;
-            const segAtivo = hoverSeg ? segmentos.find((s) => s.id === hoverSeg) : null;
-
-            return (
-                <div className="relative w-20 h-20 shrink-0 select-none" onMouseLeave={() => setHoverSeg(null)}>
-                    <svg viewBox={`0 0 ${size} ${size}`} className="w-full h-full -rotate-90">
-                        <circle cx={cx} cy={cy} r={r} fill="none" stroke={palette.trilho} strokeWidth={stroke} />
-                        {total > 0 && segmentos.map((seg) => {
-                            const val = Math.max(0, Number(seg.valor) || 0);
-                            if (val <= 0) return null;
-                            const frac = val / total;
-                            const dash = frac * c;
-                            const offset = -acumulado * c;
-                            acumulado += frac;
-                            const ativo = hoverSeg === seg.id;
-                            return (
-                                <circle
-                                    key={seg.id}
-                                    cx={cx}
-                                    cy={cy}
-                                    r={r}
-                                    fill="none"
-                                    stroke={seg.cor}
-                                    strokeWidth={ativo ? stroke + 2.5 : stroke}
-                                    strokeDasharray={`${dash} ${c}`}
-                                    strokeDashoffset={offset}
-                                    className="cursor-pointer transition-all duration-200"
-                                    onMouseEnter={() => setHoverSeg(seg.id)}
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        setHoverSeg((prev) => (prev === seg.id ? null : seg.id));
-                                    }}
-                                />
-                            );
-                        })}
-                    </svg>
-                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-1">
-                        <span className="text-[11px] font-bold leading-tight truncate max-w-[58px] tabular-nums" style={{ color: palette.ink }}>
-                            {segAtivo ? segAtivo.texto : valorCentro}
-                        </span>
-                        <span className="text-[9px] font-medium truncate max-w-[58px]" style={{ color: palette.muted }}>
-                            {segAtivo ? segAtivo.label : subCentro}
-                        </span>
-                    </div>
-                </div>
-            );
-        }
-
-        const pctClamp = Math.min(100, Math.max(0, Number(pct) || 0));
-        const offset = c - (pctClamp / 100) * c;
-
+    // Um bloco por tarefa (até 12; acima disso, proporcional)
+    function Blocos({ feitos, total, cor, palette }) {
+        const n = Math.min(12, Math.max(1, total));
+        const cheios = total > 0 ? Math.round((feitos / total) * n) : 0;
         return (
-            <div className="relative w-20 h-20 shrink-0 select-none">
-                <svg viewBox={`0 0 ${size} ${size}`} className="w-full h-full -rotate-90">
-                    {palette.isComic && (
-                        <circle cx={cx} cy={cy} r={r} fill="none" stroke="#08090B" strokeWidth={stroke + 3} opacity="0.65" />
-                    )}
-                    <circle cx={cx} cy={cy} r={r} fill="none" stroke={palette.trilho} strokeWidth={stroke} />
-                    <circle
-                        cx={cx}
-                        cy={cy}
-                        r={r}
-                        fill="none"
-                        stroke={cor}
-                        strokeWidth={stroke}
-                        strokeLinecap={palette.isComic ? 'butt' : 'round'}
-                        strokeDasharray={c}
-                        strokeDashoffset={offset}
-                        style={{ transition: 'stroke-dashoffset 0.6s ease' }}
-                    />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-1">
-                    <span className="text-[13px] font-bold leading-tight tabular-nums" style={{ color: palette.ink }}>
-                        {valorCentro}
+            <div className="flex gap-[3px] h-3" role="img" aria-label={`${feitos} de ${total} concluídos`}>
+                {Array.from({ length: n }, (_, i) => (
+                    <span key={i} className="flex-1 rounded-[3px]" style={{ background: i < cheios ? cor : palette.trilho }} />
+                ))}
+            </div>
+        );
+    }
+
+    function BarrasSemana({ valores, hojeIdx, cor, palette }) {
+        const max = Math.max(1, ...valores);
+        return (
+            <div className="flex items-end gap-1" role="img" aria-label="Minutos estudados em cada dia desta semana">
+                {valores.map((v, i) => (
+                    <div key={i} className="flex-1 flex flex-col items-center gap-1" title={formatarMinutos(v)}>
+                        <div className="w-full h-8 flex items-end rounded-[4px] overflow-hidden" style={{ background: palette.trilho }}>
+                            <span className="w-full" style={{ height: v > 0 ? `${Math.max(12, (v / max) * 100)}%` : 0, background: cor }} />
+                        </div>
+                        <span className="text-[9px] leading-none" style={{ color: i === hojeIdx ? palette.ink : palette.muted, fontWeight: i === hojeIdx ? 800 : 500 }}>{LETRAS_SEMANA[i]}</span>
+                    </div>
+                ))}
+            </div>
+        );
+    }
+
+    function DiasSemana({ marcados, hojeIdx, cor, palette }) {
+        return (
+            <div className="flex justify-between gap-0.5" role="img" aria-label={`${marcados.filter(Boolean).length} dias com treino nesta semana`}>
+                {marcados.map((m, i) => (
+                    <span
+                        key={i}
+                        className="flex-1 max-w-[30px] aspect-square rounded-full flex items-center justify-center text-[9px] font-bold"
+                        style={{
+                            background: m ? cor : palette.trilho,
+                            color: m ? '#fff' : palette.muted,
+                            outline: i === hojeIdx ? `2px solid ${cor}` : 'none',
+                            outlineOffset: 1
+                        }}
+                    >
+                        {LETRAS_SEMANA[i]}
                     </span>
-                    {subCentro && (
-                        <span className="text-[9px] font-medium truncate max-w-[56px]" style={{ color: palette.muted }}>
-                            {subCentro}
-                        </span>
-                    )}
+                ))}
+            </div>
+        );
+    }
+
+    function Medidor({ icone, nome, pct, texto, cor, palette }) {
+        return (
+            <div title={`${nome}: ${texto}`}>
+                <div className="flex justify-between items-center gap-1 text-[10px] mb-0.5" style={{ color: palette.muted }}>
+                    <span className="flex items-center gap-1"><Icon name={icone} className="w-3 h-3" />{nome}</span>
+                    <span className="tabular-nums whitespace-nowrap">{texto}</span>
                 </div>
+                <div className="inicio-barra" style={{ background: palette.trilho }}>
+                    <span style={{ width: `${Math.min(100, pct)}%`, background: cor }} />
+                </div>
+            </div>
+        );
+    }
+
+    function CalendarioMes({ marcados, diasNoMes, diaHoje, cor, palette }) {
+        return (
+            <div className="inicio-mes" role="img" aria-label={`${marcados.size} dias de jogo neste mês`}>
+                {Array.from({ length: diasNoMes }, (_, i) => (
+                    <span
+                        key={i}
+                        style={{
+                            background: marcados.has(i + 1) ? cor : palette.trilho,
+                            outline: i + 1 === diaHoje ? `1.5px solid ${palette.ink}` : 'none'
+                        }}
+                    />
+                ))}
             </div>
         );
     }
@@ -690,6 +596,19 @@
             const midiaEmAndamento = lazerMidia.find((m) => m.status === 'em_andamento') || null;
             const gameplayHojeFeito = lazerGameplay.some((g) => (g.id === hoje || g.data === hoje));
 
+            // SÉRIES PARA AS VISUALIZAÇÕES
+            const diasDaSemana = Array.from({ length: 7 }, (_, i) => somarDiasISO(inicioSem, i));
+            const minutosPorDia = diasDaSemana.map((dia) => estudosSessoes
+                .filter((s) => String(s.data || '').slice(0, 10) === dia)
+                .reduce((acc, s) => acc + (Number(s.duracao_min) || 0), 0));
+            const treinoPorDia = diasDaSemana.map((dia) => treinosSessoes
+                .some((s) => String(s.data || s.inicio_iso || '').slice(0, 10) === dia));
+            const casaEmBreve = tarefasComDias.filter((t) => t.dias !== null && t.dias >= 0 && t.dias <= 2).length;
+            const diasJogados = new Set(lazerGameplay
+                .map((g) => String(g.data || g.id || ''))
+                .filter((d) => d.startsWith(mesAtual))
+                .map((d) => Number(d.slice(8, 10))));
+
             // ALERTAS "ATENÇÃO AGORA"
             const alertas = [];
             const vencendoUrg = lotesVencendo.filter((l) => (calcularDiasParaVencer(l.expiration_date) ?? 99) <= 5);
@@ -804,6 +723,7 @@
                 compras: { pctEstoqueOk, qtdLotes: lotesAtivos.length, vencendoQtd: lotesVencendo.length, itensListaQtd, totalMercado },
                 casa: { pctCasaOk, atrasadasQtd: tarefasAtrasadas.length, totalTarefas: tarefasComDias.length, tarefaMaisUrgente, casaComprasPendentes },
                 lazer: { pctLazer, rolesMes, gameplayMes, midiasMes, msgsSem, proxRole, midiaEmAndamento, gameplayHojeFeito },
+                series: { minutosPorDia, treinoPorDia, casaEmBreve, diasJogados },
                 alertas: alertas.slice(0, 6)
             };
         }, [
@@ -986,559 +906,259 @@
             }
         };
 
-        // ==================== DADOS DOS ANÉIS & CARDS ====================
-        const aneisHero = [
-            {
-                id: 'rotina',
-                modulo: 'rotina',
-                nome: 'Rotina',
-                pct: resumo.rotina.pct,
-                cor: palette.anelRotina,
-                detalhe: `${resumo.rotina.feitos}/${resumo.rotina.total} concluídos`
-            },
-            {
-                id: 'estudos',
-                modulo: 'estudos',
-                nome: 'Estudos',
-                pct: resumo.estudos.pct,
-                cor: palette.anelEstudos,
-                detalhe: `${formatarMinutos(resumo.estudos.minFeitos)} / ${formatarMinutos(resumo.estudos.metaMin)}`
-            },
-            {
-                id: 'treinos',
-                modulo: 'treinos',
-                nome: 'Treinos',
-                pct: resumo.treinos.pct,
-                cor: palette.anelTreinos,
-                detalhe: `${resumo.treinos.feitos}/${resumo.treinos.meta} sessões`
-            }
-        ];
-
-        const mediaHero = Math.round(aneisHero.reduce((acc, a) => acc + a.pct, 0) / 3);
-        const fraseHero = mediaHero >= 85
-            ? 'Ritmo excelente. Suas metas do período estão quase fechadas.'
-            : (mediaHero >= 50
-                ? 'Bom progresso até aqui. Falta pouco para concluir o período.'
-                : 'Acompanhe seu dia em Rotina, Estudos e Treinos.');
+        // ==================== DADOS DOS MOSAICOS ====================
         const usarArteTema = Boolean(palette.isComic || palette.isAventura || palette.isGumball);
-
-        const finSegmentos = useMemo(() => {
-            const f = resumo.financas;
-            const segs = [
-                { id: 'fixos', label: 'Fixos', valor: f.fixosConsiderados, cor: palette.finFixos, texto: `R$${Math.round(f.fixosConsiderados)}` },
-                { id: 'var', label: 'Variáveis', valor: f.totalVar, cor: palette.finVar, texto: `R$${Math.round(f.totalVar)}` },
-                { id: 'merc', label: 'Mercado', valor: f.totalMercado, cor: palette.finMerc, texto: `R$${Math.round(f.totalMercado)}` },
-                { id: 'livre', label: 'Livre', valor: f.saldoLivre, cor: palette.finLivre, texto: `R$${Math.round(f.saldoLivre)}` }
-            ];
-            return segs.some((s) => s.valor > 0) ? segs : null;
-        }, [resumo.financas, palette]);
+        const { rotina, estudos, treinos, dieta, financas, compras, casa, lazer, series, alertas } = resumo;
+        const agoraData = new Date();
+        const hojeIdx = (agoraData.getDay() + 6) % 7;
+        const diasNoMes = new Date(agoraData.getFullYear(), agoraData.getMonth() + 1, 0).getDate();
+        const reais = (v) => `R$ ${Math.round(v).toLocaleString('pt-BR')}`;
+        const ruim = { bg: palette.dangerBg, cor: palette.danger };
+        const atencao = { bg: palette.warnBg, cor: palette.warn };
+        const bom = { bg: palette.okBg, cor: palette.ok };
 
         const cardsMap = {
             rotina: {
-                id: 'rotina',
-                nome: 'Rotina',
-                icone: 'calendar',
-                arte: artes.rotina,
-                badge: resumo.rotina.pct >= 80
-                    ? { txt: 'Em dia', bg: palette.okBg, cor: palette.ok }
-                    : { txt: `${resumo.rotina.todosPendentes.length} pendente(s)`, bg: palette.warnBg, cor: palette.warn },
-                donut: {
-                    pct: resumo.rotina.pct,
-                    cor: palette.anelRotina,
-                    valorCentro: `${resumo.rotina.pct}%`,
-                    subCentro: `${resumo.rotina.feitos}/${resumo.rotina.total}`
-                },
-                linhas: [
-                    resumo.rotina.proximoEvHoje
-                        ? `${resumo.rotina.proximoEvHoje.hora_inicio || 'Hoje'} — ${resumo.rotina.proximoEvHoje.titulo}`
-                        : 'Sem blocos pendentes hoje',
-                    `${resumo.rotina.todosPendentes.length} tarefa(s) no To-Do da semana`
-                ],
-                acoes: [
-                    { label: 'Nova tarefa', icone: 'plus', onClick: () => setModalRapido('tarefa'), destaque: true },
-                    ...(resumo.rotina.todosPendentes.length > 0
-                        ? [{ label: 'Concluir', icone: 'check', onClick: concluirPrimeiroTodo }]
-                        : [])
-                ]
+                nome: 'Rotina', icone: 'calendar',
+                badge: rotina.todosPendentes.length > 0 ? { txt: `${rotina.todosPendentes.length} no To-Do`, ...atencao } : { txt: 'Em dia', ...bom },
+                numero: rotina.total > 0 ? `${rotina.feitos}/${rotina.total}` : '0',
+                legenda: rotina.total > 0 ? (periodo === 'hoje' ? 'feitos hoje' : 'feitos') : 'tarefas',
+                visual: <Blocos feitos={rotina.feitos} total={rotina.total} cor={palette.anelRotina} palette={palette} />,
+                detalhe: rotina.proximoEvHoje
+                    ? `${rotina.proximoEvHoje.hora_inicio || 'Hoje'}: ${rotina.proximoEvHoje.titulo}`
+                    : 'Nenhum bloco pendente hoje',
+                acao: { label: 'Nova tarefa', icone: 'plus', onClick: () => setModalRapido('tarefa') },
+                extra: rotina.todosPendentes.length > 0 ? { label: `Concluir "${rotina.todosPendentes[0].titulo}"`, icone: 'check', onClick: concluirPrimeiroTodo } : null
             },
             financas: {
-                id: 'financas',
-                nome: 'Finanças',
-                icone: 'wallet',
-                arte: artes.financas,
-                badge: resumo.financas.fixosPendentesQtd > 0
-                    ? { txt: `${resumo.financas.fixosPendentesQtd} fixo(s)`, bg: palette.warnBg, cor: palette.warn }
-                    : { txt: 'Em dia', bg: palette.okBg, cor: palette.ok },
-                donut: {
-                    pct: resumo.financas.totalGanhos > 0
-                        ? Math.min(100, Math.round((resumo.financas.totalGasto / resumo.financas.totalGanhos) * 100))
-                        : 100,
-                    cor: palette.finVar,
-                    valorCentro: `R$${Math.round(resumo.financas.totalGasto)}`,
-                    subCentro: resumo.financas.totalGanhos > 0 ? `de R$${Math.round(resumo.financas.totalGanhos)}` : 'gasto total',
-                    segmentos: finSegmentos
-                },
-                linhas: [
-                    resumo.financas.totalGanhos > 0
-                        ? `Livre: R$ ${dinheiro(resumo.financas.saldoLivre)}`
-                        : `Ganhos no período: R$ ${dinheiro(resumo.financas.totalGanhos)}`,
-                    resumo.financas.proxFixo
-                        ? `Próxima conta: ${resumo.financas.proxFixo.nome} (dia ${resumo.financas.proxFixo.dia_vencimento})`
-                        : 'Todas as contas fixas pagas'
-                ],
-                acoes: [
-                    { label: 'Lançar gasto', icone: 'plus', onClick: () => setModalRapido('gasto'), destaque: true }
-                ]
+                nome: 'Finanças', icone: 'wallet',
+                badge: financas.fixosPendentesQtd > 0 ? { txt: `${financas.fixosPendentesQtd} a pagar`, ...atencao } : { txt: 'Em dia', ...bom },
+                numero: reais(financas.totalGasto),
+                legenda: 'gastos',
+                visual: <BarraPartes palette={palette} rotulo="Divisão dos gastos e saldo livre" partes={[
+                    { id: 'fixos', curto: 'Fixos', nome: `Fixos ${reais(financas.fixosConsiderados)}`, valor: financas.fixosConsiderados, cor: palette.finFixos },
+                    { id: 'var', curto: 'Variáveis', nome: `Variáveis ${reais(financas.totalVar)}`, valor: financas.totalVar, cor: palette.finVar },
+                    { id: 'merc', curto: 'Mercado', nome: `Mercado ${reais(financas.totalMercado)}`, valor: financas.totalMercado, cor: palette.finMerc },
+                    { id: 'livre', curto: 'Livre', nome: `Livre ${reais(financas.saldoLivre)}`, valor: financas.saldoLivre, cor: palette.finLivre }
+                ]} />,
+                detalhe: financas.proxFixo
+                    ? `${financas.proxFixo.nome} vence dia ${financas.proxFixo.dia_vencimento}`
+                    : (financas.totalGanhos > 0 ? `${reais(financas.saldoLivre)} livres` : 'Contas fixas em dia'),
+                acao: { label: 'Lançar gasto', icone: 'plus', onClick: () => setModalRapido('gasto') }
             },
             estudos: {
-                id: 'estudos',
-                nome: 'Estudos',
-                icone: 'graduation-cap',
-                arte: artes.estudos,
-                badge: resumo.estudos.pct >= 100
-                    ? { txt: 'Meta batida', bg: palette.okBg, cor: palette.ok }
-                    : { txt: `${resumo.estudos.pct}% da meta`, bg: palette.warnBg, cor: palette.warn },
-                donut: {
-                    pct: resumo.estudos.pct,
-                    cor: palette.anelEstudos,
-                    valorCentro: formatarMinutos(resumo.estudos.minFeitos),
-                    subCentro: `meta ${formatarMinutos(resumo.estudos.metaMin)}`
-                },
-                linhas: [
-                    timerEstudo && timerEstudo.rodando
-                        ? `Timer ativo: ${timerEstudo.materia_nome || 'Estudo'}`
-                        : `Feito: ${formatarMinutos(resumo.estudos.minFeitos)} no período`,
-                    resumo.estudos.proxCompromisso
-                        ? `Próximo: ${resumo.estudos.proxCompromisso.titulo || resumo.estudos.proxCompromisso.tipo} (${formatarDataCurtaBR(resumo.estudos.proxCompromisso.data)})`
-                        : 'Sem provas próximas'
-                ],
-                acoes: [
-                    { label: 'Estudar', icone: 'play', onClick: () => onAbrirModulo('estudos', 'painel', 'timer'), destaque: true }
-                ]
+                nome: 'Estudos', icone: 'graduation-cap',
+                badge: estudos.pct >= 100 ? { txt: 'Meta batida', ...bom } : { txt: `${estudos.pct}% da meta`, ...atencao },
+                numero: formatarMinutos(estudos.minFeitos),
+                legenda: `de ${formatarMinutos(estudos.metaMin)}`,
+                visual: <BarrasSemana valores={series.minutosPorDia} hojeIdx={hojeIdx} cor={palette.anelEstudos} palette={palette} />,
+                detalhe: timerEstudo && timerEstudo.rodando
+                    ? `Timer ativo: ${timerEstudo.materia_nome || 'Estudo'}`
+                    : (estudos.proxCompromisso
+                        ? `${estudos.proxCompromisso.titulo || estudos.proxCompromisso.tipo} em ${formatarDataCurtaBR(estudos.proxCompromisso.data)}`
+                        : 'Sem provas próximas'),
+                acao: { label: 'Estudar', icone: 'play', onClick: () => onAbrirModulo('estudos', 'painel', 'timer') }
             },
             treinos: {
-                id: 'treinos',
-                nome: 'Treinos',
-                icone: 'dumbbell',
-                arte: artes.treinos,
-                badge: resumo.treinos.pct >= 100
-                    ? { txt: 'Meta batida', bg: palette.okBg, cor: palette.ok }
-                    : { txt: `${resumo.treinos.feitos}/${resumo.treinos.meta} sessões`, bg: palette.okBg, cor: palette.ok },
-                donut: {
-                    pct: resumo.treinos.pct,
-                    cor: palette.anelTreinos,
-                    valorCentro: `${resumo.treinos.feitos}/${resumo.treinos.meta}`,
-                    subCentro: periodo === 'mes' ? 'no mês' : 'na semana'
-                },
-                linhas: [
-                    resumo.treinos.ultimoTreino
-                        ? `Último: ${resumo.treinos.ultimoTreino.titulo || resumo.treinos.ultimoTreino.rotina_nome || 'Treino'}`
-                        : 'Nenhuma sessão registrada',
-                    resumo.treinos.diasSemTreinar !== null
-                        ? (resumo.treinos.diasSemTreinar === 0 ? 'Treinou hoje' : `Há ${resumo.treinos.diasSemTreinar} dia(s)`)
-                        : 'Comece sua primeira ficha'
-                ],
-                acoes: [
-                    { label: 'Treinar', icone: 'play', onClick: () => onAbrirModulo('treinos', 'ao_vivo'), destaque: true }
-                ]
+                nome: 'Treinos', icone: 'dumbbell',
+                badge: treinos.pct >= 100 ? { txt: 'Meta batida', ...bom } : { txt: `faltam ${treinos.meta - treinos.feitos}`, ...atencao },
+                numero: `${treinos.feitos}/${treinos.meta}`,
+                legenda: periodo === 'mes' ? 'no mês' : 'na semana',
+                visual: <DiasSemana marcados={series.treinoPorDia} hojeIdx={hojeIdx} cor={palette.anelTreinos} palette={palette} />,
+                detalhe: treinos.diasSemTreinar === null
+                    ? 'Nenhuma sessão registrada'
+                    : (treinos.diasSemTreinar === 0 ? 'Treinou hoje' : `Último treino há ${treinos.diasSemTreinar} dia(s)`),
+                acao: { label: 'Treinar', icone: 'play', onClick: () => onAbrirModulo('treinos', 'ao_vivo') }
             },
             dieta: {
-                id: 'dieta',
-                nome: 'Dieta',
-                icone: 'utensils',
-                arte: artes.dieta,
-                badge: resumo.dieta.pctAgua >= 100
-                    ? { txt: 'Água em dia', bg: palette.okBg, cor: palette.ok }
-                    : { txt: `${resumo.dieta.pctAgua}% da água`, bg: palette.warnBg, cor: palette.warn },
-                donut: {
-                    pct: resumo.dieta.pctKcal,
-                    cor: resumo.dieta.kcal > resumo.dieta.metaKcal ? palette.danger : palette.anelTreinos,
-                    valorCentro: `${resumo.dieta.kcal}`,
-                    subCentro: `/${resumo.dieta.metaKcal} kcal`
-                },
-                linhas: [
-                    `Água: ${resumo.dieta.agua} / ${resumo.dieta.metaAgua} ml (${resumo.dieta.pctAgua}%)`,
-                    `${resumo.dieta.kcal} / ${resumo.dieta.metaKcal} kcal (${resumo.dieta.refeicoesQtd} ref.)`
-                ],
-                acoes: [
-                    { label: '+250 ml', icone: 'droplet', onClick: adicionarAguaRapido, destaque: true },
-                    { label: 'Cardápio', icone: 'utensils', onClick: () => onAbrirModulo('dieta', 'cardapio') }
-                ]
+                nome: 'Dieta', icone: 'utensils',
+                badge: dieta.pctAgua >= 100 ? { txt: 'Água em dia', ...bom } : { txt: `${dieta.pctAgua}% da água`, ...atencao },
+                numero: `${dieta.kcal}`,
+                legenda: 'kcal hoje',
+                visual: (
+                    <div className="space-y-1.5">
+                        <Medidor icone="droplet" nome="Água" pct={dieta.pctAgua} texto={`${dieta.agua}/${dieta.metaAgua}`} cor={palette.anelEstudos} palette={palette} />
+                        <Medidor icone="utensils" nome="Kcal" pct={dieta.pctKcal} texto={`${dieta.kcal}/${dieta.metaKcal}`} cor={dieta.kcal > dieta.metaKcal ? palette.danger : palette.anelTreinos} palette={palette} />
+                    </div>
+                ),
+                detalhe: `${dieta.refeicoesQtd} refeição(ões) hoje`,
+                acao: { label: '+250 ml', icone: 'droplet', onClick: adicionarAguaRapido },
+                extra: { label: 'Abrir cardápio', icone: 'utensils', onClick: () => onAbrirModulo('dieta', 'cardapio') }
             },
             compras: {
-                id: 'compras',
-                nome: 'Compras',
-                icone: 'shopping-bag',
-                arte: artes.compras,
-                badge: resumo.compras.vencendoQtd > 0
-                    ? { txt: `${resumo.compras.vencendoQtd} vencendo`, bg: palette.dangerBg, cor: palette.danger }
-                    : { txt: 'Em dia', bg: palette.okBg, cor: palette.ok },
-                donut: {
-                    pct: resumo.compras.pctEstoqueOk,
-                    cor: resumo.compras.vencendoQtd > 0 ? palette.danger : palette.ok,
-                    valorCentro: `${resumo.compras.pctEstoqueOk}%`,
-                    subCentro: 'estoque ok'
-                },
-                linhas: [
-                    `${resumo.compras.itensListaQtd} item(ns) na lista de compras`,
-                    `Mercado: R$ ${dinheiro(resumo.compras.totalMercado)}`
-                ],
-                acoes: [
-                    { label: 'Adicionar item', icone: 'plus', onClick: () => setModalRapido('compra'), destaque: true }
-                ]
+                nome: 'Compras', icone: 'shopping-bag',
+                badge: compras.vencendoQtd > 0 ? { txt: `${compras.vencendoQtd} vencendo`, ...ruim } : { txt: 'Em dia', ...bom },
+                numero: `${compras.itensListaQtd}`,
+                legenda: 'na lista',
+                visual: <BarraPartes palette={palette} rotulo={`${compras.vencendoQtd} de ${compras.qtdLotes} lotes vencendo`} partes={[
+                    { id: 'venc', curto: 'Vencendo', nome: 'Vencendo', valor: compras.vencendoQtd, cor: palette.danger },
+                    { id: 'ok', curto: 'Em dia', nome: 'Estoque em dia', valor: compras.qtdLotes - compras.vencendoQtd, cor: palette.ok }
+                ]} />,
+                detalhe: compras.qtdLotes > 0 ? `${compras.qtdLotes} lote(s) no estoque` : 'Estoque vazio',
+                acao: { label: 'Adicionar item', icone: 'plus', onClick: () => setModalRapido('compra') }
             },
             casa: {
-                id: 'casa',
-                nome: 'Casa',
-                icone: 'home',
-                arte: artes.casa,
-                badge: resumo.casa.atrasadasQtd > 0
-                    ? { txt: `${resumo.casa.atrasadasQtd} atrasada(s)`, bg: palette.dangerBg, cor: palette.danger }
-                    : { txt: 'Em dia', bg: palette.okBg, cor: palette.ok },
-                donut: {
-                    pct: resumo.casa.pctCasaOk,
-                    cor: resumo.casa.atrasadasQtd > 0 ? palette.warn : palette.ok,
-                    valorCentro: `${resumo.casa.pctCasaOk}%`,
-                    subCentro: 'em dia'
-                },
-                linhas: [
-                    resumo.casa.tarefaMaisUrgente
-                        ? `Próxima: ${resumo.casa.tarefaMaisUrgente.nome}`
-                        : 'Sem tarefas cadastradas',
-                    `${resumo.casa.casaComprasPendentes} item(ns) em compras da casa`
-                ],
-                acoes: [
-                    { label: 'Concluir', icone: 'check', onClick: concluirTarefaCasaUrgente, destaque: true }
-                ]
+                nome: 'Casa', icone: 'home',
+                badge: casa.atrasadasQtd > 0 ? { txt: `${casa.atrasadasQtd} atrasada(s)`, ...ruim } : { txt: 'Em dia', ...bom },
+                numero: `${casa.totalTarefas - casa.atrasadasQtd}/${casa.totalTarefas}`,
+                legenda: 'em dia',
+                visual: <BarraPartes palette={palette} rotulo="Tarefas da casa por prazo" partes={[
+                    { id: 'atr', curto: 'Atrasadas', nome: 'Atrasadas', valor: casa.atrasadasQtd, cor: palette.danger },
+                    { id: 'breve', curto: 'Até 2 dias', nome: 'Vencem em até 2 dias', valor: series.casaEmBreve, cor: palette.warn },
+                    { id: 'ok', curto: 'Com folga', nome: 'Com folga', valor: casa.totalTarefas - casa.atrasadasQtd - series.casaEmBreve, cor: palette.ok }
+                ]} />,
+                detalhe: casa.tarefaMaisUrgente ? `Próxima: ${casa.tarefaMaisUrgente.nome}` : 'Sem tarefas cadastradas',
+                acao: casa.tarefaMaisUrgente
+                    ? { label: 'Concluir próxima', icone: 'check', onClick: concluirTarefaCasaUrgente }
+                    : { label: 'Criar tarefa', icone: 'plus', onClick: concluirTarefaCasaUrgente }
             },
             lazer: {
-                id: 'lazer',
-                nome: 'Lazer & Social',
-                icone: 'sparkles',
-                arte: artes.lazer,
-                badge: resumo.lazer.gameplayHojeFeito
-                    ? { txt: 'Jogou hoje', bg: palette.okBg, cor: palette.ok }
-                    : { txt: `${resumo.lazer.rolesMes} rolê(s)/mês`, bg: palette.warnBg, cor: palette.warn },
-                donut: {
-                    pct: resumo.lazer.pctLazer,
-                    cor: palette.anelEstudos,
-                    valorCentro: `${resumo.lazer.pctLazer}%`,
-                    subCentro: 'metas mês'
-                },
-                linhas: [
-                    resumo.lazer.proxRole
-                        ? `Rolê: ${resumo.lazer.proxRole.titulo}`
-                        : `${resumo.lazer.msgsSem} contato(s) na semana`,
-                    resumo.lazer.midiaEmAndamento
-                        ? `Vendo/lendo: ${resumo.lazer.midiaEmAndamento.titulo}`
-                        : `${resumo.lazer.gameplayMes} dia(s) de jogo no mês`
-                ],
-                acoes: [
-                    { label: resumo.lazer.gameplayHojeFeito ? 'Jogado hoje' : 'Marcar jogo', icone: resumo.lazer.gameplayHojeFeito ? 'check' : 'gamepad-2', onClick: alternarGameplayHoje, destaque: true },
-                    { label: 'Rolês', icone: 'users', onClick: () => onAbrirModulo('lazer', 'social') }
-                ]
+                nome: 'Lazer & Social', icone: 'sparkles',
+                badge: lazer.gameplayHojeFeito ? { txt: 'Jogou hoje', ...bom } : { txt: `${lazer.rolesMes} rolê(s)`, ...atencao },
+                numero: `${lazer.gameplayMes}`,
+                legenda: 'dias de jogo',
+                visual: <CalendarioMes marcados={series.diasJogados} diasNoMes={diasNoMes} diaHoje={agoraData.getDate()} cor={palette.anelEstudos} palette={palette} />,
+                detalhe: lazer.proxRole
+                    ? `Rolê: ${lazer.proxRole.titulo}`
+                    : (lazer.midiaEmAndamento ? `Vendo/lendo: ${lazer.midiaEmAndamento.titulo}` : `${lazer.msgsSem} contato(s) na semana`),
+                acao: { label: lazer.gameplayHojeFeito ? 'Jogado' : 'Joguei', icone: lazer.gameplayHojeFeito ? 'check' : 'gamepad-2', onClick: alternarGameplayHoje },
+                extra: { label: 'Abrir rolês', icone: 'users', onClick: () => onAbrirModulo('lazer', 'social') }
             }
         };
 
+        const coresAlerta = { danger: ruim, warn: atencao, ok: bom };
+
         return (
-            <div className="inicio-scope inicio-enter max-w-6xl mx-auto px-4 md:px-7 py-5 sm:py-6 space-y-5">
-                {/* ==================== HERO PULSO DO DIA ==================== */}
-                <section className="inicio-hero p-5 sm:p-6">
-                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                        {/* Esquerda: Saudação + Controles */}
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 flex-1 min-w-0">
+            <div className="inicio-scope inicio-enter max-w-6xl mx-auto px-3 md:px-7 py-4 sm:py-6 space-y-4">
+                {/* ==================== SAUDAÇÃO + AGORA ==================== */}
+                <section className="inicio-hero p-4 sm:p-6 grid gap-4 lg:grid-cols-2 lg:items-center">
+                    <div className="min-w-0 space-y-3">
+                        <div className="flex items-center gap-3">
                             {usarArteTema && (
-                                <div className="inicio-hero-art w-20 h-20 sm:w-24 sm:h-24 shrink-0 overflow-hidden">
-                                    <img src={artes.hero} alt="Central" className="w-full h-full object-cover" />
+                                <div className="inicio-hero-art w-16 h-16 sm:w-20 sm:h-20 shrink-0 overflow-hidden">
+                                    <img src={artes.hero} alt="" className="w-full h-full object-cover" />
                                 </div>
                             )}
-                            <div className="min-w-0 flex-1 space-y-2.5">
-                                <div className="flex flex-wrap items-center gap-2 text-xs font-medium" style={{ color: palette.muted }}>
-                                    <span className="capitalize">{formatarDataExtenso()}</span>
-                                    {casaAtiva && casaAtiva.name && (
-                                        <>
-                                            <span className="opacity-40">/</span>
-                                            <span className="truncate max-w-[180px]">{casaAtiva.name}</span>
-                                        </>
-                                    )}
-                                </div>
+                            <div className="min-w-0 flex-1">
                                 <h1 className="inicio-title text-2xl sm:text-[28px] font-bold tracking-tight leading-tight">
                                     {saudacaoPorHora()}, {membro.nome}
                                 </h1>
-                                <p className="text-sm leading-relaxed max-w-md" style={{ color: palette.muted }}>
-                                    {fraseHero}
+                                <p className="text-xs mt-1" style={{ color: palette.muted }}>
+                                    <span className="inline-block first-letter:uppercase">{formatarDataExtenso()}</span>
+                                    {casaAtiva && casaAtiva.name ? `, ${casaAtiva.name}` : ''}
                                 </p>
+                            </div>
+                            <button type="button" onClick={sair} className="inicio-btn self-start shrink-0 px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5" title="Sair da conta" aria-label="Sair da conta">
+                                <Icon name="log-out" className="w-3.5 h-3.5" />
+                            </button>
+                        </div>
 
-                                {/* Seletor de Período + Organizar + Sair */}
-                                <div className="flex flex-wrap items-center gap-2 pt-1">
-                                    <div className="inicio-segmented inline-flex p-1 gap-0.5">
-                                        {[
-                                            { id: 'hoje', label: 'Hoje' },
-                                            { id: 'semana', label: 'Semana' },
-                                            { id: 'mes', label: 'Mês' }
-                                        ].map((p) => (
-                                            <button
-                                                key={p.id}
-                                                type="button"
-                                                onClick={() => setPeriodo(p.id)}
-                                                className={`inicio-seg-btn px-3.5 py-1 text-xs font-semibold ${periodo === p.id ? 'ativo' : ''}`}
-                                            >
-                                                {p.label}
-                                            </button>
-                                        ))}
-                                    </div>
-
-                                    <button
-                                        type="button"
-                                        onClick={() => setOrganizando((v) => !v)}
-                                        className={`inicio-btn px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 active:scale-[0.98] ${organizando ? 'ativo' : ''}`}
-                                        title="Reordenar cards"
-                                    >
-                                        <Icon name="sliders" className="w-3.5 h-3.5" />
-                                        <span>{organizando ? 'Concluir' : 'Organizar'}</span>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <div className="inicio-segmented inline-flex p-1 gap-0.5">
+                                {[{ id: 'hoje', label: 'Hoje' }, { id: 'semana', label: 'Semana' }, { id: 'mes', label: 'Mês' }].map((p) => (
+                                    <button key={p.id} type="button" onClick={() => setPeriodo(p.id)} className={`inicio-seg-btn px-3.5 py-1 text-xs font-semibold ${periodo === p.id ? 'ativo' : ''}`}>
+                                        {p.label}
                                     </button>
+                                ))}
+                            </div>
+                            <button type="button" onClick={() => setOrganizando((v) => !v)} className={`inicio-btn px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 ${organizando ? 'ativo' : ''}`} title="Reordenar módulos">
+                                <Icon name="sliders" className="w-3.5 h-3.5" />
+                                <span>{organizando ? 'Concluir' : 'Organizar'}</span>
+                            </button>
+                        </div>
 
-                                    <button
-                                        type="button"
-                                        onClick={sair}
-                                        className="inicio-btn px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 active:scale-[0.98]"
-                                        title="Sair da conta"
-                                        aria-label="Sair da conta"
-                                    >
-                                        <Icon name="log-out" className="w-3.5 h-3.5" />
-                                        <span className="hidden sm:inline">Sair</span>
+                        {(timerEstudo || (descansoTreino && !descansoTreino.notificado)) && (
+                            <div className="flex flex-wrap gap-2">
+                                {timerEstudo && (
+                                    <button type="button" onClick={() => onAbrirModulo('estudos', 'painel')} className="inicio-chip min-h-[34px] px-3 py-1 text-xs font-semibold flex items-center gap-1.5">
+                                        <Icon name="clock" className="w-3.5 h-3.5" />
+                                        <span>Estudo {timerEstudo.rodando ? 'em andamento' : 'pausado'}: {timerEstudo.materia_nome || 'Geral'}</span>
                                     </button>
-                                </div>
-
-                                {(timerEstudo || descansoTreino) && (
-                                    <div className="flex flex-wrap gap-2 pt-1">
-                                        {timerEstudo && (
-                                            <button
-                                                type="button"
-                                                onClick={() => onAbrirModulo('estudos', 'painel')}
-                                                className="inicio-chip min-h-[34px] px-3 py-1 text-xs font-semibold flex items-center gap-1.5 active:scale-[0.98]"
-                                            >
-                                                <Icon name="clock" className="w-3.5 h-3.5" />
-                                                <span>Estudo {timerEstudo.rodando ? 'em andamento' : 'pausado'}: {timerEstudo.materia_nome || 'Geral'}</span>
-                                            </button>
-                                        )}
-                                        {descansoTreino && !descansoTreino.notificado && (
-                                            <button
-                                                type="button"
-                                                onClick={() => onAbrirModulo('treinos', 'ao_vivo')}
-                                                className="inicio-chip min-h-[34px] px-3 py-1 text-xs font-semibold flex items-center gap-1.5 active:scale-[0.98]"
-                                            >
-                                                <Icon name="dumbbell" className="w-3.5 h-3.5" />
-                                                <span>Descanso ativo: {descansoTreino.exercicio || 'Treino'}</span>
-                                            </button>
-                                        )}
-                                    </div>
+                                )}
+                                {descansoTreino && !descansoTreino.notificado && (
+                                    <button type="button" onClick={() => onAbrirModulo('treinos', 'ao_vivo')} className="inicio-chip min-h-[34px] px-3 py-1 text-xs font-semibold flex items-center gap-1.5">
+                                        <Icon name="dumbbell" className="w-3.5 h-3.5" />
+                                        <span>Descanso ativo: {descansoTreino.exercicio || 'Treino'}</span>
+                                    </button>
                                 )}
                             </div>
-                        </div>
+                        )}
+                    </div>
 
-                        {/* Direita: 3 Anéis Concêntricos */}
-                        <div className="shrink-0">
-                            <AneisConcentricosHero
-                                aneis={aneisHero}
-                                palette={palette}
-                                onAbrir={(mod) => onAbrirModulo(mod)}
-                            />
-                        </div>
+                    <div className="min-w-0" aria-label="O que pede atenção agora">
+                        <h2 className="inicio-title text-sm font-bold mb-2">Agora</h2>
+                        {alertas.length === 0 ? (
+                            <p className="text-sm flex items-center gap-2" style={{ color: palette.muted }}>
+                                <Icon name="check-circle" className="w-4 h-4 shrink-0" />
+                                Nada urgente. Escolha um módulo abaixo.
+                            </p>
+                        ) : (
+                            <ul className="space-y-1.5">
+                                {alertas.slice(0, 4).map((al) => (
+                                    <li key={al.id}>
+                                        <button type="button" onClick={() => onAbrirModulo(al.modulo, al.subAba)} style={{ background: coresAlerta[al.tipo].bg, color: coresAlerta[al.tipo].cor }} className="inicio-alert-pill w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-left">
+                                            <Icon name={al.icone} className="w-4 h-4 shrink-0" />
+                                            <span className="flex-1 min-w-0 truncate">{al.texto}</span>
+                                            <Icon name="chevron-right" className="w-3.5 h-3.5 opacity-60 shrink-0" />
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
                     </div>
                 </section>
 
-                {/* ==================== FAIXA DE ALERTAS ==================== */}
-                {resumo.alertas.length > 0 && (
-                    <section aria-label="Alertas prioritários" className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-                        {resumo.alertas.map((al) => {
-                            const bg = al.tipo === 'danger' ? palette.dangerBg : (al.tipo === 'warn' ? palette.warnBg : palette.okBg);
-                            const cor = al.tipo === 'danger' ? palette.danger : (al.tipo === 'warn' ? palette.warn : palette.ok);
-                            return (
-                                <button
-                                    key={al.id}
-                                    type="button"
-                                    onClick={() => onAbrirModulo(al.modulo, al.subAba)}
-                                    style={{ background: bg, color: cor }}
-                                    className="inicio-alert-pill shrink-0 flex items-center gap-2 px-3.5 py-2 text-xs font-semibold active:scale-[0.98]"
-                                >
-                                    <Icon name={al.icone} className="w-3.5 h-3.5 shrink-0" />
-                                    <span>{al.texto}</span>
-                                    <Icon name="chevron-right" className="w-3.5 h-3.5 opacity-60 shrink-0" />
-                                </button>
-                            );
-                        })}
-                    </section>
-                )}
-
-                {/* ==================== GRID DOS 8 MÓDULOS ==================== */}
-                <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {/* ==================== MOSAICO DOS 8 MÓDULOS ==================== */}
+                <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                     {ordemCards.map((id, idx) => {
                         const card = cardsMap[id];
                         if (!card) return null;
-
+                        const abrir = () => !organizando && onAbrirModulo(id);
                         return (
-                            <div
-                                key={card.id}
-                                onClick={() => !organizando && onAbrirModulo(card.id)}
-                                role="button"
-                                tabIndex={0}
-                                onKeyDown={(e) => {
-                                    if (!organizando && (e.key === 'Enter' || e.key === ' ')) {
-                                        e.preventDefault();
-                                        onAbrirModulo(card.id);
-                                    }
-                                }}
-                                className="inicio-card overflow-hidden flex flex-col justify-between cursor-pointer group active:scale-[0.99] transition-transform duration-150"
-                            >
-                                {usarArteTema ? (
-                                    <div className={`relative h-24 w-full overflow-hidden ${card.id === 'dieta' ? 'bg-gradient-to-br from-emerald-50 to-lime-100' : ''}`}>
-                                        <img
-                                            src={card.arte}
-                                            alt={card.nome}
-                                            className={`w-full h-full ${card.id === 'dieta' ? 'object-contain p-1.5' : 'object-cover'} transition-transform duration-500 group-hover:scale-105`}
-                                        />
-                                        <div
-                                            className="absolute inset-0"
-                                            style={{
-                                                background: 'linear-gradient(180deg, rgba(15,23,42,0.12) 0%, rgba(15,23,42,0.78) 100%)'
-                                            }}
-                                        />
-                                        <div className="absolute top-2.5 right-2.5 flex items-center gap-1">
-                                            {organizando ? (
-                                                <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                                                    <button
-                                                        type="button"
-                                                        disabled={idx === 0}
-                                                        onClick={() => moverCardOrdem(card.id, -1)}
-                                                        className="w-8 h-8 rounded-lg bg-white/95 text-slate-900 font-bold text-xs flex items-center justify-center disabled:opacity-40"
-                                                        title="Mover antes"
-                                                    >
-                                                        <Icon name="chevron-left" className="w-4 h-4" />
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        disabled={idx === ordemCards.length - 1}
-                                                        onClick={() => moverCardOrdem(card.id, 1)}
-                                                        className="w-8 h-8 rounded-lg bg-white/95 text-slate-900 font-bold text-xs flex items-center justify-center disabled:opacity-40"
-                                                        title="Mover depois"
-                                                    >
-                                                        <Icon name="chevron-right" className="w-4 h-4" />
-                                                    </button>
-                                                </div>
-                                            ) : (
-                                                <span
-                                                    style={{ background: card.badge.bg, color: card.badge.cor }}
-                                                    className="inicio-badge text-[10px] font-bold px-2.5 py-0.5"
-                                                >
-                                                    {card.badge.txt}
-                                                </span>
-                                            )}
-                                        </div>
-                                        <div className="absolute bottom-2.5 left-3.5 right-3.5 flex items-center justify-between text-white">
-                                            <div className="flex items-center gap-2 min-w-0">
-                                                <Icon name={card.icone} className="w-4 h-4 shrink-0" />
-                                                <h2 className="inicio-title text-base sm:text-lg font-bold truncate leading-none">
-                                                    {card.nome}
-                                                </h2>
-                                            </div>
-                                            <Icon name="arrow-right" className="w-4 h-4 opacity-80 group-hover:translate-x-0.5 transition-transform shrink-0" />
-                                        </div>
-                                    </div>
-                                ) : (
-                                    <div className="px-4 pt-4 pb-1 flex items-center justify-between gap-2">
-                                        <div className="flex items-center gap-2.5 min-w-0">
-                                            <span className="w-9 h-9 rounded-xl bg-slate-100 text-[#1d3b3a] flex items-center justify-center shrink-0">
-                                                <Icon name={card.icone} className="w-[18px] h-[18px]" />
-                                            </span>
-                                            <h2 className="inicio-title text-[15px] font-bold truncate" style={{ color: palette.ink }}>
-                                                {card.nome}
-                                            </h2>
-                                        </div>
-                                        {organizando ? (
-                                            <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
-                                                <button
-                                                    type="button"
-                                                    disabled={idx === 0}
-                                                    onClick={() => moverCardOrdem(card.id, -1)}
-                                                    className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center disabled:opacity-35"
-                                                    title="Mover antes"
-                                                >
-                                                    <Icon name="chevron-left" className="w-4 h-4" />
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    disabled={idx === ordemCards.length - 1}
-                                                    onClick={() => moverCardOrdem(card.id, 1)}
-                                                    className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center disabled:opacity-35"
-                                                    title="Mover depois"
-                                                >
-                                                    <Icon name="chevron-right" className="w-4 h-4" />
-                                                </button>
-                                            </div>
-                                        ) : (
-                                            <span
-                                                style={{ background: card.badge.bg, color: card.badge.cor }}
-                                                className="inicio-badge text-[11px] font-semibold px-2.5 py-0.5 shrink-0 whitespace-nowrap"
-                                            >
-                                                {card.badge.txt}
-                                            </span>
-                                        )}
-                                    </div>
-                                )}
-
-                                {/* Corpo: Donut compacto + 2 linhas concisas */}
-                                <div className="p-4 flex items-center gap-3.5 flex-1">
-                                    <DonutCircular
-                                        pct={card.donut.pct}
-                                        cor={card.donut.cor}
-                                        valorCentro={card.donut.valorCentro}
-                                        subCentro={card.donut.subCentro}
-                                        segmentos={card.donut.segmentos}
-                                        palette={palette}
-                                    />
-                                    <div className="min-w-0 flex-1 space-y-1">
-                                        {card.linhas.map((ln, lIdx) => (
-                                            <p
-                                                key={lIdx}
-                                                className={`leading-snug line-clamp-2 tabular-nums ${lIdx === 0 ? 'text-[13px] font-semibold' : 'text-xs font-normal'}`}
-                                                style={{ color: lIdx === 0 ? palette.ink : palette.muted }}
-                                            >
-                                                {ln}
-                                            </p>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                {/* Rodapé: Ações rápidas */}
-                                <div
-                                    className={`px-4 pb-4 flex items-center justify-between gap-2 ${usarArteTema ? 'pt-0' : 'pt-3 border-t border-slate-100'}`}
-                                    onClick={(e) => e.stopPropagation()}
-                                >
-                                    <div className="flex items-center gap-1.5 flex-wrap">
-                                        {card.acoes.map((ac, aIdx) => (
-                                            <button
-                                                key={aIdx}
-                                                type="button"
-                                                onClick={ac.onClick}
-                                                className={`inicio-action-btn px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 active:scale-[0.98] ${ac.destaque ? 'destaque' : ''}`}
-                                            >
-                                                {ac.icone && <Icon name={ac.icone} className="w-3.5 h-3.5 shrink-0" />}
-                                                <span>{ac.label}</span>
-                                            </button>
-                                        ))}
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => !organizando && onAbrirModulo(card.id)}
-                                        className="w-8 h-8 rounded-lg flex items-center justify-center opacity-55 hover:opacity-100 transition-opacity shrink-0"
-                                        title={`Abrir ${card.nome}`}
-                                        aria-label={`Abrir ${card.nome}`}
-                                    >
-                                        <Icon name="chevron-right" className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                            <article key={id} onClick={abrir} className="inicio-card overflow-hidden flex flex-col cursor-pointer min-w-0">
+                                <div className={`relative h-24 sm:h-32 overflow-hidden ${id === 'dieta' ? 'bg-gradient-to-br from-emerald-100 to-lime-200' : ''}`}>
+                                    <img src={artes[id]} alt="" loading="lazy" className={`w-full h-full ${id === 'dieta' ? 'object-contain pt-1 pb-4' : 'object-cover'}`} />
+                                    <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(15,23,42,0) 35%, rgba(15,23,42,0.85) 100%)' }} />
+                                    <span style={{ background: card.badge.bg, color: card.badge.cor }} className="inicio-badge absolute top-2 right-2 text-[10px] font-bold px-2 py-0.5 whitespace-nowrap">
+                                        {card.badge.txt}
+                                    </span>
+                                    <button type="button" onClick={(e) => { e.stopPropagation(); abrir(); }} className="absolute bottom-0 inset-x-0 px-3 pb-2 flex items-center gap-1.5 text-white text-left" aria-label={`Abrir ${card.nome}`}>
+                                        <Icon name={card.icone} className="w-4 h-4 shrink-0" />
+                                        <span className="inicio-nome font-bold text-[15px] sm:text-lg truncate">{card.nome}</span>
                                     </button>
                                 </div>
-                            </div>
+
+                                <div className="p-3 flex-1 flex flex-col gap-2">
+                                    <p className="flex items-baseline gap-1.5 flex-wrap leading-none">
+                                        <span className="text-xl sm:text-2xl font-extrabold tabular-nums" style={{ color: palette.ink }}>{card.numero}</span>
+                                        <span className="text-[11px]" style={{ color: palette.muted }}>{card.legenda}</span>
+                                    </p>
+                                    <div className="min-h-[52px] flex flex-col justify-center">{card.visual}</div>
+                                    <p className="text-[11px] leading-snug line-clamp-2" style={{ color: palette.muted }}>{card.detalhe}</p>
+
+                                    <div className="mt-auto flex gap-1.5" onClick={(e) => e.stopPropagation()}>
+                                        {organizando ? (
+                                            [{ dir: -1, icone: 'chevron-left', nome: 'Mover antes', off: idx === 0 }, { dir: 1, icone: 'chevron-right', nome: 'Mover depois', off: idx === ordemCards.length - 1 }].map((m) => (
+                                                <button key={m.dir} type="button" disabled={m.off} onClick={() => moverCardOrdem(id, m.dir)} className="inicio-action-btn flex-1 min-h-[34px] flex items-center justify-center disabled:opacity-35" aria-label={m.nome} title={m.nome}>
+                                                    <Icon name={m.icone} className="w-4 h-4" />
+                                                </button>
+                                            ))
+                                        ) : (
+                                            <React.Fragment>
+                                                <button type="button" onClick={card.acao.onClick} className="inicio-action-btn destaque flex-1 min-w-0 min-h-[34px] px-2 text-xs font-semibold flex items-center justify-center gap-1.5">
+                                                    <Icon name={card.acao.icone} className="w-3.5 h-3.5 shrink-0" />
+                                                    <span className="truncate">{card.acao.label}</span>
+                                                </button>
+                                                {card.extra && (
+                                                    <button type="button" onClick={card.extra.onClick} className="inicio-action-btn w-[34px] min-h-[34px] shrink-0 flex items-center justify-center" aria-label={card.extra.label} title={card.extra.label}>
+                                                        <Icon name={card.extra.icone} className="w-3.5 h-3.5" />
+                                                    </button>
+                                                )}
+                                            </React.Fragment>
+                                        )}
+                                    </div>
+                                </div>
+                            </article>
                         );
                     })}
                 </section>
