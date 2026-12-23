@@ -125,6 +125,217 @@ const CATALOGO_EXERCICIOS_BASE = [
 
 const DIAS_SEMANA_PT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
+const DICA_RIR = 'RIR (Repetições em Reserva): quantas reps ainda conseguiria fazer com boa técnica. Ex.: RIR 2 = pare quando conseguiria fazer mais 2 repetições.';
+
+const FICHAS_PRONTAS_CATALOGO = [
+    {
+        id: 'ficha_iniciante_fullbody',
+        nivel: 'Iniciante',
+        nome: 'Full Body 3x',
+        frequencia: '3x/semana',
+        objetivo: 'Adaptação neural, aprendizado motor e base de hipertrofia.',
+        agenda: 'Seg (A), Qua (B), Sex (A) — alternando na semana seguinte (B, A, B)',
+        sequencia: ['pronta_ini_a', 'pronta_ini_b'],
+        treinos: [
+            {
+                id: 'pronta_ini_a',
+                label: 'Treino A',
+                subtitulo: '',
+                nome: 'Full Body — Treino A',
+                exercicios: [
+                    { exercicio_id: 'ex_agachamento_livre', nome: 'Agachamento Livre ou Goblet', grupo: 'Pernas', series_padrao: 3, reps_alvo: '8–10', reps_padrao: 8, rir_alvo: '2–3', descanso_seg: 120, descanso_label: '2 min' },
+                    { exercicio_id: 'ex_supino_reto_barra', nome: 'Supino Reto (Barra ou Halteres)', grupo: 'Peito', series_padrao: 3, reps_alvo: '8–10', reps_padrao: 8, rir_alvo: '2–3', descanso_seg: 120, descanso_label: '2 min' },
+                    { exercicio_id: 'ex_puxada_frente', nome: 'Puxada Frontal na Polia', grupo: 'Costas', series_padrao: 3, reps_alvo: '8–12', reps_padrao: 8, rir_alvo: '2', descanso_seg: 120, descanso_label: '2 min' },
+                    { exercicio_id: 'ex_mesa_flexora', nome: 'Mesa Flexora', grupo: 'Pernas', series_padrao: 3, reps_alvo: '10–12', reps_padrao: 10, rir_alvo: '2', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_elevacao_lateral', nome: 'Elevação Lateral com Halteres', grupo: 'Ombros', series_padrao: 3, reps_alvo: '12–15', reps_padrao: 12, rir_alvo: '2', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_panturrilha_em_pe', nome: 'Panturrilha em Pé', grupo: 'Pernas', series_padrao: 3, reps_alvo: '10–15', reps_padrao: 10, rir_alvo: '2', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_prancha', nome: 'Prancha Abdominal', grupo: 'Core', series_padrao: 2, reps_alvo: '30–45 s', reps_padrao: 30, rir_alvo: '—', descanso_seg: 60, descanso_label: '60 s' }
+                ]
+            },
+            {
+                id: 'pronta_ini_b',
+                label: 'Treino B',
+                subtitulo: '',
+                nome: 'Full Body — Treino B',
+                exercicios: [
+                    { exercicio_id: 'ex_stiff', nome: 'Levantamento Terra Romeno (RDL)', grupo: 'Pernas', series_padrao: 3, reps_alvo: '8–10', reps_padrao: 8, rir_alvo: '2–3', descanso_seg: 120, descanso_label: '2 min' },
+                    { exercicio_id: 'ex_supino_inclinado_halter', nome: 'Supino Inclinado com Halteres (ou Flexão)', grupo: 'Peito', series_padrao: 3, reps_alvo: '8–12', reps_padrao: 8, rir_alvo: '2–3', descanso_seg: 120, descanso_label: '2 min' },
+                    { exercicio_id: 'ex_remada_baixa', nome: 'Remada Baixa na Polia', grupo: 'Costas', series_padrao: 3, reps_alvo: '8–12', reps_padrao: 8, rir_alvo: '2', descanso_seg: 120, descanso_label: '2 min' },
+                    { exercicio_id: 'ex_leg_press', nome: 'Leg Press 45°', grupo: 'Pernas', series_padrao: 3, reps_alvo: '10–12', reps_padrao: 10, rir_alvo: '2', descanso_seg: 120, descanso_label: '2 min' },
+                    { exercicio_id: 'ex_desenvolvimento_halter', nome: 'Desenvolvimento com Halteres', grupo: 'Ombros', series_padrao: 2, reps_alvo: '8–10', reps_padrao: 8, rir_alvo: '2', descanso_seg: 120, descanso_label: '2 min' },
+                    { exercicio_id: 'ex_rosca_alternada', nome: 'Rosca Direta com Halteres', grupo: 'Bíceps', series_padrao: 2, reps_alvo: '10–12', reps_padrao: 10, rir_alvo: '2', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_triceps_pulley', nome: 'Tríceps Pulley (Corda)', grupo: 'Tríceps', series_padrao: 2, reps_alvo: '10–12', reps_padrao: 10, rir_alvo: '2', descanso_seg: 90, descanso_label: '90 s' }
+                ]
+            }
+        ]
+    },
+    {
+        id: 'ficha_intermediario_ul',
+        nivel: 'Intermediário',
+        nome: 'Upper / Lower 4x',
+        frequencia: '4x/semana',
+        objetivo: 'Hipertrofia geral com equilíbrio entre tensão mecânica, volume e recuperação.',
+        agenda: 'Seg (Upper A), Ter (Lower A), Qui (Upper B), Sex (Lower B)',
+        sequencia: ['pronta_int_upper_a', 'pronta_int_lower_a', 'pronta_int_upper_b', 'pronta_int_lower_b'],
+        treinos: [
+            {
+                id: 'pronta_int_upper_a',
+                label: 'Upper A',
+                subtitulo: 'Foco Força / Compostos',
+                nome: 'Upper A — Força / Compostos',
+                exercicios: [
+                    { exercicio_id: 'ex_supino_reto_barra', nome: 'Supino Reto com Barra', grupo: 'Peito', series_padrao: 4, reps_alvo: '6–8', reps_padrao: 6, rir_alvo: '2', descanso_seg: 150, descanso_label: '2–3 min' },
+                    { exercicio_id: 'ex_remada_curvada', nome: 'Remada Curvada ou Máquina', grupo: 'Costas', series_padrao: 3, reps_alvo: '6–8', reps_padrao: 6, rir_alvo: '2', descanso_seg: 150, descanso_label: '2–3 min' },
+                    { exercicio_id: 'ex_desenvolvimento_halter', nome: 'Desenvolvimento Militar (Halteres)', grupo: 'Ombros', series_padrao: 2, reps_alvo: '8–10', reps_padrao: 8, rir_alvo: '1–2', descanso_seg: 120, descanso_label: '2 min' },
+                    { exercicio_id: 'ex_puxada_frente', nome: 'Puxada Aberta na Polia', grupo: 'Costas', series_padrao: 3, reps_alvo: '8–12', reps_padrao: 8, rir_alvo: '1–2', descanso_seg: 120, descanso_label: '2 min' },
+                    { exercicio_id: 'ex_elevacao_lateral', nome: 'Elevação Lateral com Halteres', grupo: 'Ombros', series_padrao: 3, reps_alvo: '12–15', reps_padrao: 12, rir_alvo: '1', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_rosca_martelo', nome: 'Rosca Martelo', grupo: 'Bíceps', series_padrao: 3, reps_alvo: '10–12', reps_padrao: 10, rir_alvo: '1', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_triceps_frances', nome: 'Tríceps Francês na Polia', grupo: 'Tríceps', series_padrao: 3, reps_alvo: '10–12', reps_padrao: 10, rir_alvo: '1', descanso_seg: 90, descanso_label: '90 s' }
+                ]
+            },
+            {
+                id: 'pronta_int_lower_a',
+                label: 'Lower A',
+                subtitulo: 'Foco Quadríceps',
+                nome: 'Lower A — Quadríceps',
+                exercicios: [
+                    { exercicio_id: 'ex_agachamento_livre', nome: 'Agachamento Livre', grupo: 'Pernas', series_padrao: 4, reps_alvo: '6–8', reps_padrao: 6, rir_alvo: '2', descanso_seg: 180, descanso_label: '3 min' },
+                    { exercicio_id: 'ex_stiff', nome: 'Levantamento Terra Romeno (RDL)', grupo: 'Pernas', series_padrao: 3, reps_alvo: '8–10', reps_padrao: 8, rir_alvo: '2', descanso_seg: 150, descanso_label: '2–3 min' },
+                    { exercicio_id: 'ex_cadeira_extensora', nome: 'Cadeira Extensora', grupo: 'Pernas', series_padrao: 3, reps_alvo: '10–15', reps_padrao: 10, rir_alvo: '1', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_mesa_flexora', nome: 'Mesa Flexora', grupo: 'Pernas', series_padrao: 3, reps_alvo: '10–12', reps_padrao: 10, rir_alvo: '1', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_panturrilha_em_pe', nome: 'Panturrilha em Pé', grupo: 'Pernas', series_padrao: 4, reps_alvo: '10–15', reps_padrao: 10, rir_alvo: '1', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_abdominal_infra', nome: 'Abdominal Infra (ou Prancha)', grupo: 'Core', series_padrao: 3, reps_alvo: '12–15', reps_padrao: 12, rir_alvo: '1–2', descanso_seg: 75, descanso_label: '60–90 s' }
+                ]
+            },
+            {
+                id: 'pronta_int_upper_b',
+                label: 'Upper B',
+                subtitulo: 'Foco Hipertrofia / Ângulos',
+                nome: 'Upper B — Hipertrofia / Ângulos',
+                exercicios: [
+                    { exercicio_id: 'ex_supino_inclinado_halter', nome: 'Supino Inclinado com Halteres', grupo: 'Peito', series_padrao: 3, reps_alvo: '8–12', reps_padrao: 8, rir_alvo: '1–2', descanso_seg: 120, descanso_label: '2 min' },
+                    { exercicio_id: 'ex_puxada_frente', nome: 'Puxada Neutra (Triângulo)', grupo: 'Costas', series_padrao: 3, reps_alvo: '8–12', reps_padrao: 8, rir_alvo: '1–2', descanso_seg: 120, descanso_label: '2 min' },
+                    { exercicio_id: 'ex_peck_deck', nome: 'Crucifixo na Máquina (Peck Deck)', grupo: 'Peito', series_padrao: 3, reps_alvo: '10–15', reps_padrao: 10, rir_alvo: '1', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_remada_unilateral', nome: 'Remada Unilateral (Serrote)', grupo: 'Costas', series_padrao: 3, reps_alvo: '10–12', reps_padrao: 10, rir_alvo: '1–2', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_elevacao_lateral_polia', nome: 'Elevação Lateral na Polia', grupo: 'Ombros', series_padrao: 3, reps_alvo: '12–15', reps_padrao: 12, rir_alvo: '1', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_crucifixo_inverso', nome: 'Crucifixo Invertido ou Face Pull', grupo: 'Ombros', series_padrao: 2, reps_alvo: '12–15', reps_padrao: 12, rir_alvo: '1', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_rosca_scott', nome: 'Rosca Scott ou Inclinada', grupo: 'Bíceps', series_padrao: 2, reps_alvo: '10–12', reps_padrao: 10, rir_alvo: '1', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_triceps_pulley', nome: 'Tríceps Pulley (Barra Reta)', grupo: 'Tríceps', series_padrao: 2, reps_alvo: '10–12', reps_padrao: 10, rir_alvo: '1', descanso_seg: 90, descanso_label: '90 s' }
+                ]
+            },
+            {
+                id: 'pronta_int_lower_b',
+                label: 'Lower B',
+                subtitulo: 'Foco Posterior e Glúteos',
+                nome: 'Lower B — Posterior e Glúteos',
+                exercicios: [
+                    { exercicio_id: 'ex_stiff', nome: 'Stiff com Barra ou Halteres', grupo: 'Pernas', series_padrao: 3, reps_alvo: '8–10', reps_padrao: 8, rir_alvo: '2', descanso_seg: 150, descanso_label: '2–3 min' },
+                    { exercicio_id: 'ex_leg_press', nome: 'Leg Press 45°', grupo: 'Pernas', series_padrao: 4, reps_alvo: '10–12', reps_padrao: 10, rir_alvo: '1–2', descanso_seg: 150, descanso_label: '2–3 min' },
+                    { exercicio_id: 'ex_afundo', nome: 'Afundo Búlgaro', grupo: 'Pernas', series_padrao: 3, reps_alvo: '8–12', reps_padrao: 8, rir_alvo: '1–2', descanso_seg: 120, descanso_label: '2 min' },
+                    { exercicio_id: 'ex_cadeira_flexora', nome: 'Cadeira Flexora', grupo: 'Pernas', series_padrao: 3, reps_alvo: '10–15', reps_padrao: 10, rir_alvo: '1', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_panturrilha_em_pe', nome: 'Panturrilha no Leg Press (joelho estendido)', grupo: 'Pernas', series_padrao: 4, reps_alvo: '10–15', reps_padrao: 10, rir_alvo: '1', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_abdominal_polia', nome: 'Abdominal Supra na Polia', grupo: 'Core', series_padrao: 3, reps_alvo: '12–15', reps_padrao: 12, rir_alvo: '1', descanso_seg: 90, descanso_label: '90 s' }
+                ]
+            }
+        ]
+    },
+    {
+        id: 'ficha_avancado_ppl',
+        nivel: 'Avançado',
+        nome: 'Push / Pull / Legs 3 ou 6x',
+        frequencia: '3x ou 6x/semana',
+        objetivo: 'Alto volume semanal distribuído com controle de fadiga articular e foco em estabilidade (máquinas/peito apoiado).',
+        agenda: 'Seg (Push), Ter (Pull), Qua (Legs A), Qui (Push), Sex (Pull), Sáb (Legs B), Dom (Descanso) — ou 1 ciclo (3x/sem)',
+        sequencia: ['pronta_ava_push', 'pronta_ava_pull', 'pronta_ava_legs_a', 'pronta_ava_push', 'pronta_ava_pull', 'pronta_ava_legs_b'],
+        treinos: [
+            {
+                id: 'pronta_ava_push',
+                label: 'Push',
+                subtitulo: 'Peito, Ombro Ant./Lat., Tríceps',
+                nome: 'PPL — Push',
+                exercicios: [
+                    { exercicio_id: 'ex_supino_inclinado_halter', nome: 'Supino Inclinado com Halteres', grupo: 'Peito', series_padrao: 3, reps_alvo: '6–10', reps_padrao: 6, rir_alvo: '1–2', descanso_seg: 150, descanso_label: '2–3 min' },
+                    { exercicio_id: 'ex_supino_maquina', nome: 'Supino Reto Máquina', grupo: 'Peito', series_padrao: 3, reps_alvo: '8–12', reps_padrao: 8, rir_alvo: '1', descanso_seg: 120, descanso_label: '2 min' },
+                    { exercicio_id: 'ex_crucifixo_polia', nome: 'Crucifixo na Polia (Cross Over)', grupo: 'Peito', series_padrao: 2, reps_alvo: '12–15', reps_padrao: 12, rir_alvo: '0–1', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_desenvolvimento_maquina', nome: 'Desenvolvimento Máquina', grupo: 'Ombros', series_padrao: 2, reps_alvo: '8–10', reps_padrao: 8, rir_alvo: '1–2', descanso_seg: 120, descanso_label: '2 min' },
+                    { exercicio_id: 'ex_elevacao_lateral', nome: 'Elevação Lateral com Halteres ou Polia', grupo: 'Ombros', series_padrao: 4, reps_alvo: '12–15', reps_padrao: 12, rir_alvo: '0–1', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_triceps_frances', nome: 'Tríceps Francês Unilateral', grupo: 'Tríceps', series_padrao: 3, reps_alvo: '10–12', reps_padrao: 10, rir_alvo: '1', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_triceps_pulley', nome: 'Tríceps Pulley Corda', grupo: 'Tríceps', series_padrao: 2, reps_alvo: '12–15', reps_padrao: 12, rir_alvo: '0–1', descanso_seg: 90, descanso_label: '90 s' }
+                ]
+            },
+            {
+                id: 'pronta_ava_pull',
+                label: 'Pull',
+                subtitulo: 'Costas, Ombro Posterior, Bíceps',
+                nome: 'PPL — Pull',
+                exercicios: [
+                    { exercicio_id: 'ex_puxada_frente', nome: 'Puxada Frontal Aberta', grupo: 'Costas', series_padrao: 3, reps_alvo: '8–10', reps_padrao: 8, rir_alvo: '1–2', descanso_seg: 120, descanso_label: '2 min' },
+                    { exercicio_id: 'ex_remada_maquina', nome: 'Remada Articulada (Peito Apoiado)', grupo: 'Costas', series_padrao: 3, reps_alvo: '8–12', reps_padrao: 8, rir_alvo: '1–2', descanso_seg: 120, descanso_label: '2 min' },
+                    { exercicio_id: 'ex_remada_baixa', nome: 'Remada Baixa Triângulo', grupo: 'Costas', series_padrao: 3, reps_alvo: '10–12', reps_padrao: 10, rir_alvo: '1', descanso_seg: 120, descanso_label: '2 min' },
+                    { exercicio_id: 'ex_crucifixo_inverso', nome: 'Crucifixo Invertido na Máquina', grupo: 'Ombros', series_padrao: 3, reps_alvo: '12–15', reps_padrao: 12, rir_alvo: '0–1', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_rosca_alternada', nome: 'Rosca Inclinada com Halteres', grupo: 'Bíceps', series_padrao: 3, reps_alvo: '8–12', reps_padrao: 8, rir_alvo: '1', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_rosca_polia', nome: 'Rosca Martelo na Polia', grupo: 'Bíceps', series_padrao: 2, reps_alvo: '10–15', reps_padrao: 10, rir_alvo: '0–1', descanso_seg: 90, descanso_label: '90 s' }
+                ]
+            },
+            {
+                id: 'pronta_ava_legs_a',
+                label: 'Legs A',
+                subtitulo: 'Foco Quadríceps',
+                nome: 'PPL — Legs A (Quadríceps)',
+                exercicios: [
+                    { exercicio_id: 'ex_agachamento_livre', nome: 'Agachamento Hack ou Livre', grupo: 'Pernas', series_padrao: 4, reps_alvo: '6–10', reps_padrao: 6, rir_alvo: '1–2', descanso_seg: 180, descanso_label: '3 min' },
+                    { exercicio_id: 'ex_leg_press', nome: 'Leg Press 45°', grupo: 'Pernas', series_padrao: 3, reps_alvo: '10–12', reps_padrao: 10, rir_alvo: '1', descanso_seg: 150, descanso_label: '2–3 min' },
+                    { exercicio_id: 'ex_cadeira_flexora', nome: 'Cadeira Flexora', grupo: 'Pernas', series_padrao: 4, reps_alvo: '10–15', reps_padrao: 10, rir_alvo: '0–1', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_cadeira_extensora', nome: 'Cadeira Extensora', grupo: 'Pernas', series_padrao: 3, reps_alvo: '12–15', reps_padrao: 12, rir_alvo: '0–1', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_panturrilha_em_pe', nome: 'Panturrilha em Pé', grupo: 'Pernas', series_padrao: 3, reps_alvo: '10–15', reps_padrao: 10, rir_alvo: '0–1', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_abdominal_polia', nome: 'Abdominal Supra na Polia', grupo: 'Core', series_padrao: 3, reps_alvo: '12–15', reps_padrao: 12, rir_alvo: '1', descanso_seg: 90, descanso_label: '90 s' }
+                ]
+            },
+            {
+                id: 'pronta_ava_legs_b',
+                label: 'Legs B',
+                subtitulo: 'Foco Posterior e Glúteos',
+                nome: 'PPL — Legs B (Posterior e Glúteos)',
+                exercicios: [
+                    { exercicio_id: 'ex_stiff', nome: 'Levantamento Terra Romeno (RDL)', grupo: 'Pernas', series_padrao: 4, reps_alvo: '8–10', reps_padrao: 8, rir_alvo: '1–2', descanso_seg: 150, descanso_label: '2–3 min' },
+                    { exercicio_id: 'ex_afundo', nome: 'Afundo Búlgaro', grupo: 'Pernas', series_padrao: 3, reps_alvo: '8–12', reps_padrao: 8, rir_alvo: '1–2', descanso_seg: 120, descanso_label: '2 min' },
+                    { exercicio_id: 'ex_mesa_flexora', nome: 'Mesa Flexora', grupo: 'Pernas', series_padrao: 4, reps_alvo: '10–12', reps_padrao: 10, rir_alvo: '0–1', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_cadeira_extensora', nome: 'Cadeira Extensora', grupo: 'Pernas', series_padrao: 3, reps_alvo: '12–15', reps_padrao: 12, rir_alvo: '0–1', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_panturrilha_em_pe', nome: 'Panturrilha no Leg Press (joelho estendido)', grupo: 'Pernas', series_padrao: 3, reps_alvo: '10–15', reps_padrao: 10, rir_alvo: '0–1', descanso_seg: 90, descanso_label: '90 s' },
+                    { exercicio_id: 'ex_abdominal_infra', nome: 'Abdominal Infra (Elevação de Pernas)', grupo: 'Core', series_padrao: 3, reps_alvo: '12–15', reps_padrao: 12, rir_alvo: '1', descanso_seg: 90, descanso_label: '90 s' }
+                ]
+            }
+        ]
+    }
+];
+
+function obterProximoTreinoFicha(ficha, sessoes) {
+    if (!ficha || !Array.isArray(ficha.treinos) || ficha.treinos.length === 0) return null;
+    const seq = Array.isArray(ficha.sequencia) && ficha.sequencia.length > 0
+        ? ficha.sequencia
+        : ficha.treinos.map(t => t.id);
+    const idsSet = new Set(seq);
+    const ultimaSessao = (sessoes || []).find(s => s && s.rotina_id && idsSet.has(s.rotina_id));
+    if (!ultimaSessao) return ficha.treinos[0].id;
+
+    if (ficha.id === 'ficha_avancado_ppl') {
+        if (ultimaSessao.rotina_id === 'pronta_ava_push') return 'pronta_ava_pull';
+        if (ultimaSessao.rotina_id === 'pronta_ava_pull') {
+            const ultimaLegs = (sessoes || []).find(
+                s => s && (s.rotina_id === 'pronta_ava_legs_a' || s.rotina_id === 'pronta_ava_legs_b')
+            );
+            return ultimaLegs && ultimaLegs.rotina_id === 'pronta_ava_legs_a'
+                ? 'pronta_ava_legs_b'
+                : 'pronta_ava_legs_a';
+        }
+        return 'pronta_ava_push';
+    }
+
+    const idx = seq.indexOf(ultimaSessao.rotina_id);
+    if (idx < 0) return ficha.treinos[0].id;
+    return seq[(idx + 1) % seq.length];
+}
+
 function formatarDuracaoSeg(seg) {
     const s = Math.max(0, Math.floor(Number(seg) || 0));
     const h = Math.floor(s / 3600);
@@ -359,6 +570,7 @@ function ModuloTreinos({ user, mostrarToast, executar, sair, descansoTreino: des
     const setDescansoTreino = setDescansoProp || setDescansoLocal;
 
     const [treinoAtivo, setTreinoAtivo] = useState(null);
+    const [fichaProntaAtiva, setFichaProntaAtiva] = useState(null);
     const [modalRotina, setModalRotina] = useState(null);
     const [modalCatalogoEx, setModalCatalogoEx] = useState(null); // callback (ex) => void
     const [modalImportarHevy, setModalImportarHevy] = useState(false);
@@ -373,6 +585,36 @@ function ModuloTreinos({ user, mostrarToast, executar, sair, descansoTreino: des
     const uid = user ? user.uid : null;
     const treinoStorageKey = uid ? `cc2_treino_ativo_${uid}_${escopo}` : null;
     const metaStorageKey = uid ? `cc2_treino_meta_${uid}_${escopo}` : null;
+    const fichaAtivaStorageKey = uid ? `cc2_treino_ficha_ativa_${uid}_${escopo}` : null;
+
+    useEffect(() => {
+        if (!fichaAtivaStorageKey) return;
+        try {
+            const salvo = localStorage.getItem(fichaAtivaStorageKey);
+            setFichaProntaAtiva(salvo ? JSON.parse(salvo) : null);
+        } catch (e) {
+            setFichaProntaAtiva(null);
+        }
+    }, [fichaAtivaStorageKey]);
+
+    const ativarFichaPronta = (fichaId) => {
+        if (!fichaId) {
+            setFichaProntaAtiva(null);
+            if (fichaAtivaStorageKey) {
+                try { localStorage.removeItem(fichaAtivaStorageKey); } catch (e) {}
+            }
+            mostrarToast('Ficha ativa removida.');
+            return;
+        }
+        const ficha = FICHAS_PRONTAS_CATALOGO.find(f => f.id === fichaId);
+        if (!ficha) return;
+        const novo = { fichaId: ficha.id, ativadaEm: new Date().toISOString() };
+        setFichaProntaAtiva(novo);
+        if (fichaAtivaStorageKey) {
+            try { localStorage.setItem(fichaAtivaStorageKey, JSON.stringify(novo)); } catch (e) {}
+        }
+        mostrarToast(`Ficha "${ficha.nome}" ativada!`);
+    };
 
     useEffect(() => {
         if (!metaStorageKey) return;
@@ -586,6 +828,9 @@ function ModuloTreinos({ user, mostrarToast, executar, sair, descansoTreino: des
                 grupo: ex.grupo || 'Outros',
                 superset: ex.superset || '',
                 descanso_seg: Number(ex.descanso_seg) || 90,
+                reps_alvo: ex.reps_alvo || '',
+                rir_alvo: ex.rir_alvo || '',
+                descanso_label: ex.descanso_label || '',
                 series
             };
         }) : [];
@@ -830,6 +1075,9 @@ function ModuloTreinos({ user, mostrarToast, executar, sair, descansoTreino: des
                 {abaAtiva === 'fichas' && (
                     <FichasView
                         rotinas={rotinas}
+                        sessoes={sessoes}
+                        fichaProntaAtiva={fichaProntaAtiva}
+                        onAtivarFicha={ativarFichaPronta}
                         onNova={() => setModalRotina({})}
                         onEditar={(r) => setModalRotina(r)}
                         onExcluir={excluirRotina}
@@ -1472,6 +1720,28 @@ function TreinoAoVivoView({ treinoAtivo, setTreinoAtivo, todosExercicios, histor
                                         )}
                                     </div>
                                     <p className="text-[10px] text-slate-500">{ex.grupo} {hist ? `• Recorde: ${hist.melhorKg} kg` : ''}</p>
+                                    {(ex.reps_alvo || ex.rir_alvo || ex.descanso_label) && (
+                                        <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[10px]">
+                                            {ex.reps_alvo && (
+                                                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">
+                                                    Meta: {ex.reps_alvo} reps
+                                                </span>
+                                            )}
+                                            {ex.rir_alvo && ex.rir_alvo !== '—' && (
+                                                <span
+                                                    className="px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 font-semibold cursor-help"
+                                                    title={DICA_RIR}
+                                                >
+                                                    RIR {ex.rir_alvo}
+                                                </span>
+                                            )}
+                                            {ex.descanso_label && (
+                                                <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">
+                                                    Descanso: {ex.descanso_label}
+                                                </span>
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                             <div className="flex items-center gap-1 shrink-0">
@@ -1588,43 +1858,276 @@ function TreinoAoVivoView({ treinoAtivo, setTreinoAtivo, todosExercicios, histor
     );
 }
 
-function FichasView({ rotinas, onNova, onEditar, onExcluir, onIniciar }) {
+function FichasView({ rotinas, sessoes, fichaProntaAtiva, onAtivarFicha, onNova, onEditar, onExcluir, onIniciar }) {
+    const fichaAtivaObj = useMemo(() => {
+        if (!fichaProntaAtiva || !fichaProntaAtiva.fichaId) return null;
+        return FICHAS_PRONTAS_CATALOGO.find(f => f.id === fichaProntaAtiva.fichaId) || null;
+    }, [fichaProntaAtiva]);
+
+    const [nivelSelecionado, setNivelSelecionado] = useState(() => (fichaAtivaObj ? fichaAtivaObj.nivel : 'Iniciante'));
+    const [treinosExpandidos, setTreinosExpandidos] = useState({});
+    const [mostrarDicaRIR, setMostrarDicaRIR] = useState(false);
+
+    useEffect(() => {
+        if (fichaAtivaObj && fichaAtivaObj.nivel) {
+            setNivelSelecionado(fichaAtivaObj.nivel);
+        }
+    }, [fichaAtivaObj && fichaAtivaObj.id]);
+
+    const fichaExibida = FICHAS_PRONTAS_CATALOGO.find(f => f.nivel === nivelSelecionado) || FICHAS_PRONTAS_CATALOGO[0];
+    const isFichaExibidaAtiva = Boolean(fichaAtivaObj && fichaAtivaObj.id === fichaExibida.id);
+
+    const proximoTreinoIdAtivo = useMemo(() => {
+        if (!fichaAtivaObj) return null;
+        return obterProximoTreinoFicha(fichaAtivaObj, sessoes);
+    }, [fichaAtivaObj, sessoes]);
+
+    const proximoTreinoObjAtivo = useMemo(() => {
+        if (!fichaAtivaObj || !proximoTreinoIdAtivo) return null;
+        return fichaAtivaObj.treinos.find(t => t.id === proximoTreinoIdAtivo) || fichaAtivaObj.treinos[0];
+    }, [fichaAtivaObj, proximoTreinoIdAtivo]);
+
+    const toggleExpandir = (treinoId) => {
+        setTreinosExpandidos(prev => ({ ...prev, [treinoId]: !prev[treinoId] }));
+    };
+
+    const niveis = ['Iniciante', 'Intermediário', 'Avançado'];
+
     return (
-        <div className="space-y-4">
-            <div className="flex justify-between items-center">
-                <p className="text-xs text-slate-500">Monte suas fichas (Treino A, B, C...) para iniciar com 1 clique.</p>
-                <button onClick={onNova} className="neu-pill-lime px-4 py-2 rounded-full text-xs font-bold">+ Nova Ficha</button>
-            </div>
-            {rotinas.length === 0 ? (
-                <div className="bg-white rounded-3xl p-8 text-center text-xs text-slate-500">Nenhuma ficha criada ainda.</div>
-            ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {rotinas.map(r => (
-                        <div key={r.id} className="bg-white rounded-3xl p-5 flex flex-col justify-between space-y-4">
-                            <div>
-                                <div className="flex items-start justify-between gap-2">
-                                    <h3 className="text-base font-bold text-slate-800">{r.nome}</h3>
-                                    <div className="flex gap-2 text-xs">
-                                        <button onClick={() => onEditar(r)} className="text-violet-700 font-semibold hover:underline">Editar</button>
-                                        <button onClick={() => onExcluir(r)} className="text-rose-600 font-semibold hover:underline">Excluir</button>
-                                    </div>
-                                </div>
-                                <ul className="mt-3 space-y-1">
-                                    {(r.exercicios || []).map((ex, i) => (
-                                        <li key={i} className="text-xs text-slate-600 flex justify-between">
-                                            <span className="truncate">{ex.nome}</span>
-                                            <span className="text-slate-400 shrink-0 ml-2">{ex.series_padrao || 3} séries</span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                            <button onClick={() => onIniciar(r)} className="w-full neu-pill-lime py-2.5 rounded-2xl text-xs font-bold">
-                                Iniciar Ficha
-                            </button>
-                        </div>
-                    ))}
+        <div className="space-y-6 min-w-0">
+            {/* Seção Fichas Prontas */}
+            <section className="space-y-4 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                        <h2 className="text-base font-bold text-slate-800">Fichas de Treino Prontas</h2>
+                        <p className="text-xs text-slate-500">Modelos baseados em evidências científicas, prontos para iniciar.</p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setMostrarDicaRIR(v => !v)}
+                        className="neu-icon-btn px-3 py-1.5 rounded-full text-[11px] font-bold text-violet-700"
+                        title={DICA_RIR}
+                    >
+                        {mostrarDicaRIR ? 'Ocultar dica RIR' : 'O que é RIR?'}
+                    </button>
                 </div>
-            )}
+
+                {mostrarDicaRIR && (
+                    <div className="bg-violet-50 border border-violet-200 rounded-2xl p-3 text-xs text-violet-900 break-words">
+                        <strong>RIR (Repetições em Reserva):</strong> {DICA_RIR.replace('RIR (Repetições em Reserva): ', '')}
+                    </div>
+                )}
+
+                {fichaAtivaObj && proximoTreinoObjAtivo && (
+                    <div className="bg-emerald-50 border border-emerald-200 rounded-3xl p-4 flex flex-wrap items-center justify-between gap-3">
+                        <div className="min-w-0">
+                            <p className="text-[11px] font-bold text-emerald-800 uppercase tracking-wide">Ficha ativa: {fichaAtivaObj.nome}</p>
+                            <p className="text-sm font-bold text-slate-800 break-words">
+                                Próximo treino sugerido: {proximoTreinoObjAtivo.label}
+                                {proximoTreinoObjAtivo.subtitulo ? ` — ${proximoTreinoObjAtivo.subtitulo}` : ''}
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => onIniciar(proximoTreinoObjAtivo)}
+                            className="neu-pill-lime px-4 py-2 rounded-full text-xs font-bold shrink-0"
+                        >
+                            Começar treino
+                        </button>
+                    </div>
+                )}
+
+                <div className="flex flex-wrap gap-2">
+                    {niveis.map(n => {
+                        const ativo = nivelSelecionado === n;
+                        return (
+                            <button
+                                key={n}
+                                type="button"
+                                onClick={() => setNivelSelecionado(n)}
+                                className={`px-3.5 py-2 rounded-full text-xs font-bold transition ${ativo ? 'neu-pill-lime' : 'neu-icon-btn text-slate-700'}`}
+                            >
+                                {n}
+                            </button>
+                        );
+                    })}
+                </div>
+
+                <div className="bg-white rounded-3xl p-4 sm:p-5 space-y-4 min-w-0">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-800">
+                                    {fichaExibida.nivel}
+                                </span>
+                                <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                                    {fichaExibida.frequencia}
+                                </span>
+                                {isFichaExibidaAtiva && (
+                                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                                        Ficha ativa ✓
+                                    </span>
+                                )}
+                            </div>
+                            <h3 className="text-base font-bold text-slate-800 break-words">{fichaExibida.nome}</h3>
+                            <p className="text-xs text-slate-600 break-words">{fichaExibida.objetivo}</p>
+                            {fichaExibida.agenda && (
+                                <p className="text-[11px] text-slate-500 break-words">
+                                    <strong>Agenda sugerida:</strong> {fichaExibida.agenda}
+                                </p>
+                            )}
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => onAtivarFicha && onAtivarFicha(isFichaExibidaAtiva ? null : fichaExibida.id)}
+                            className={`px-4 py-2 rounded-full text-xs font-bold shrink-0 ${isFichaExibidaAtiva ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'neu-icon-btn text-slate-800'}`}
+                        >
+                            {isFichaExibidaAtiva ? 'Ficha ativa ✓ (desativar)' : 'Ativar ficha'}
+                        </button>
+                    </div>
+
+                    <p className="text-[11px] text-slate-500 break-words">
+                        Dica rápida: <strong>RIR 2</strong> = pare quando conseguiria fazer mais 2 repetições com boa técnica.
+                    </p>
+
+                    <div className="space-y-3">
+                        {fichaExibida.treinos.map(t => {
+                            const totalSeries = t.exercicios.reduce((acc, ex) => acc + (Number(ex.series_padrao) || 0), 0);
+                            const expandido = Boolean(treinosExpandidos[t.id]);
+                            const ehProximo = isFichaExibidaAtiva && proximoTreinoIdAtivo === t.id;
+                            return (
+                                <div
+                                    key={t.id}
+                                    className={`rounded-2xl p-3.5 sm:p-4 space-y-3 border min-w-0 ${ehProximo ? 'bg-emerald-50/70 border-emerald-300' : 'bg-slate-50/80 border-slate-200/80'}`}
+                                >
+                                    <div className="flex flex-wrap items-center justify-between gap-2.5">
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <h4 className="text-sm font-bold text-slate-800 break-words">{t.label}</h4>
+                                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200">
+                                                    {totalSeries} séries
+                                                </span>
+                                                <span className="text-[10px] font-semibold text-slate-500">
+                                                    {t.exercicios.length} exercícios
+                                                </span>
+                                                {ehProximo && (
+                                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">
+                                                        Próximo sugerido
+                                                    </span>
+                                                )}
+                                            </div>
+                                            {t.subtitulo && (
+                                                <p className="text-[11px] text-slate-500 mt-0.5 break-words">{t.subtitulo}</p>
+                                            )}
+                                        </div>
+                                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                            <button
+                                                type="button"
+                                                onClick={() => toggleExpandir(t.id)}
+                                                className="neu-icon-btn px-3 py-1.5 rounded-full text-[11px] font-bold text-slate-700"
+                                            >
+                                                {expandido ? 'Ocultar' : 'Ver exercícios'}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => onIniciar(t)}
+                                                className="neu-pill-lime px-3.5 py-1.5 rounded-full text-[11px] font-bold"
+                                            >
+                                                Começar treino
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {expandido && (
+                                        <div className="space-y-2 pt-2 border-t border-slate-200/80">
+                                            {t.exercicios.map((ex, idx) => (
+                                                <div
+                                                    key={`${t.id}_${idx}`}
+                                                    className="bg-white rounded-xl p-2.5 border border-slate-200/70 flex flex-wrap items-center justify-between gap-2 min-w-0"
+                                                >
+                                                    <div className="min-w-0 flex-1">
+                                                        <p className="text-xs font-bold text-slate-800 break-words">{ex.nome}</p>
+                                                        <p className="text-[10px] text-slate-500">{ex.grupo}</p>
+                                                    </div>
+                                                    <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                                                        <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">
+                                                            {ex.series_padrao}× {ex.reps_alvo}
+                                                        </span>
+                                                        <span
+                                                            className="px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 font-semibold cursor-help"
+                                                            title={DICA_RIR}
+                                                        >
+                                                            RIR {ex.rir_alvo}
+                                                        </span>
+                                                        <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">
+                                                            {ex.descanso_label}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+
+                    <details className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 text-xs text-slate-600">
+                        <summary className="font-bold text-slate-700 cursor-pointer">
+                            Nota: Dupla Progressão e Deload (informativo)
+                        </summary>
+                        <div className="mt-2 space-y-1.5 text-[11px] leading-relaxed">
+                            <p>
+                                <strong>Dupla Progressão:</strong> mantenha a carga até atingir o limite superior de repetições em todas as séries dentro do RIR alvo. Ao conseguir, suba cerca de <strong>2,5%–5%</strong> em compostos ou o menor incremento disponível em halteres/isoladores.
+                            </p>
+                            <p>
+                                <strong>Deload (recuperação):</strong> para intermediários e avançados, considere a cada <strong>6–8 semanas</strong> reduzir as séries pela metade (50%) e manter <strong>RIR 3–4</strong>. Para qualquer nível, antecipe se houver queda de performance por 2 sessões seguidas ou desconforto articular persistente.
+                            </p>
+                        </div>
+                    </details>
+                </div>
+            </section>
+
+            {/* Minhas Fichas (existente) */}
+            <section className="space-y-4 min-w-0">
+                <div className="flex flex-wrap justify-between items-center gap-2">
+                    <div>
+                        <h2 className="text-base font-bold text-slate-800">Minhas Fichas</h2>
+                        <p className="text-xs text-slate-500">Monte suas fichas (Treino A, B, C...) para iniciar com 1 clique.</p>
+                    </div>
+                    <button onClick={onNova} className="neu-pill-lime px-4 py-2 rounded-full text-xs font-bold">+ Nova Ficha</button>
+                </div>
+                {rotinas.length === 0 ? (
+                    <div className="bg-white rounded-3xl p-8 text-center text-xs text-slate-500">Nenhuma ficha criada ainda.</div>
+                ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {rotinas.map(r => (
+                            <div key={r.id} className="bg-white rounded-3xl p-5 flex flex-col justify-between space-y-4">
+                                <div>
+                                    <div className="flex items-start justify-between gap-2">
+                                        <h3 className="text-base font-bold text-slate-800">{r.nome}</h3>
+                                        <div className="flex gap-2 text-xs">
+                                            <button onClick={() => onEditar(r)} className="text-violet-700 font-semibold hover:underline">Editar</button>
+                                            <button onClick={() => onExcluir(r)} className="text-rose-600 font-semibold hover:underline">Excluir</button>
+                                        </div>
+                                    </div>
+                                    <ul className="mt-3 space-y-1">
+                                        {(r.exercicios || []).map((ex, i) => (
+                                            <li key={i} className="text-xs text-slate-600 flex justify-between">
+                                                <span className="truncate">{ex.nome}</span>
+                                                <span className="text-slate-400 shrink-0 ml-2">{ex.series_padrao || 3} séries</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                                <button onClick={() => onIniciar(r)} className="w-full neu-pill-lime py-2.5 rounded-2xl text-xs font-bold">
+                                    Iniciar Ficha
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </section>
         </div>
     );
 }
