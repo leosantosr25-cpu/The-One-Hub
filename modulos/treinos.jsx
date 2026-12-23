@@ -30,6 +30,573 @@ const SUPERSET_GRUPOS = {
 };
 const PROXIMO_SUPERSET = { '': 'A', A: 'B', B: 'C', C: 'D', D: '' };
 
+const TREINOS_CSS = `
+.tr-scope {
+    --tr-page: #eef2f1;
+    --tr-card: #ffffff;
+    --tr-card-alt: #f3f6f5;
+    --tr-ink: #0f172a;
+    --tr-muted: #52606d;
+    --tr-accent: var(--primary, #1d3b3a);
+    --tr-on-accent: #ffffff;
+    --tr-done: #1f7a5a;
+    --tr-done-soft: #e3f3ec;
+    --tr-rest: #b7791f;
+    --tr-rest-soft: #fbf0dc;
+    --tr-hero-bg: linear-gradient(135deg, #1d3b3a 0%, #2b5654 60%, #3f7471 100%);
+    --tr-hero-ink: #ffffff;
+    --tr-hero-muted: rgba(255, 255, 255, 0.78);
+    --tr-cta-bg: #ffffff;
+    --tr-cta-ink: #1d3b3a;
+    --tr-line: #d3dcda;
+    --tr-bw: 1px;
+    --tr-radius: 24px;
+    --tr-radius-sm: 16px;
+    --tr-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 10px 24px -14px rgba(29, 59, 58, 0.35);
+    --tr-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+    --tr-lv1: #2f8f83;
+    --tr-lv2: #2b5c7a;
+    --tr-lv3: #b0623a;
+}
+body:not(.tema-comic):not(.tema-aventura):not(.tema-gumball) .tr-scope {
+    background: var(--tr-page);
+}
+body.tema-comic .tr-scope {
+    --tr-card: var(--bone);
+    --tr-card-alt: var(--sand);
+    --tr-ink: var(--ink);
+    --tr-muted: var(--graphite);
+    --tr-accent: var(--ochre);
+    --tr-on-accent: var(--ink);
+    --tr-done: var(--blue);
+    --tr-done-soft: #d6e4ee;
+    --tr-rest: var(--ochre);
+    --tr-rest-soft: #f3dfae;
+    --tr-hero-bg: var(--graphite);
+    --tr-hero-ink: var(--bone);
+    --tr-hero-muted: var(--sand);
+    --tr-cta-bg: var(--ochre);
+    --tr-cta-ink: var(--ink);
+    --tr-line: var(--ink);
+    --tr-bw: 3px;
+    --tr-radius: 6px 3px 7px 2px / 3px 7px 3px 6px;
+    --tr-radius-sm: 4px;
+    --tr-shadow: 5px 5px 0 var(--ink);
+    --tr-shadow-sm: 3px 3px 0 var(--ink);
+    --tr-lv1: var(--blue);
+    --tr-lv2: var(--ochre);
+    --tr-lv3: #b23a2a;
+}
+body.tema-aventura .tr-scope {
+    --tr-card: var(--paper);
+    --tr-card-alt: var(--mint);
+    --tr-ink: var(--ink);
+    --tr-muted: var(--ink-soft);
+    --tr-accent: var(--sun);
+    --tr-on-accent: var(--ink);
+    --tr-done: var(--grass);
+    --tr-done-soft: #dcf5dc;
+    --tr-rest: var(--orange);
+    --tr-rest-soft: #ffe6cc;
+    --tr-hero-bg: var(--sky);
+    --tr-hero-ink: var(--ink);
+    --tr-hero-muted: var(--ink-soft);
+    --tr-cta-bg: var(--sun);
+    --tr-cta-ink: var(--ink);
+    --tr-line: var(--ink);
+    --tr-bw: 3px;
+    --tr-radius: 22px 28px 20px 30px / 28px 20px 30px 22px;
+    --tr-radius-sm: 16px;
+    --tr-shadow: 4px 4px 0 var(--ink);
+    --tr-shadow-sm: 3px 3px 0 var(--ink);
+    --tr-lv1: var(--grass);
+    --tr-lv2: var(--sky);
+    --tr-lv3: var(--coral);
+}
+body.tema-gumball .tr-scope {
+    --tr-card: #ffffff;
+    --tr-card-alt: var(--gb-surface-alt);
+    --tr-ink: var(--gb-ink);
+    --tr-muted: var(--gb-muted);
+    --tr-accent: var(--gb-yellow);
+    --tr-on-accent: var(--gb-ink);
+    --tr-done: var(--gb-green);
+    --tr-done-soft: #dcfce7;
+    --tr-rest: var(--gb-orange);
+    --tr-rest-soft: #ffedd5;
+    --tr-hero-bg: linear-gradient(135deg, var(--gb-blue) 0%, var(--gb-cyan) 100%);
+    --tr-hero-ink: var(--gb-ink);
+    --tr-hero-muted: rgba(20, 27, 45, 0.78);
+    --tr-cta-bg: var(--gb-yellow);
+    --tr-cta-ink: var(--gb-ink);
+    --tr-line: var(--gb-ink);
+    --tr-bw: 2px;
+    --tr-radius: 20px;
+    --tr-radius-sm: 14px;
+    --tr-shadow: 3px 3px 0 var(--gb-ink);
+    --tr-shadow-sm: 2px 2px 0 var(--gb-ink);
+    --tr-lv1: var(--gb-green);
+    --tr-lv2: var(--gb-blue);
+    --tr-lv3: var(--gb-pink);
+}
+
+.tr-surface {
+    background: var(--tr-card);
+    color: var(--tr-ink);
+    border: var(--tr-bw) solid var(--tr-line);
+    border-radius: var(--tr-radius);
+    box-shadow: var(--tr-shadow);
+    min-width: 0;
+}
+.tr-alt {
+    background: var(--tr-card-alt);
+    color: var(--tr-ink);
+    border-radius: var(--tr-radius-sm);
+    min-width: 0;
+}
+
+.tr-hero {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 1fr;
+    background: var(--tr-hero-bg);
+    color: var(--tr-hero-ink);
+    border: var(--tr-bw) solid var(--tr-line);
+    border-radius: var(--tr-radius);
+    box-shadow: var(--tr-shadow);
+    min-width: 0;
+}
+.tr-hero-body {
+    position: relative;
+    z-index: 2;
+    min-width: 0;
+}
+.tr-hero-muted {
+    color: var(--tr-hero-muted);
+}
+.tr-hero-deco {
+    position: absolute;
+    right: -18px;
+    top: 50%;
+    transform: translateY(-50%) rotate(-12deg);
+    opacity: 0.12;
+    pointer-events: none;
+    z-index: 1;
+    color: #ffffff;
+}
+body.tema-comic .tr-hero-deco,
+body.tema-aventura .tr-hero-deco,
+body.tema-gumball .tr-hero-deco {
+    display: none;
+}
+
+.tr-art {
+    display: none;
+    background-repeat: no-repeat;
+    background-size: cover;
+}
+body.tema-comic .tr-art {
+    display: block;
+    background-image: url('art/treinos.jpg');
+}
+body.tema-aventura .tr-art {
+    display: block;
+    background-image: url('art/aventura/treinos.jpg');
+}
+body.tema-gumball .tr-art {
+    display: block;
+    background-image: url('art/gumball/treinos.jpg');
+}
+
+.tr-hero-art {
+    min-height: 160px;
+    order: -1;
+    -webkit-mask-image: linear-gradient(to bottom, #000 68%, transparent);
+    mask-image: linear-gradient(to bottom, #000 68%, transparent);
+}
+@media (min-width: 768px) {
+    body.tema-comic .tr-hero,
+    body.tema-aventura .tr-hero,
+    body.tema-gumball .tr-hero {
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    }
+    .tr-hero-art {
+        order: 2;
+        min-height: 100%;
+        -webkit-mask-image: linear-gradient(to left, #000 70%, transparent);
+        mask-image: linear-gradient(to left, #000 70%, transparent);
+    }
+}
+
+body.tema-comic .tr-art--hero { background-position: 55% 30%; }
+body.tema-aventura .tr-art--hero { background-position: 62% 55%; }
+body.tema-gumball .tr-art--hero { background-position: 50% 55%; }
+
+.tr-level-art {
+    height: 56px;
+    background-size: 220%;
+}
+body.tema-comic .tr-art--lv1 { background-position: 15% 18%; }
+body.tema-aventura .tr-art--lv1 { background-position: 15% 85%; }
+body.tema-gumball .tr-art--lv1 { background-position: 18% 40%; }
+
+body.tema-comic .tr-art--lv2 { background-position: 55% 32%; }
+body.tema-aventura .tr-art--lv2 { background-position: 62% 62%; }
+body.tema-gumball .tr-art--lv2 { background-position: 50% 55%; }
+
+body.tema-comic .tr-art--lv3 { background-position: 18% 78%; }
+body.tema-aventura .tr-art--lv3 { background-position: 80% 12%; }
+body.tema-gumball .tr-art--lv3 { background-position: 85% 58%; }
+
+.tr-hero-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+    white-space: nowrap;
+}
+body.tema-comic .tr-hero-chip,
+body.tema-aventura .tr-hero-chip,
+body.tema-gumball .tr-hero-chip {
+    background: var(--tr-card);
+    color: var(--tr-ink);
+    border: 2px solid var(--tr-line);
+}
+
+.tr-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 52px;
+    width: 100%;
+    padding: 0 18px;
+    font-weight: 800;
+    font-size: 15px;
+    background: var(--tr-cta-bg);
+    color: var(--tr-cta-ink);
+    border: var(--tr-bw) solid transparent;
+    border-radius: var(--tr-radius-sm);
+    box-shadow: var(--tr-shadow-sm);
+}
+body.tema-comic .tr-cta,
+body.tema-aventura .tr-cta,
+body.tema-gumball .tr-cta {
+    border-color: var(--tr-line);
+}
+
+.tr-btn-accent {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    background: var(--tr-accent);
+    color: var(--tr-on-accent);
+    border: var(--tr-bw) solid var(--tr-line);
+    border-radius: 999px;
+    min-height: 40px;
+    padding: 0 14px;
+    font-weight: 800;
+    font-size: 12px;
+    box-shadow: var(--tr-shadow-sm);
+    white-space: nowrap;
+}
+body.tema-comic .tr-btn-accent,
+body.tema-aventura .tr-btn-accent,
+body.tema-gumball .tr-btn-accent {
+    border-radius: var(--tr-radius-sm);
+}
+
+.tr-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    background: var(--tr-card);
+    color: var(--tr-ink);
+    border: var(--tr-bw) solid var(--tr-line);
+    border-radius: 999px;
+    min-height: 40px;
+    padding: 0 14px;
+    font-weight: 700;
+    font-size: 12px;
+    box-shadow: var(--tr-shadow-sm);
+    white-space: nowrap;
+}
+body.tema-comic .tr-btn-ghost,
+body.tema-aventura .tr-btn-ghost,
+body.tema-gumball .tr-btn-ghost {
+    border-radius: var(--tr-radius-sm);
+}
+
+.tr-hero-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 48px;
+    padding: 0 16px;
+    font-weight: 700;
+    font-size: 14px;
+    border-radius: var(--tr-radius-sm);
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    white-space: nowrap;
+}
+body.tema-comic .tr-hero-ghost,
+body.tema-aventura .tr-hero-ghost,
+body.tema-gumball .tr-hero-ghost {
+    background: var(--tr-card);
+    color: var(--tr-ink);
+    border: var(--tr-bw) solid var(--tr-line);
+    box-shadow: var(--tr-shadow-sm);
+}
+
+.tr-press {
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.tr-press:active {
+    transform: scale(0.97);
+}
+body.tema-comic .tr-press:active,
+body.tema-aventura .tr-press:active,
+body.tema-gumball .tr-press:active {
+    transform: translate(2px, 2px);
+    box-shadow: none !important;
+}
+
+.tr-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--tr-card-alt);
+    color: var(--tr-ink);
+    white-space: nowrap;
+}
+.tr-chip--rir {
+    background: color-mix(in srgb, var(--tr-accent) 20%, var(--tr-card));
+    color: var(--tr-ink);
+}
+.tr-chip--rest {
+    background: var(--tr-rest-soft);
+    color: var(--tr-ink);
+}
+
+.tr-level {
+    position: relative;
+    overflow: hidden;
+    min-width: 0;
+    text-align: left;
+    border: var(--tr-bw) solid var(--tr-line);
+    border-radius: var(--tr-radius-sm);
+    background: var(--tr-card);
+    color: var(--tr-ink);
+    box-shadow: var(--tr-shadow-sm);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.tr-level[data-sel="1"] {
+    transform: translateY(-2px);
+    outline: 3px solid var(--tr-lvc);
+    outline-offset: -3px;
+}
+.tr-stripe {
+    border-left: 6px solid var(--tr-lvc) !important;
+}
+
+.tr-acc {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.22s ease;
+}
+.tr-acc[data-open="1"] {
+    grid-template-rows: 1fr;
+}
+.tr-acc > div {
+    overflow: hidden;
+    min-height: 0;
+}
+
+.tr-track {
+    height: 10px;
+    border-radius: 999px;
+    background: var(--tr-card-alt);
+    overflow: hidden;
+}
+.tr-fill {
+    height: 100%;
+    border-radius: inherit;
+    background: var(--tr-done);
+    transition: width 0.3s ease;
+}
+.tr-fill--rest {
+    background: var(--tr-rest);
+    transition: width 0.5s linear;
+}
+.tr-hero .tr-track {
+    background: rgba(255, 255, 255, 0.22);
+}
+.tr-hero .tr-fill {
+    background: #ffffff;
+}
+body.tema-comic .tr-hero .tr-track,
+body.tema-aventura .tr-hero .tr-track,
+body.tema-gumball .tr-hero .tr-track {
+    background: var(--tr-card);
+    border: 2px solid var(--tr-line);
+}
+body.tema-comic .tr-hero .tr-fill,
+body.tema-aventura .tr-hero .tr-fill,
+body.tema-gumball .tr-hero .tr-fill {
+    background: var(--tr-cta-bg);
+}
+
+.tr-set {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 0.8fr) auto;
+    gap: 6px;
+    align-items: center;
+    padding: 6px;
+    border-radius: var(--tr-radius-sm);
+    transition: background-color 0.18s ease;
+}
+.tr-set.is-done {
+    background: var(--tr-done-soft);
+    box-shadow: inset 4px 0 0 var(--tr-done);
+}
+.tr-check {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--tr-card-alt);
+    color: var(--tr-muted);
+    border: var(--tr-bw) solid transparent;
+    flex-shrink: 0;
+}
+body.tema-comic .tr-check,
+body.tema-aventura .tr-check,
+body.tema-gumball .tr-check {
+    border-color: var(--tr-line);
+}
+.tr-check.is-done {
+    background: var(--tr-done);
+    color: #ffffff;
+    border-color: transparent;
+    animation: trPop 0.28s ease;
+}
+body.tema-comic .tr-check.is-done,
+body.tema-aventura .tr-check.is-done,
+body.tema-gumball .tr-check.is-done {
+    border-color: var(--tr-line);
+}
+.tr-check--static.is-done {
+    animation: none;
+}
+
+.tr-rest {
+    background: var(--tr-rest-soft);
+    color: var(--tr-ink);
+    border: var(--tr-bw) solid var(--tr-line);
+    border-radius: var(--tr-radius);
+    box-shadow: var(--tr-shadow-sm);
+}
+.tr-rest-num {
+    font-size: 32px;
+    line-height: 1;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--tr-ink);
+}
+.tr-num {
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+}
+.tr-scope .tr-input {
+    font-size: 16px;
+    min-width: 0;
+    width: 100%;
+    text-align: center;
+    font-weight: 800;
+    min-height: 40px;
+}
+
+.tr-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+}
+.tr-dot.is-on {
+    background: #ffffff;
+    border-color: #ffffff;
+}
+body.tema-comic .tr-dot,
+body.tema-aventura .tr-dot,
+body.tema-gumball .tr-dot {
+    background: var(--tr-card);
+    border: 2px solid var(--tr-line);
+}
+body.tema-comic .tr-dot.is-on,
+body.tema-aventura .tr-dot.is-on,
+body.tema-gumball .tr-dot.is-on {
+    background: var(--tr-cta-bg);
+}
+
+@keyframes trPop {
+    0% { transform: scale(0.6); }
+    60% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+}
+@keyframes trFade {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+}
+.tr-fade {
+    animation: trFade 0.15s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tr-scope *,
+    .tr-scope *::before,
+    .tr-scope *::after {
+        animation-duration: 0ms !important;
+        transition-duration: 0ms !important;
+    }
+}
+`;
+
+const DIAS_FICHA = {
+    ficha_iniciante_fullbody: [1, 3, 5],
+    ficha_intermediario_ul: [1, 2, 4, 5],
+    ficha_avancado_ppl: [1, 2, 3, 4, 5, 6]
+};
+const NIVEL_TOKEN = {
+    'Iniciante': 'var(--tr-lv1)',
+    'Intermediário': 'var(--tr-lv2)',
+    'Avançado': 'var(--tr-lv3)'
+};
+const NIVEL_ART = {
+    'Iniciante': 'tr-art--lv1',
+    'Intermediário': 'tr-art--lv2',
+    'Avançado': 'tr-art--lv3'
+};
+const ORDEM_SEMANA_SEG = [1, 2, 3, 4, 5, 6, 0];
+
 function ExercicioThumb({ nome, grupo, img, size = 'sm', onClick }) {
     const [erro, setErro] = useState(false);
     const dim = size === 'lg' ? 'w-14 h-14' : size === 'md' ? 'w-12 h-12' : 'w-10 h-10';
@@ -890,6 +1457,17 @@ function ModuloTreinos({ user, mostrarToast, executar, sair, descansoTreino: des
         });
     };
 
+    const fichaAtivaObj = useMemo(() => {
+        if (!fichaProntaAtiva || !fichaProntaAtiva.fichaId) return null;
+        return FICHAS_PRONTAS_CATALOGO.find(f => f.id === fichaProntaAtiva.fichaId) || null;
+    }, [fichaProntaAtiva]);
+
+    const proximoTreinoFicha = useMemo(() => {
+        if (!fichaAtivaObj) return null;
+        const nextId = obterProximoTreinoFicha(fichaAtivaObj, sessoes);
+        return fichaAtivaObj.treinos.find(t => t.id === nextId) || fichaAtivaObj.treinos[0];
+    }, [fichaAtivaObj, sessoes]);
+
     if (erroNuvem) {
         return (
             <div className="min-h-[60vh] flex items-center justify-center p-6">
@@ -921,7 +1499,8 @@ function ModuloTreinos({ user, mostrarToast, executar, sair, descansoTreino: des
     };
 
     return (
-        <div className="min-h-screen pb-28 md:pb-10 md:pl-[264px]">
+        <div className="tr-scope min-h-screen pb-28 md:pb-10 md:pl-[264px]">
+            <style>{TREINOS_CSS}</style>
             {/* Sidebar Desktop */}
             <aside className="hidden md:flex fixed top-4 bottom-4 left-4 w-[236px] z-40 rounded-[28px] neu-sidebar text-slate-700 p-4 flex-col justify-between overflow-y-auto no-scrollbar">
                 <div>
@@ -1034,8 +1613,12 @@ function ModuloTreinos({ user, mostrarToast, executar, sair, descansoTreino: des
                         metaSemanal={metaSemanal}
                         onAlterarMeta={atualizarMetaSemanal}
                         treinoAtivo={treinoAtivo}
+                        fichaAtivaObj={fichaAtivaObj}
+                        proximoTreino={proximoTreinoFicha}
                         onIniciarTreino={iniciarTreino}
                         onAbrirAoVivo={() => setAbaAtiva('ao_vivo')}
+                        onVerFichas={() => setAbaAtiva('fichas')}
+                        onTreinoLivre={() => iniciarTreino(null)}
                         onNovaFicha={() => setModalRotina({})}
                         onVerSessao={setSessaoDetalhe}
                         onImportarHevy={() => setModalImportarHevy(true)}
@@ -1077,6 +1660,11 @@ function ModuloTreinos({ user, mostrarToast, executar, sair, descansoTreino: des
                         rotinas={rotinas}
                         sessoes={sessoes}
                         fichaProntaAtiva={fichaProntaAtiva}
+                        treinoAtivo={treinoAtivo}
+                        estatisticas={estatisticas}
+                        metaSemanal={metaSemanal}
+                        onContinuar={() => setAbaAtiva('ao_vivo')}
+                        onTreinoLivre={() => iniciarTreino(null)}
                         onAtivarFicha={ativarFichaPronta}
                         onNova={() => setModalRotina({})}
                         onEditar={(r) => setModalRotina(r)}
@@ -1343,24 +1931,156 @@ function GraficoGruposSemanais({ sessoes, todosExercicios }) {
     );
 }
 
-function PainelTreinos({ estatisticas, rotinas, sessoes, todosExercicios, metaSemanal, onAlterarMeta, treinoAtivo, onIniciarTreino, onAbrirAoVivo, onNovaFicha, onVerSessao, onImportarHevy }) {
+function HeroTreino({ treinoAtivo, fichaAtivaObj, proximoTreino, treinosSemanaAtual, metaSemanal, mediasPorTreino, onIniciar, onContinuar, onVerFichas, onTreinoLivre }) {
+    const [agora, setAgora] = useState(Date.now());
+    useEffect(() => {
+        if (!treinoAtivo) return;
+        setAgora(Date.now());
+        const id = setInterval(() => setAgora(Date.now()), 1000);
+        return () => clearInterval(id);
+    }, [Boolean(treinoAtivo)]);
+
+    const feitasAtivo = treinoAtivo
+        ? treinoAtivo.exercicios.reduce((acc, ex) => acc + (ex.series || []).filter(s => s.concluida).length, 0)
+        : 0;
+    const totalAtivo = treinoAtivo
+        ? treinoAtivo.exercicios.reduce((acc, ex) => acc + (ex.series || []).length, 0)
+        : 0;
+    const pctAtivo = totalAtivo > 0 ? Math.min(100, Math.round((feitasAtivo / totalAtivo) * 100)) : 0;
+    const duracaoSeg = treinoAtivo ? Math.max(0, Math.floor((agora - treinoAtivo.inicio_ms) / 1000)) : 0;
+
+    const totalSeriesProx = proximoTreino
+        ? proximoTreino.exercicios.reduce((acc, ex) => acc + (Number(ex.series_padrao) || 0), 0)
+        : 0;
+    const mediaProx = proximoTreino && Array.isArray(mediasPorTreino)
+        ? mediasPorTreino.find(m => m.titulo === proximoTreino.nome)
+        : null;
+    const estMinProx = mediaProx && mediaProx.mediaMin > 0
+        ? mediaProx.mediaMin
+        : Math.round(totalSeriesProx * 2.6);
+
+    const meta = Math.max(1, Number(metaSemanal) || 4);
+    const feitosSem = Math.max(0, Number(treinosSemanaAtual) || 0);
+
+    return (
+        <section className="tr-hero tr-fade">
+            <div className="tr-hero-art tr-art tr-art--hero" aria-hidden="true" />
+            <div className="tr-hero-deco" aria-hidden="true">
+                <Icon name="dumbbell" className="w-40 h-40" />
+            </div>
+
+            {treinoAtivo ? (
+                <div className="tr-hero-body p-5 sm:p-6 space-y-4">
+                    <div className="space-y-1">
+                        <p className="text-xs font-semibold tr-hero-muted">Treino em andamento</p>
+                        <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight break-words">
+                            {treinoAtivo.titulo}
+                        </h2>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="tr-hero-chip tr-num">
+                            <Icon name="clock" className="w-3.5 h-3.5" />
+                            {formatarDuracaoSeg(duracaoSeg)}
+                        </span>
+                        <span className="tr-hero-chip tr-num">
+                            {treinoAtivo.exercicios.length} exercícios
+                        </span>
+                        <span className="tr-hero-chip tr-num">
+                            {feitasAtivo}/{totalAtivo} séries
+                        </span>
+                    </div>
+
+                    <div className="space-y-1.5">
+                        <div className="tr-track">
+                            <div className="tr-fill" style={{ width: `${pctAtivo}%` }} />
+                        </div>
+                        <p className="text-[11px] font-semibold tr-hero-muted tr-num">{pctAtivo}% concluído</p>
+                    </div>
+
+                    <button type="button" onClick={onContinuar} className="tr-cta tr-press">
+                        <Icon name="play" className="w-4 h-4" />
+                        Continuar treino
+                    </button>
+                </div>
+            ) : fichaAtivaObj && proximoTreino ? (
+                <div className="tr-hero-body p-5 sm:p-6 space-y-4">
+                    <div className="space-y-1">
+                        <p className="text-xs font-semibold tr-hero-muted break-words">
+                            Próximo treino · {fichaAtivaObj.nome}
+                        </p>
+                        <h2 className="text-3xl font-extrabold leading-tight break-words">
+                            {proximoTreino.label}
+                        </h2>
+                        <p className="text-sm tr-hero-muted break-words">
+                            {proximoTreino.subtitulo || proximoTreino.nome}
+                        </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="tr-hero-chip tr-num">{proximoTreino.exercicios.length} exercícios</span>
+                        <span className="tr-hero-chip tr-num">{totalSeriesProx} séries</span>
+                        <span className="tr-hero-chip tr-num">~{estMinProx} min</span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="text-xs font-semibold tr-hero-muted">Semana</span>
+                        <div className="flex items-center gap-1.5">
+                            {Array.from({ length: meta }).map((_, i) => (
+                                <span key={i} className={`tr-dot ${i < feitosSem ? 'is-on' : ''}`} />
+                            ))}
+                        </div>
+                        <span className="text-xs font-bold tr-num">{feitosSem} de {meta} na semana</span>
+                    </div>
+
+                    <button type="button" onClick={() => onIniciar(proximoTreino)} className="tr-cta tr-press">
+                        <Icon name="play" className="w-4 h-4" />
+                        Começar treino
+                    </button>
+                </div>
+            ) : (
+                <div className="tr-hero-body p-5 sm:p-6 space-y-4">
+                    <div className="space-y-1.5">
+                        <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight break-words">
+                            Escolha uma ficha pronta
+                        </h2>
+                        <p className="text-sm tr-hero-muted max-w-md break-words">
+                            Fichas para iniciante, intermediário e avançado, com séries, reps e descanso já definidos.
+                        </p>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row gap-2.5">
+                        <button type="button" onClick={onVerFichas} className="tr-cta tr-press sm:flex-1">
+                            Ver fichas
+                        </button>
+                        <button type="button" onClick={onTreinoLivre} className="tr-hero-ghost tr-press">
+                            Treino livre
+                        </button>
+                    </div>
+                </div>
+            )}
+        </section>
+    );
+}
+
+function PainelTreinos({ estatisticas, rotinas, sessoes, todosExercicios, metaSemanal, onAlterarMeta, treinoAtivo, fichaAtivaObj, proximoTreino, onIniciarTreino, onAbrirAoVivo, onVerFichas, onTreinoLivre, onNovaFicha, onVerSessao, onImportarHevy }) {
     const maxDia = Math.max(1, ...estatisticas.diasContagem);
     const pctMeta = Math.min(100, Math.round((estatisticas.treinosSemanaAtual / Math.max(1, metaSemanal)) * 100));
     const metaBatida = estatisticas.treinosSemanaAtual >= metaSemanal;
     return (
         <div className="space-y-6">
-            {treinoAtivo && (
-                <div className="neu-banner rounded-[24px] p-5 text-white flex items-center justify-between gap-4">
-                    <div>
-                        <span className="text-[10px] uppercase tracking-wider font-bold bg-white/15 px-2.5 py-1 rounded-full">Em andamento</span>
-                        <h3 className="text-lg font-bold mt-2">{treinoAtivo.titulo}</h3>
-                        <p className="text-xs text-white/75">{treinoAtivo.exercicios.length} exercício(s) adicionados</p>
-                    </div>
-                    <button onClick={onAbrirAoVivo} className="neu-pill-lime px-4 py-2.5 rounded-full text-xs font-bold shrink-0">
-                        Voltar ao Treino →
-                    </button>
-                </div>
-            )}
+            <HeroTreino
+                treinoAtivo={treinoAtivo}
+                fichaAtivaObj={fichaAtivaObj}
+                proximoTreino={proximoTreino}
+                treinosSemanaAtual={estatisticas.treinosSemanaAtual}
+                metaSemanal={metaSemanal}
+                mediasPorTreino={estatisticas.mediasPorTreino}
+                onIniciar={onIniciarTreino}
+                onContinuar={onAbrirAoVivo}
+                onVerFichas={onVerFichas}
+                onTreinoLivre={onTreinoLivre}
+            />
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <CardInd titulo="Treinos (7 dias)" valor={estatisticas.treinos7d} sub="Frequência semanal" icone="activity" tom="#eef4f4" onClick={() => {}} />
@@ -1511,6 +2231,7 @@ function TreinoAoVivoView({ treinoAtivo, setTreinoAtivo, todosExercicios, histor
     const [agoraMs, setAgoraMs] = useState(Date.now());
     const [salvando, setSalvando] = useState(false);
     const [imgAmpliada, setImgAmpliada] = useState(null);
+    const [abertos, setAbertos] = useState({});
     const [permNotif, setPermNotif] = useState(() => ('Notification' in window ? Notification.permission : 'denied'));
 
     useEffect(() => {
@@ -1647,47 +2368,101 @@ function TreinoAoVivoView({ treinoAtivo, setTreinoAtivo, todosExercicios, histor
         setSalvando(false);
     };
 
+    const seriesFeitasTotal = treinoAtivo.exercicios.reduce((acc, ex) => acc + (ex.series || []).filter(s => s.concluida).length, 0);
+    const seriesTotalTreino = treinoAtivo.exercicios.reduce((acc, ex) => acc + (ex.series || []).length, 0);
+    const pctTreino = seriesTotalTreino > 0 ? Math.min(100, Math.round((seriesFeitasTotal / seriesTotalTreino) * 100)) : 0;
+    const duracaoDescanso = (descansoTreino && Number(descansoTreino.duracao_seg)) || descansoRestante || 1;
+    const pctDescanso = descansoRestante > 0 ? Math.min(100, Math.round((descansoRestante / duracaoDescanso) * 100)) : 0;
+    const circunfAnel = 2 * Math.PI * 16;
+
     return (
-        <div className="space-y-4">
-            {/* Barra fixa de cronômetro + descanso */}
-            <div className="bg-white rounded-3xl p-4 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex-1 min-w-[180px]">
-                    <input
-                        type="text"
-                        value={treinoAtivo.titulo}
-                        onChange={e => setTreinoAtivo(prev => ({ ...prev, titulo: e.target.value }))}
-                        className="w-full px-3 py-1.5 rounded-xl text-sm font-bold text-slate-800"
-                        placeholder="Nome do treino"
-                    />
+        <div className="space-y-4 min-w-0">
+            {/* Barra de cronômetro + progresso */}
+            <div className="bg-white rounded-3xl p-4 space-y-3 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex-1 min-w-[180px]">
+                        <input
+                            type="text"
+                            value={treinoAtivo.titulo}
+                            onChange={e => setTreinoAtivo(prev => ({ ...prev, titulo: e.target.value }))}
+                            className="w-full px-3 py-2 rounded-xl text-sm font-bold"
+                            placeholder="Nome do treino"
+                        />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <div className="tr-alt text-center px-3 py-1.5">
+                            <p className="text-[10px] font-bold" style={{ color: 'var(--tr-muted)' }}>Duração</p>
+                            <p className="text-sm tr-num">{formatarDuracaoSeg(duracaoSeg)}</p>
+                        </div>
+                        <div
+                            className="text-center px-3 py-1.5 rounded-2xl"
+                            style={{ background: descansoRestante > 0 ? 'var(--tr-rest-soft)' : 'var(--tr-card-alt)', color: 'var(--tr-ink)' }}
+                        >
+                            <p className="text-[10px] font-bold" style={{ color: 'var(--tr-muted)' }}>Descanso</p>
+                            <p className="text-sm tr-num">{descansoRestante > 0 ? formatarDuracaoSeg(descansoRestante) : 'Pronto'}</p>
+                        </div>
+                        <button onClick={finalizar} disabled={salvando} className="tr-btn-accent tr-press min-h-[44px] px-4 disabled:opacity-50">
+                            {salvando ? 'Salvando...' : 'Finalizar Treino'}
+                        </button>
+                    </div>
                 </div>
-                <div className="flex items-center gap-3">
-                    <div className="text-center px-3 py-1 rounded-2xl bg-slate-100">
-                        <p className="text-[9px] uppercase font-bold text-slate-500">Duração</p>
-                        <p className="text-sm font-bold text-slate-800 font-mono">{formatarDuracaoSeg(duracaoSeg)}</p>
+                <div className="space-y-1">
+                    <div className="tr-track">
+                        <div className="tr-fill" style={{ width: `${pctTreino}%` }} />
                     </div>
-                    <div className={`text-center px-3 py-1 rounded-2xl ${descansoRestante > 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}`}>
-                        <p className="text-[9px] uppercase font-bold">Descanso</p>
-                        <p className="text-sm font-bold font-mono">{descansoRestante > 0 ? formatarDuracaoSeg(descansoRestante) : 'Pronto'}</p>
+                    <div className="flex items-center justify-between text-[11px]" style={{ color: 'var(--tr-muted)' }}>
+                        <span className="tr-num">{seriesFeitasTotal} de {seriesTotalTreino} séries</span>
+                        <span className="tr-num">{pctTreino}%</span>
                     </div>
-                    <button onClick={finalizar} disabled={salvando} className="neu-pill-lime px-4 py-2.5 rounded-full text-xs font-bold disabled:opacity-50">
-                        {salvando ? 'Salvando...' : 'Finalizar Treino'}
-                    </button>
                 </div>
             </div>
 
+            {/* Card de descanso em andamento */}
+            {descansoRestante > 0 && (
+                <div className="tr-rest p-4 space-y-3 tr-fade">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="min-w-0">
+                            <p className="text-xs font-bold" style={{ color: 'var(--tr-muted)' }}>
+                                Descanso{descansoTreino && descansoTreino.exercicio ? ` · ${descansoTreino.exercicio}` : ''}
+                            </p>
+                            <p className="tr-rest-num">{formatarDuracaoSeg(descansoRestante)}</p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                            <button
+                                type="button"
+                                onClick={() => onIniciarDescanso(descansoRestante + 15, (descansoTreino && descansoTreino.exercicio) || '')}
+                                className="tr-btn-ghost tr-press"
+                            >
+                                +15s
+                            </button>
+                            <button
+                                type="button"
+                                onClick={onZerarDescanso}
+                                className="tr-btn-ghost tr-press"
+                            >
+                                Pular
+                            </button>
+                        </div>
+                    </div>
+                    <div className="tr-track" style={{ background: 'rgba(255,255,255,0.55)' }}>
+                        <div className="tr-fill tr-fill--rest" style={{ width: `${pctDescanso}%` }} />
+                    </div>
+                </div>
+            )}
+
             {/* Atalhos rápidos de timer */}
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">Timer descanso:</span>
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+                <span className="text-[11px] font-semibold whitespace-nowrap" style={{ color: 'var(--tr-muted)' }}>Timer descanso:</span>
                 {[60, 90, 120, 180].map(seg => (
-                    <button key={seg} onClick={() => onIniciarDescanso(seg, '')} className="neu-icon-btn px-3 py-1 rounded-full text-[11px] font-bold text-slate-700">
+                    <button key={seg} onClick={() => onIniciarDescanso(seg, '')} className="tr-btn-ghost tr-press min-h-[36px] px-3 text-[11px]">
                         {seg}s
                     </button>
                 ))}
                 {descansoRestante > 0 && (
-                    <button onClick={onZerarDescanso} className="text-[11px] font-bold text-rose-600 px-2">Zerar</button>
+                    <button onClick={onZerarDescanso} className="text-[11px] font-bold text-rose-600 px-2 min-h-[36px]">Zerar</button>
                 )}
                 {permNotif === 'default' && (
-                    <button onClick={pedirNotificacao} className="ml-auto neu-icon-btn px-3 py-1 rounded-full text-[11px] font-bold text-violet-700 flex items-center gap-1 whitespace-nowrap">
+                    <button onClick={pedirNotificacao} className="ml-auto tr-btn-ghost tr-press min-h-[36px] px-3 text-[11px] flex items-center gap-1 whitespace-nowrap">
                         <Icon name="bell" className="w-3 h-3" />
                         Ativar alertas
                     </button>
@@ -1699,45 +2474,76 @@ function TreinoAoVivoView({ treinoAtivo, setTreinoAtivo, todosExercicios, histor
                 const imgUrl = obterImgExercicio(ex, todosExercicios);
                 const ssInfo = ex.superset ? SUPERSET_GRUPOS[ex.superset] : null;
                 const proxSS = PROXIMO_SUPERSET[ex.superset || ''] || '';
+                const feitasEx = ex.series.filter(s => s.concluida).length;
+                const totalEx = ex.series.length;
+                const completo = totalEx > 0 && feitasEx === totalEx;
+                const abertoManual = Boolean(abertos[ex.uid]);
+                const dashOffset = circunfAnel * (1 - (totalEx > 0 ? feitasEx / totalEx : 0));
+
+                if (completo && !abertoManual) {
+                    return (
+                        <div key={ex.uid} className={`bg-white rounded-3xl p-3 flex items-center gap-3 min-w-0 ${ssInfo ? ssInfo.border : ''}`}>
+                            <div className="tr-check tr-check--static is-done w-10 h-10 rounded-xl shrink-0">
+                                <Icon name="check" className="w-5 h-5" />
+                            </div>
+                            <ExercicioThumb
+                                nome={ex.nome}
+                                grupo={ex.grupo}
+                                img={imgUrl}
+                                size="sm"
+                                onClick={imgUrl ? () => setImgAmpliada({ nome: ex.nome, img: imgUrl }) : undefined}
+                            />
+                            <div className="min-w-0 flex-1">
+                                <p className="text-sm font-extrabold truncate" style={{ color: 'var(--tr-ink)' }}>{ex.nome}</p>
+                                <p className="text-[11px] font-semibold tr-num" style={{ color: 'var(--tr-muted)' }}>{feitasEx}/{totalEx} séries</p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setAbertos(prev => ({ ...prev, [ex.uid]: true }))}
+                                className="tr-btn-ghost tr-press min-h-[36px] px-3 text-[11px] shrink-0"
+                            >
+                                Abrir
+                            </button>
+                        </div>
+                    );
+                }
+
                 return (
-                    <div key={ex.uid} className={`bg-white rounded-3xl p-4 sm:p-5 space-y-3 ${ssInfo ? ssInfo.border : ''}`}>
-                        <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-3 min-w-0">
+                    <div key={ex.uid} className={`bg-white rounded-3xl p-4 sm:p-5 space-y-3 min-w-0 ${ssInfo ? ssInfo.border : ''}`}>
+                        <div className="flex items-start justify-between gap-2 min-w-0">
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
                                 <ExercicioThumb
                                     nome={ex.nome}
                                     grupo={ex.grupo}
                                     img={imgUrl}
-                                    size="md"
+                                    size="lg"
                                     onClick={imgUrl ? () => setImgAmpliada({ nome: ex.nome, img: imgUrl }) : undefined}
                                 />
-                                <div className="min-w-0">
+                                <div className="min-w-0 flex-1">
                                     <div className="flex items-center gap-1.5 flex-wrap">
-                                        <h3 className="text-sm font-bold text-violet-800 truncate">{ex.nome}</h3>
+                                        <h3 className="text-base font-extrabold break-words" style={{ color: 'var(--tr-ink)' }}>{ex.nome}</h3>
                                         {ssInfo && (
                                             <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${ssInfo.badge}`}>
                                                 Superset {ex.superset}
                                             </span>
                                         )}
                                     </div>
-                                    <p className="text-[10px] text-slate-500">{ex.grupo} {hist ? `• Recorde: ${hist.melhorKg} kg` : ''}</p>
+                                    <p className="text-[11px]" style={{ color: 'var(--tr-muted)' }}>
+                                        {ex.grupo}{hist ? ` • Recorde: ${hist.melhorKg} kg` : ''}
+                                    </p>
                                     {(ex.reps_alvo || ex.rir_alvo || ex.descanso_label) && (
-                                        <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[10px]">
+                                        <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                                             {ex.reps_alvo && (
-                                                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">
-                                                    Meta: {ex.reps_alvo} reps
-                                                </span>
+                                                <span className="tr-chip">Meta {ex.reps_alvo}</span>
                                             )}
                                             {ex.rir_alvo && ex.rir_alvo !== '—' && (
-                                                <span
-                                                    className="px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 font-semibold cursor-help"
-                                                    title={DICA_RIR}
-                                                >
+                                                <span className="tr-chip tr-chip--rir cursor-help" title={DICA_RIR}>
                                                     RIR {ex.rir_alvo}
                                                 </span>
                                             )}
                                             {ex.descanso_label && (
-                                                <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">
-                                                    Descanso: {ex.descanso_label}
+                                                <span className="tr-chip tr-chip--rest">
+                                                    {ex.descanso_label}
                                                 </span>
                                             )}
                                         </div>
@@ -1745,27 +2551,56 @@ function TreinoAoVivoView({ treinoAtivo, setTreinoAtivo, todosExercicios, histor
                                 </div>
                             </div>
                             <div className="flex items-center gap-1 shrink-0">
+                                <div className="relative w-10 h-10 shrink-0" title={`${feitasEx} de ${totalEx} séries concluídas`}>
+                                    <svg viewBox="0 0 40 40" className="w-10 h-10 -rotate-90">
+                                        <circle cx="20" cy="20" r="16" fill="none" stroke="var(--tr-card-alt)" strokeWidth="4" />
+                                        <circle
+                                            cx="20"
+                                            cy="20"
+                                            r="16"
+                                            fill="none"
+                                            stroke="var(--tr-done)"
+                                            strokeWidth="4"
+                                            strokeLinecap="round"
+                                            strokeDasharray={circunfAnel}
+                                            strokeDashoffset={dashOffset}
+                                            style={{ transition: 'stroke-dashoffset 0.28s ease' }}
+                                        />
+                                    </svg>
+                                    <span className="absolute inset-0 flex items-center justify-center text-[10px] font-extrabold tr-num" style={{ color: 'var(--tr-ink)' }}>
+                                        {feitasEx}/{totalEx}
+                                    </span>
+                                </div>
+                                {completo && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setAbertos(prev => ({ ...prev, [ex.uid]: false }))}
+                                        className="tr-btn-ghost tr-press min-h-[36px] px-2.5 text-[11px]"
+                                    >
+                                        Recolher
+                                    </button>
+                                )}
                                 <button
                                     type="button"
                                     onClick={() => atualizarExercicio(ex.uid, 'superset', proxSS)}
-                                    className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 transition ${ssInfo ? ssInfo.badge + ' border' : 'text-slate-500 hover:bg-slate-100'}`}
+                                    className={`min-h-[36px] px-2 rounded-xl text-[11px] font-bold flex items-center gap-1 tr-press transition ${ssInfo ? ssInfo.badge + ' border' : 'text-slate-500 hover:bg-slate-100'}`}
                                     title="Agrupar em Superset (A/B/C/D)"
                                 >
                                     <Icon name="link" className="w-3.5 h-3.5" />
-                                    <span className="hidden sm:inline">{ex.superset ? `SS ${ex.superset}` : 'Superset'}</span>
+                                    <span className="hidden sm:inline">{ex.superset ? `SS ${ex.superset}` : 'SS'}</span>
                                 </button>
-                                <button onClick={() => removerExercicio(ex.uid)} className="text-rose-600 p-1.5 hover:bg-rose-50 rounded-xl" title="Remover exercício">
+                                <button onClick={() => removerExercicio(ex.uid)} className="text-rose-600 min-w-[36px] min-h-[36px] flex items-center justify-center hover:bg-rose-50 rounded-xl tr-press" title="Remover exercício">
                                     <Icon name="trash-2" className="w-4 h-4" />
                                 </button>
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-12 gap-2 text-[10px] font-bold text-slate-400 uppercase px-1">
-                            <span className="col-span-1 text-center">Série</span>
-                            <span className="col-span-4 text-center">Anterior</span>
-                            <span className="col-span-3 text-center">kg</span>
-                            <span className="col-span-2 text-center">Reps</span>
-                            <span className="col-span-2 text-center">OK</span>
+                        <div className="tr-set text-[10px] font-bold" style={{ padding: '0 6px', color: 'var(--tr-muted)' }}>
+                            <span className="text-center">Série</span>
+                            <span className="text-center">Anterior</span>
+                            <span className="text-center">kg</span>
+                            <span className="text-center">Reps</span>
+                            <span className="text-center min-w-[44px]">OK</span>
                         </div>
 
                         <div className="space-y-2">
@@ -1776,25 +2611,25 @@ function TreinoAoVivoView({ treinoAtivo, setTreinoAtivo, todosExercicios, histor
                                     ? { txt: 'W', cls: 'bg-amber-100 text-amber-800', title: 'Aquecimento (clique p/ alterar)' }
                                     : tipo === 'failure'
                                         ? { txt: 'F', cls: 'bg-rose-100 text-rose-700', title: 'Até a falha (clique p/ alterar)' }
-                                        : { txt: String(idx + 1), cls: 'bg-slate-100 text-slate-600', title: 'Série normal (clique p/ W/F)' };
+                                        : { txt: String(idx + 1), cls: 'bg-slate-200/80 text-slate-700', title: 'Série normal (clique p/ W/F)' };
                                 return (
-                                    <div key={idx} className={`grid grid-cols-12 gap-2 items-center p-1.5 rounded-2xl transition ${s.concluida ? 'bg-emerald-50/90' : ''}`}>
-                                        <div className="col-span-1 flex justify-center">
+                                    <div key={idx} className={`tr-set ${s.concluida ? 'is-done' : ''}`}>
+                                        <div className="flex justify-center">
                                             <button
                                                 type="button"
                                                 title={badgeTipo.title}
                                                 onClick={() => atualizarSerie(ex.uid, idx, 'tipo', PROXIMO_TIPO_SERIE[tipo] || 'normal')}
-                                                className={`w-6 h-6 rounded-lg text-[11px] font-bold flex items-center justify-center transition ${badgeTipo.cls}`}
+                                                className={`w-7 h-7 rounded-lg text-[11px] font-extrabold flex items-center justify-center tr-press transition ${badgeTipo.cls}`}
                                             >
                                                 {badgeTipo.txt}
                                             </button>
                                         </div>
-                                        <div className="col-span-4 text-center leading-tight">
-                                            <p className="text-[11px] text-slate-500 truncate">
-                                                {ref ? `${ref.kg}kg × ${ref.reps}` : '—'}
+                                        <div className="text-center leading-tight min-w-0">
+                                            <p className="text-[11px] font-semibold truncate tr-num" style={{ color: 'var(--tr-muted)' }}>
+                                                {ref ? `${ref.kg}×${ref.reps}` : '—'}
                                             </p>
                                             {hist && hist.melhorKg > 0 && (
-                                                <p className="text-[9px] font-bold text-violet-700 truncate">PR {hist.melhorKg}kg</p>
+                                                <p className="text-[9px] font-bold truncate" style={{ color: 'var(--tr-ink)' }}>PR {hist.melhorKg}kg</p>
                                             )}
                                         </div>
                                         <input
@@ -1802,26 +2637,27 @@ function TreinoAoVivoView({ treinoAtivo, setTreinoAtivo, todosExercicios, histor
                                             step="0.5"
                                             value={s.kg}
                                             onChange={e => atualizarSerie(ex.uid, idx, 'kg', e.target.value)}
-                                            className="col-span-3 px-2 py-1.5 rounded-xl text-xs text-center font-bold"
+                                            className="tr-input px-1 py-1.5 rounded-xl"
                                             placeholder="0"
                                         />
                                         <input
                                             type="number"
                                             value={s.reps}
                                             onChange={e => atualizarSerie(ex.uid, idx, 'reps', e.target.value)}
-                                            className="col-span-2 px-2 py-1.5 rounded-xl text-xs text-center font-bold"
+                                            className="tr-input px-1 py-1.5 rounded-xl"
                                             placeholder="0"
                                         />
-                                        <div className="col-span-2 flex items-center justify-center gap-1">
+                                        <div className="flex items-center justify-end gap-0.5">
                                             <button
                                                 type="button"
                                                 onClick={() => atualizarSerie(ex.uid, idx, 'concluida', !s.concluida)}
-                                                className={`w-8 h-8 rounded-xl flex items-center justify-center transition ${s.concluida ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-500'}`}
+                                                className={`tr-check tr-press ${s.concluida ? 'is-done' : ''}`}
+                                                aria-label={s.concluida ? 'Desmarcar série' : 'Concluir série'}
                                             >
-                                                <Icon name="check" className="w-4 h-4" />
+                                                <Icon name="check" className="w-5 h-5" />
                                             </button>
                                             {ex.series.length > 1 && (
-                                                <button type="button" onClick={() => removerSerie(ex.uid, idx)} className="text-slate-400 hover:text-rose-600 text-xs px-1">×</button>
+                                                <button type="button" onClick={() => removerSerie(ex.uid, idx)} className="text-slate-400 hover:text-rose-600 text-sm font-bold min-w-[24px] min-h-[32px] flex items-center justify-center">×</button>
                                             )}
                                         </div>
                                     </div>
@@ -1829,7 +2665,7 @@ function TreinoAoVivoView({ treinoAtivo, setTreinoAtivo, todosExercicios, histor
                             })}
                         </div>
 
-                        <button onClick={() => adicionarSerie(ex.uid)} className="w-full py-2 rounded-xl text-xs font-bold text-violet-700 bg-violet-50 hover:bg-violet-100 transition">
+                        <button onClick={() => adicionarSerie(ex.uid)} className="tr-btn-ghost tr-press w-full min-h-[44px]">
                             + Adicionar Série
                         </button>
                     </div>
@@ -1837,11 +2673,11 @@ function TreinoAoVivoView({ treinoAtivo, setTreinoAtivo, todosExercicios, histor
             })}
 
             <div className="flex flex-wrap gap-3 pt-2">
-                <button onClick={() => onAbrirCatalogo(adicionarExercicio)} className="flex-1 min-w-[200px] neu-pill-accent py-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-2">
+                <button onClick={() => onAbrirCatalogo(adicionarExercicio)} className="flex-1 min-w-[200px] tr-cta tr-press">
                     <Icon name="plus" className="w-4 h-4" />
                     Adicionar Exercício
                 </button>
-                <button onClick={onDescartar} className="px-5 py-3 rounded-2xl text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100">
+                <button onClick={onDescartar} className="px-5 min-h-[52px] rounded-2xl text-xs font-extrabold text-rose-600 bg-rose-50 hover:bg-rose-100 tr-press">
                     Descartar Treino
                 </button>
             </div>
@@ -1858,7 +2694,7 @@ function TreinoAoVivoView({ treinoAtivo, setTreinoAtivo, todosExercicios, histor
     );
 }
 
-function FichasView({ rotinas, sessoes, fichaProntaAtiva, onAtivarFicha, onNova, onEditar, onExcluir, onIniciar }) {
+function FichasView({ rotinas, sessoes, fichaProntaAtiva, treinoAtivo, estatisticas, metaSemanal, onContinuar, onTreinoLivre, onAtivarFicha, onNova, onEditar, onExcluir, onIniciar }) {
     const fichaAtivaObj = useMemo(() => {
         if (!fichaProntaAtiva || !fichaProntaAtiva.fichaId) return null;
         return FICHAS_PRONTAS_CATALOGO.find(f => f.id === fichaProntaAtiva.fichaId) || null;
@@ -1891,21 +2727,41 @@ function FichasView({ rotinas, sessoes, fichaProntaAtiva, onAtivarFicha, onNova,
         setTreinosExpandidos(prev => ({ ...prev, [treinoId]: !prev[treinoId] }));
     };
 
-    const niveis = ['Iniciante', 'Intermediário', 'Avançado'];
+    const totalSeriesSemanaFicha = fichaExibida.treinos.reduce(
+        (acc, t) => acc + t.exercicios.reduce((sAcc, ex) => sAcc + (Number(ex.series_padrao) || 0), 0),
+        0
+    );
+    const diasMarcados = DIAS_FICHA[fichaExibida.id] || [];
 
     return (
         <div className="space-y-6 min-w-0">
+            <HeroTreino
+                treinoAtivo={treinoAtivo}
+                fichaAtivaObj={fichaAtivaObj}
+                proximoTreino={proximoTreinoObjAtivo}
+                treinosSemanaAtual={(estatisticas && estatisticas.treinosSemanaAtual) || 0}
+                metaSemanal={metaSemanal || 4}
+                mediasPorTreino={(estatisticas && estatisticas.mediasPorTreino) || []}
+                onIniciar={onIniciar}
+                onContinuar={onContinuar}
+                onVerFichas={() => {
+                    const el = document.getElementById('tr-niveis');
+                    if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+                onTreinoLivre={onTreinoLivre}
+            />
+
             {/* Seção Fichas Prontas */}
             <section className="space-y-4 min-w-0">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0">
-                        <h2 className="text-base font-bold text-slate-800">Fichas de Treino Prontas</h2>
-                        <p className="text-xs text-slate-500">Modelos baseados em evidências científicas, prontos para iniciar.</p>
+                        <h2 className="text-base font-extrabold" style={{ color: 'var(--tr-ink)' }}>Fichas prontas</h2>
+                        <p className="text-xs" style={{ color: 'var(--tr-muted)' }}>Modelos baseados em evidências científicas, prontos para iniciar.</p>
                     </div>
                     <button
                         type="button"
                         onClick={() => setMostrarDicaRIR(v => !v)}
-                        className="neu-icon-btn px-3 py-1.5 rounded-full text-[11px] font-bold text-violet-700"
+                        className="tr-btn-ghost tr-press min-h-[36px] px-3 text-[11px]"
                         title={DICA_RIR}
                     >
                         {mostrarDicaRIR ? 'Ocultar dica RIR' : 'O que é RIR?'}
@@ -1913,66 +2769,86 @@ function FichasView({ rotinas, sessoes, fichaProntaAtiva, onAtivarFicha, onNova,
                 </div>
 
                 {mostrarDicaRIR && (
-                    <div className="bg-violet-50 border border-violet-200 rounded-2xl p-3 text-xs text-violet-900 break-words">
+                    <div className="tr-alt p-3 text-xs break-words tr-fade">
                         <strong>RIR (Repetições em Reserva):</strong> {DICA_RIR.replace('RIR (Repetições em Reserva): ', '')}
                     </div>
                 )}
 
-                {fichaAtivaObj && proximoTreinoObjAtivo && (
-                    <div className="bg-emerald-50 border border-emerald-200 rounded-3xl p-4 flex flex-wrap items-center justify-between gap-3">
-                        <div className="min-w-0">
-                            <p className="text-[11px] font-bold text-emerald-800 uppercase tracking-wide">Ficha ativa: {fichaAtivaObj.nome}</p>
-                            <p className="text-sm font-bold text-slate-800 break-words">
-                                Próximo treino sugerido: {proximoTreinoObjAtivo.label}
-                                {proximoTreinoObjAtivo.subtitulo ? ` — ${proximoTreinoObjAtivo.subtitulo}` : ''}
-                            </p>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={() => onIniciar(proximoTreinoObjAtivo)}
-                            className="neu-pill-lime px-4 py-2 rounded-full text-xs font-bold shrink-0"
-                        >
-                            Começar treino
-                        </button>
-                    </div>
-                )}
-
-                <div className="flex flex-wrap gap-2">
-                    {niveis.map(n => {
-                        const ativo = nivelSelecionado === n;
+                <div id="tr-niveis" className="grid grid-cols-3 gap-2 sm:gap-3 min-w-0">
+                    {FICHAS_PRONTAS_CATALOGO.map(f => {
+                        const sel = nivelSelecionado === f.nivel;
+                        const ativa = Boolean(fichaAtivaObj && fichaAtivaObj.id === f.id);
                         return (
                             <button
-                                key={n}
+                                key={f.id}
                                 type="button"
-                                onClick={() => setNivelSelecionado(n)}
-                                className={`px-3.5 py-2 rounded-full text-xs font-bold transition ${ativo ? 'neu-pill-lime' : 'neu-icon-btn text-slate-700'}`}
+                                onClick={() => setNivelSelecionado(f.nivel)}
+                                className="tr-level tr-press"
+                                data-sel={sel ? '1' : '0'}
+                                style={{ '--tr-lvc': NIVEL_TOKEN[f.nivel] }}
                             >
-                                {n}
+                                <div className={`tr-level-art tr-art ${NIVEL_ART[f.nivel]}`} aria-hidden="true" />
+                                <div style={{ height: 6, background: 'var(--tr-lvc)' }} />
+                                <div className="p-2.5 min-w-0 space-y-0.5">
+                                    <p className="text-xs sm:text-sm font-extrabold truncate" style={{ color: 'var(--tr-ink)' }}>
+                                        {f.nivel}
+                                    </p>
+                                    <p className="text-[11px] font-semibold truncate" style={{ color: 'var(--tr-muted)' }}>
+                                        {f.frequencia}
+                                    </p>
+                                    {ativa && (
+                                        <span
+                                            className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold mt-1"
+                                            style={{ background: 'var(--tr-lvc)', color: '#ffffff' }}
+                                        >
+                                            ✓ Ativa
+                                        </span>
+                                    )}
+                                </div>
                             </button>
                         );
                     })}
                 </div>
 
-                <div className="bg-white rounded-3xl p-4 sm:p-5 space-y-4 min-w-0">
+                <div
+                    key={fichaExibida.id}
+                    className="bg-white rounded-3xl tr-stripe tr-fade p-4 sm:p-5 space-y-4 min-w-0"
+                    style={{ '--tr-lvc': NIVEL_TOKEN[fichaExibida.nivel] }}
+                >
                     <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="min-w-0 flex-1 space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-800">
-                                    {fichaExibida.nivel}
-                                </span>
-                                <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
-                                    {fichaExibida.frequencia}
-                                </span>
-                                {isFichaExibidaAtiva && (
-                                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                                        Ficha ativa ✓
-                                    </span>
-                                )}
+                        <div className="min-w-0 flex-1 space-y-2">
+                            <h3 className="text-lg font-extrabold break-words" style={{ color: 'var(--tr-ink)' }}>
+                                {fichaExibida.nome}
+                            </h3>
+                            <p className="text-xs break-words" style={{ color: 'var(--tr-muted)' }}>
+                                {fichaExibida.objetivo}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="tr-chip">{fichaExibida.frequencia}</span>
+                                <span className="tr-chip tr-num">{totalSeriesSemanaFicha} séries/ciclo</span>
                             </div>
-                            <h3 className="text-base font-bold text-slate-800 break-words">{fichaExibida.nome}</h3>
-                            <p className="text-xs text-slate-600 break-words">{fichaExibida.objetivo}</p>
+                            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                                <div className="flex items-center gap-1">
+                                    {ORDEM_SEMANA_SEG.map(diaIdx => {
+                                        const marcado = diasMarcados.includes(diaIdx);
+                                        return (
+                                            <span
+                                                key={diaIdx}
+                                                className="w-7 h-6 rounded-md text-[10px] font-extrabold flex items-center justify-center"
+                                                style={{
+                                                    background: marcado ? 'var(--tr-lvc)' : 'var(--tr-card-alt)',
+                                                    color: marcado ? '#ffffff' : 'var(--tr-muted)'
+                                                }}
+                                                title={DIAS_SEMANA_PT[diaIdx]}
+                                            >
+                                                {DIAS_SEMANA_PT[diaIdx].slice(0, 1)}
+                                            </span>
+                                        );
+                                    })}
+                                </div>
+                            </div>
                             {fichaExibida.agenda && (
-                                <p className="text-[11px] text-slate-500 break-words">
+                                <p className="text-[11px] break-words" style={{ color: 'var(--tr-muted)' }}>
                                     <strong>Agenda sugerida:</strong> {fichaExibida.agenda}
                                 </p>
                             )}
@@ -1980,13 +2856,13 @@ function FichasView({ rotinas, sessoes, fichaProntaAtiva, onAtivarFicha, onNova,
                         <button
                             type="button"
                             onClick={() => onAtivarFicha && onAtivarFicha(isFichaExibidaAtiva ? null : fichaExibida.id)}
-                            className={`px-4 py-2 rounded-full text-xs font-bold shrink-0 ${isFichaExibidaAtiva ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'neu-icon-btn text-slate-800'}`}
+                            className={`${isFichaExibidaAtiva ? 'tr-btn-ghost' : 'tr-btn-accent'} tr-press shrink-0`}
                         >
-                            {isFichaExibidaAtiva ? 'Ficha ativa ✓ (desativar)' : 'Ativar ficha'}
+                            {isFichaExibidaAtiva ? '✓ Ficha ativa' : 'Ativar ficha'}
                         </button>
                     </div>
 
-                    <p className="text-[11px] text-slate-500 break-words">
+                    <p className="text-[11px] break-words" style={{ color: 'var(--tr-muted)' }}>
                         Dica rápida: <strong>RIR 2</strong> = pare quando conseguiria fazer mais 2 repetições com boa técnica.
                     </p>
 
@@ -1995,88 +2871,143 @@ function FichasView({ rotinas, sessoes, fichaProntaAtiva, onAtivarFicha, onNova,
                             const totalSeries = t.exercicios.reduce((acc, ex) => acc + (Number(ex.series_padrao) || 0), 0);
                             const expandido = Boolean(treinosExpandidos[t.id]);
                             const ehProximo = isFichaExibidaAtiva && proximoTreinoIdAtivo === t.id;
+                            const gruposDia = {};
+                            t.exercicios.forEach(ex => {
+                                const g = ex.grupo || 'Outros';
+                                gruposDia[g] = (gruposDia[g] || 0) + (Number(ex.series_padrao) || 0);
+                            });
+                            const gruposLista = Object.entries(gruposDia).sort((a, b) => b[1] - a[1]);
+
                             return (
                                 <div
                                     key={t.id}
-                                    className={`rounded-2xl p-3.5 sm:p-4 space-y-3 border min-w-0 ${ehProximo ? 'bg-emerald-50/70 border-emerald-300' : 'bg-slate-50/80 border-slate-200/80'}`}
+                                    className="tr-alt p-3 sm:p-4 min-w-0"
+                                    style={ehProximo ? { boxShadow: 'inset 0 0 0 2px var(--tr-lvc)' } : undefined}
                                 >
                                     <div className="flex flex-wrap items-center justify-between gap-2.5">
-                                        <div className="min-w-0 flex-1">
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <h4 className="text-sm font-bold text-slate-800 break-words">{t.label}</h4>
-                                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200">
-                                                    {totalSeries} séries
-                                                </span>
-                                                <span className="text-[10px] font-semibold text-slate-500">
-                                                    {t.exercicios.length} exercícios
-                                                </span>
-                                                {ehProximo && (
-                                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">
-                                                        Próximo sugerido
+                                        <button
+                                            type="button"
+                                            onClick={() => toggleExpandir(t.id)}
+                                            className="flex-1 min-w-[180px] text-left min-h-[44px] flex items-center justify-between gap-2"
+                                            aria-expanded={expandido}
+                                        >
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                    <h4 className="text-sm font-extrabold break-words" style={{ color: 'var(--tr-ink)' }}>
+                                                        {t.label}
+                                                    </h4>
+                                                    <span className="tr-chip tr-num" style={{ background: 'var(--tr-card)' }}>
+                                                        {totalSeries} séries
                                                     </span>
+                                                    <span className="text-[11px] font-semibold" style={{ color: 'var(--tr-muted)' }}>
+                                                        {t.exercicios.length} exercícios
+                                                    </span>
+                                                    {ehProximo && (
+                                                        <span
+                                                            className="text-[10px] font-extrabold px-2 py-0.5 rounded-full"
+                                                            style={{ background: 'var(--tr-lvc)', color: '#ffffff' }}
+                                                        >
+                                                            ★ Próximo
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                {t.subtitulo && (
+                                                    <p className="text-[11px] mt-0.5 break-words" style={{ color: 'var(--tr-muted)' }}>
+                                                        {t.subtitulo}
+                                                    </p>
                                                 )}
                                             </div>
-                                            {t.subtitulo && (
-                                                <p className="text-[11px] text-slate-500 mt-0.5 break-words">{t.subtitulo}</p>
-                                            )}
-                                        </div>
-                                        <div className="flex flex-wrap items-center gap-2 shrink-0">
-                                            <button
-                                                type="button"
-                                                onClick={() => toggleExpandir(t.id)}
-                                                className="neu-icon-btn px-3 py-1.5 rounded-full text-[11px] font-bold text-slate-700"
+                                            <svg
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="2.5"
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                className={`w-4 h-4 shrink-0 transition-transform ${expandido ? 'rotate-180' : ''}`}
+                                                style={{ color: 'var(--tr-muted)' }}
+                                                aria-hidden="true"
                                             >
-                                                {expandido ? 'Ocultar' : 'Ver exercícios'}
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => onIniciar(t)}
-                                                className="neu-pill-lime px-3.5 py-1.5 rounded-full text-[11px] font-bold"
-                                            >
-                                                Começar treino
-                                            </button>
-                                        </div>
+                                                <polyline points="6 9 12 15 18 9" />
+                                            </svg>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => onIniciar(t)}
+                                            className="tr-btn-accent tr-press shrink-0"
+                                        >
+                                            <Icon name="play" className="w-3.5 h-3.5" />
+                                            Começar
+                                        </button>
                                     </div>
 
-                                    {expandido && (
-                                        <div className="space-y-2 pt-2 border-t border-slate-200/80">
-                                            {t.exercicios.map((ex, idx) => (
-                                                <div
-                                                    key={`${t.id}_${idx}`}
-                                                    className="bg-white rounded-xl p-2.5 border border-slate-200/70 flex flex-wrap items-center justify-between gap-2 min-w-0"
-                                                >
-                                                    <div className="min-w-0 flex-1">
-                                                        <p className="text-xs font-bold text-slate-800 break-words">{ex.nome}</p>
-                                                        <p className="text-[10px] text-slate-500">{ex.grupo}</p>
+                                    <div className="tr-acc" data-open={expandido ? '1' : '0'}>
+                                        <div>
+                                            <div className="space-y-2 pt-3 mt-2 border-t" style={{ borderColor: 'var(--tr-line)' }}>
+                                                {t.exercicios.map((ex, idx) => (
+                                                    <div
+                                                        key={`${t.id}_${idx}`}
+                                                        className="flex items-center gap-3 p-2 rounded-xl min-w-0"
+                                                        style={{ background: 'var(--tr-card)' }}
+                                                    >
+                                                        <ExercicioThumb
+                                                            nome={ex.nome}
+                                                            grupo={ex.grupo}
+                                                            img={obterImgExercicio(ex, CATALOGO_EXERCICIOS_BASE)}
+                                                            size="md"
+                                                        />
+                                                        <div className="min-w-0 flex-1 space-y-1">
+                                                            <p className="text-xs font-extrabold break-words" style={{ color: 'var(--tr-ink)' }}>
+                                                                {ex.nome}
+                                                            </p>
+                                                            <div className="flex flex-wrap items-center gap-1">
+                                                                <span className="tr-chip tr-num">{ex.series_padrao}× {ex.reps_alvo}</span>
+                                                                {ex.rir_alvo && ex.rir_alvo !== '—' && (
+                                                                    <span className="tr-chip tr-chip--rir cursor-help" title={DICA_RIR}>
+                                                                        RIR {ex.rir_alvo}
+                                                                    </span>
+                                                                )}
+                                                                <span className="tr-chip tr-chip--rest">{ex.descanso_label}</span>
+                                                            </div>
+                                                        </div>
                                                     </div>
-                                                    <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
-                                                        <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">
-                                                            {ex.series_padrao}× {ex.reps_alvo}
-                                                        </span>
-                                                        <span
-                                                            className="px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 font-semibold cursor-help"
-                                                            title={DICA_RIR}
-                                                        >
-                                                            RIR {ex.rir_alvo}
-                                                        </span>
-                                                        <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">
-                                                            {ex.descanso_label}
-                                                        </span>
+                                                ))}
+
+                                                {gruposLista.length > 0 && (
+                                                    <div className="pt-2 space-y-1.5">
+                                                        <div className="flex w-full h-2.5 rounded-full overflow-hidden gap-0.5">
+                                                            {gruposLista.map(([g, n]) => (
+                                                                <div
+                                                                    key={g}
+                                                                    className={(CORES_GRUPO[g] || CORES_GRUPO.Outros).bar}
+                                                                    style={{ width: `${Math.max(4, Math.round((n / Math.max(1, totalSeries)) * 100))}%` }}
+                                                                    title={`${g}: ${n} séries`}
+                                                                />
+                                                            ))}
+                                                        </div>
+                                                        <div className="flex flex-wrap gap-1.5">
+                                                            {gruposLista.map(([g, n]) => (
+                                                                <span key={g} className="tr-chip tr-num" style={{ background: 'var(--tr-card)' }}>
+                                                                    {g} {n}
+                                                                </span>
+                                                            ))}
+                                                        </div>
                                                     </div>
-                                                </div>
-                                            ))}
+                                                )}
+                                            </div>
                                         </div>
-                                    )}
+                                    </div>
                                 </div>
                             );
                         })}
                     </div>
 
-                    <details className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 text-xs text-slate-600">
-                        <summary className="font-bold text-slate-700 cursor-pointer">
+                    <details className="tr-alt p-3 text-xs">
+                        <summary className="font-bold cursor-pointer" style={{ color: 'var(--tr-ink)' }}>
                             Nota: Dupla Progressão e Deload (informativo)
                         </summary>
-                        <div className="mt-2 space-y-1.5 text-[11px] leading-relaxed">
+                        <div className="mt-2 space-y-1.5 text-[11px] leading-relaxed" style={{ color: 'var(--tr-muted)' }}>
                             <p>
                                 <strong>Dupla Progressão:</strong> mantenha a carga até atingir o limite superior de repetições em todas as séries dentro do RIR alvo. Ao conseguir, suba cerca de <strong>2,5%–5%</strong> em compostos ou o menor incremento disponível em halteres/isoladores.
                             </p>
@@ -2092,10 +3023,10 @@ function FichasView({ rotinas, sessoes, fichaProntaAtiva, onAtivarFicha, onNova,
             <section className="space-y-4 min-w-0">
                 <div className="flex flex-wrap justify-between items-center gap-2">
                     <div>
-                        <h2 className="text-base font-bold text-slate-800">Minhas Fichas</h2>
-                        <p className="text-xs text-slate-500">Monte suas fichas (Treino A, B, C...) para iniciar com 1 clique.</p>
+                        <h2 className="text-base font-extrabold" style={{ color: 'var(--tr-ink)' }}>Minhas Fichas</h2>
+                        <p className="text-xs" style={{ color: 'var(--tr-muted)' }}>Monte suas fichas (Treino A, B, C...) para iniciar com 1 clique.</p>
                     </div>
-                    <button onClick={onNova} className="neu-pill-lime px-4 py-2 rounded-full text-xs font-bold">+ Nova Ficha</button>
+                    <button onClick={onNova} className="tr-btn-accent tr-press">+ Nova Ficha</button>
                 </div>
                 {rotinas.length === 0 ? (
                     <div className="bg-white rounded-3xl p-8 text-center text-xs text-slate-500">Nenhuma ficha criada ainda.</div>
@@ -2120,7 +3051,7 @@ function FichasView({ rotinas, sessoes, fichaProntaAtiva, onAtivarFicha, onNova,
                                         ))}
                                     </ul>
                                 </div>
-                                <button onClick={() => onIniciar(r)} className="w-full neu-pill-lime py-2.5 rounded-2xl text-xs font-bold">
+                                <button onClick={() => onIniciar(r)} className="w-full tr-btn-accent tr-press min-h-[44px]">
                                     Iniciar Ficha
                                 </button>
                             </div>
