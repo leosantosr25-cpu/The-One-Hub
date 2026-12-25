@@ -790,6 +790,7 @@
 
     // ==================== IMPORTADOR / EXPORTADOR DE PLANO EM LOTE ====================
     const TEMPLATE_JSON_PLANO = {
+        tipo_plano: 'concurso',
         meta_semanal_horas: 12,
         objetivos: [
             {
@@ -853,7 +854,7 @@
         ]
     };
 
-    const PROMPT_MODELO_IA_PLANO = `Gere um plano de estudos completo em JSON válido (sem comentários, apenas JSON) exatamente neste formato para eu importar na minha Central de Estudos:
+    const PROMPT_MODELO_IA_PLANO = `Gere um plano de estudos completo em JSON válido (sem comentários, apenas JSON) exatamente neste formato para eu importar na minha Central de Estudos (o campo tipo_plano deve ser concurso, residencia, idiomas ou vida; em idiomas use as habilidades como matérias, e em vida coloque os passos em etapas):
 ${JSON.stringify(TEMPLATE_JSON_PLANO, null, 2)}
 
 Regras:
@@ -886,6 +887,7 @@ Adapte para o meu objetivo: [DESCREVA SEU OBJETIVO, PRAZO, MATÉRIAS E HORÁRIOS
                 nome: o.nome.trim(),
                 descricao: o.descricao || (exist && exist.descricao) || '',
                 categoria: o.categoria || (exist && exist.categoria) || 'Outros',
+                tipo_plano: o.tipo_plano || json.tipo_plano || (exist && exist.tipo_plano) || '',
                 data_inicio: o.data_inicio || (exist && exist.data_inicio) || hojeISO(),
                 prazo: o.prazo || (exist && exist.prazo) || '',
                 prioridade: o.prioridade || (exist && exist.prioridade) || 'media',
