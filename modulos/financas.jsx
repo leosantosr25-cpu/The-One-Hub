@@ -1,3 +1,4 @@
+(function () {
 const { useState, useEffect, useMemo } = React;
 const {
     CB, Icon, NavBtn, DesktopNavBtn,
@@ -2202,3 +2203,5 @@ function ModuloFinancas({ user, temaAtivo = 'padrao', mostrarToast, executar, sa
 }
 
 window.ModuloFinancas = ModuloFinancas;
+
+})();

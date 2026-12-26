@@ -1,3 +1,4 @@
+(function () {
 const { useState, useEffect, useMemo } = React;
 const {
     CB, Icon, NavBtn, DesktopNavBtn, CardInd,
@@ -4058,3 +4059,5 @@ function ModalReceita({ receita, produtosComEstoque, onClose, onSalvo, mostrarTo
 }
 
 window.ModuloCompras = ModuloCompras;
+
+})();

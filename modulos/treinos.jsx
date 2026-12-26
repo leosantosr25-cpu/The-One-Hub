@@ -1,3 +1,4 @@
+(function () {
 const { useState, useEffect, useMemo, useRef } = React;
 const {
     CB, Icon, NavBtn, DesktopNavBtn, CardInd,
@@ -3608,3 +3609,5 @@ function ModalDetalheSessao({ sessao, onClose, onRepetir, onExcluir }) {
 }
 
 window.ModuloTreinos = ModuloTreinos;
+
+})();

@@ -1,3 +1,4 @@
+(function () {
 const { useState, useEffect, useMemo, useRef } = React;
 const {
     CB, Icon, NavBtn, DesktopNavBtn,
@@ -1862,3 +1863,5 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
 }
 
 window.ModuloLazer = ModuloLazer;
+
+})();
