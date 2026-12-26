@@ -152,9 +152,10 @@ function calcularDiasParaVencer(dataStr) {
 
 async function chamarGeminiJSON(apiKey, parts, opts = {}) {
     const chave = (apiKey || localStorage.getItem('gemini_api_key') || '').trim();
-    if (!chave) throw new Error('Chave GEMINI_API_KEY não configurada nas Configurações.');
-    const modelos = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
-    let ultimoErro = null;
+    if (!chave) throw new Error('Chave da API Gemini não configurada nas Configurações.');
+    const modelos = ['gemini-3.5-flash-lite', 'gemini-3.6-flash'];
+    let erroCota = false;
+    let erroRede = false;
     for (const mod of modelos) {
         try {
             const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mod}:generateContent?key=${encodeURIComponent(chave)}`, {
@@ -163,26 +164,54 @@ async function chamarGeminiJSON(apiKey, parts, opts = {}) {
                 body: JSON.stringify({
                     contents: [{ parts }],
                     generationConfig: {
-                        temperature: opts.temperature !== undefined ? opts.temperature : 0.1,
                         responseMimeType: 'application/json'
                     }
                 })
             });
             if (!res.ok) {
                 const txtErr = await res.text().catch(() => '');
-                throw new Error(`HTTP ${res.status}${txtErr ? ': ' + txtErr.slice(0, 120) : ''}`);
+                const chaveInvalida =
+                    res.status === 401 ||
+                    res.status === 403 ||
+                    (res.status === 400 && /API_KEY_INVALID|API key not valid|invalid api key/i.test(txtErr));
+                if (chaveInvalida) {
+                    const errChave = new Error('Chave da API Gemini inválida. Confira sua chave nas Configurações.');
+                    errChave.semFallback = true;
+                    throw errChave;
+                }
+                if (res.status === 429) {
+                    erroCota = true;
+                    throw new Error('Cota gratuita de hoje da IA esgotada. Tente novamente mais tarde ou amanhã.');
+                }
+                throw new Error('Não foi possível obter resposta da IA agora. Tente novamente em instantes.');
             }
             const dados = await res.json();
-            const textoIA = (dados?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
-            if (!textoIA) throw new Error('Resposta vazia da IA');
+            const partesResp = Array.isArray(dados?.candidates?.[0]?.content?.parts)
+                ? dados.candidates[0].content.parts
+                : [];
+            const textoIA = partesResp
+                .filter((p) => p && !p.thought && typeof p.text === 'string')
+                .map((p) => p.text)
+                .join('')
+                .trim();
+            if (!textoIA) throw new Error('Não foi possível obter resposta da IA agora. Tente novamente em instantes.');
             const limpo = textoIA.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/g, '').trim();
             return JSON.parse(limpo);
         } catch (err) {
             console.warn(`Falha Gemini (${mod}):`, err);
-            ultimoErro = err;
+            if (err && err.semFallback) throw err;
+            if (err instanceof TypeError || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+                erroRede = true;
+            }
         }
     }
-    throw ultimoErro || new Error('Não foi possível obter resposta da Gemini API.');
+    if (erroRede && !erroCota) {
+        throw new Error('Sem conexão com a internet. Verifique sua rede e tente novamente.');
+    }
+    if (erroCota) {
+        throw new Error('Cota gratuita de hoje da IA esgotada. Tente novamente mais tarde ou amanhã.');
+    }
+    throw new Error('Não foi possível obter resposta da IA agora. Tente novamente em instantes.');
 }
 
 function NavBtn({ ativo, onClick, icon, label, badge }) {
