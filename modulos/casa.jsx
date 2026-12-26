@@ -1,3 +1,4 @@
+(function () {
 const { useState, useEffect, useMemo, useRef } = React;
 const {
     CB, Icon, NavBtn, DesktopNavBtn,
@@ -1872,3 +1873,5 @@ function ModuloCasa({ user, temaAtivo, mostrarToast, executar, sair, subAbaInici
 }
 
 window.ModuloCasa = ModuloCasa;
+
+})();

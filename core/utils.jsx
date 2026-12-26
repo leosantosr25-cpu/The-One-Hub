@@ -1,3 +1,4 @@
+(function () {
 const { useState, useEffect, useMemo } = React;
 
 const ICONS = {
@@ -272,3 +273,5 @@ Object.assign(window, {
     DesktopNavBtn,
     CardInd
 });
+
+})();
