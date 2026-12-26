@@ -661,7 +661,6 @@
                 } catch (e) { return ''; }
             });
             const [toast, setToast] = useState(null);
-            const [atualizacaoDisponivel, setAtualizacaoDisponivel] = useState(Boolean(window.__hubSwWaitingReg));
             const [moduloAtivo, setModuloAtivo] = useState('inicio');
             const [destinoSubAba, setDestinoSubAba] = useState(null);
             const [timerEstudo, setTimerEstudo] = useState(null);
@@ -702,13 +701,6 @@
                     setUser(u || null);
                     setAuthPronto(true);
                 });
-            }, []);
-
-            useEffect(() => {
-                const onUpdate = () => setAtualizacaoDisponivel(true);
-                window.addEventListener('hub-sw-update', onUpdate);
-                if (window.__hubSwWaitingReg) setAtualizacaoDisponivel(true);
-                return () => window.removeEventListener('hub-sw-update', onUpdate);
             }, []);
 
             // Perfil do usuário (users/{uid})
@@ -1281,29 +1273,45 @@
                     {window.MonitorLembreteAguaGlobal && (
                         <window.MonitorLembreteAguaGlobal user={user} mostrarToast={mostrarToast} />
                     )}
-                    {atualizacaoDisponivel && (
-                        <div className="fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-[70] flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-slate-900 text-white shadow-2xl border border-slate-700 text-xs sm:text-sm max-w-[calc(100vw-24px)]">
-                            <span className="font-semibold whitespace-nowrap">Nova versão disponível</span>
-                            <button
-                                type="button"
-                                onClick={() => { if (window.__aplicarAtualizacaoHub) window.__aplicarAtualizacaoHub(); }}
-                                className="px-3 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold whitespace-nowrap transition-colors"
-                            >
-                                Atualizar
-                            </button>
-                            <button
-                                type="button"
-                                aria-label="Fechar aviso"
-                                onClick={() => setAtualizacaoDisponivel(false)}
-                                className="text-slate-400 hover:text-white font-bold px-1"
-                            >
-                                ✕
-                            </button>
-                        </div>
-                    )}
                 </>
             );
         }
 
-        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+        function BannerAtualizacao() {
+            const [disponivel, setDisponivel] = useState(Boolean(window.__hubSwWaitingReg));
+            useEffect(() => {
+                const onUpdate = () => setDisponivel(true);
+                window.addEventListener('hub-sw-update', onUpdate);
+                if (window.__hubSwWaitingReg) setDisponivel(true);
+                return () => window.removeEventListener('hub-sw-update', onUpdate);
+            }, []);
+            if (!disponivel) return null;
+            return (
+                <div className="fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-[70] flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-slate-900 text-white shadow-2xl border border-slate-700 text-xs sm:text-sm max-w-[calc(100vw-24px)]">
+                    <span className="font-semibold whitespace-nowrap">Nova versão disponível</span>
+                    <button
+                        type="button"
+                        onClick={() => { if (window.__aplicarAtualizacaoHub) window.__aplicarAtualizacaoHub(); }}
+                        className="px-3 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold whitespace-nowrap transition-colors"
+                    >
+                        Atualizar
+                    </button>
+                    <button
+                        type="button"
+                        aria-label="Fechar aviso"
+                        onClick={() => setDisponivel(false)}
+                        className="text-slate-400 hover:text-white font-bold px-1"
+                    >
+                        ✕
+                    </button>
+                </div>
+            );
+        }
+
+        ReactDOM.createRoot(document.getElementById('root')).render(
+            <>
+                <App />
+                <BannerAtualizacao />
+            </>
+        );
 })();
