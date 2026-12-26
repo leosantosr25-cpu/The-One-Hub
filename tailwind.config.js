@@ -9,9 +9,17 @@ module.exports = {
     extend: {
       colors: {
         violet: {
-          50: '#eff4f4', 100: '#dce8e7', 200: '#bdd3d2', 300: '#92b6b4',
-          400: '#649290', 500: '#467573', 600: '#365e5d', 700: '#2b4c4b',
-          800: '#233e3e', 900: '#1d3333', 950: '#112020'
+          50: 'rgb(var(--accent-50) / <alpha-value>)',
+          100: 'rgb(var(--accent-100) / <alpha-value>)',
+          200: 'rgb(var(--accent-200) / <alpha-value>)',
+          300: 'rgb(var(--accent-300) / <alpha-value>)',
+          400: 'rgb(var(--accent-400) / <alpha-value>)',
+          500: 'rgb(var(--accent-500) / <alpha-value>)',
+          600: 'rgb(var(--accent-600) / <alpha-value>)',
+          700: 'rgb(var(--accent-700) / <alpha-value>)',
+          800: 'rgb(var(--accent-800) / <alpha-value>)',
+          900: 'rgb(var(--accent-900) / <alpha-value>)',
+          950: 'rgb(var(--accent-950) / <alpha-value>)'
         },
         purple: {
           50: '#eef2f5', 100: '#dce4ea', 200: '#bfd0dc', 300: '#96b1c4',

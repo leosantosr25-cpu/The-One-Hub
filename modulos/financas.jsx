@@ -66,7 +66,7 @@ const FIN_THEMES = {
         ochre: '#d69e2e',
         track: '#dbe4ec',
         muted: '#64748b',
-        heroWave1: '#467573',
+        heroWave1: 'rgb(var(--accent-500))',
         heroWave2: '#c5f01e',
     }
 };

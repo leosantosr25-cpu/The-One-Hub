@@ -151,7 +151,8 @@
         c.fillStyle = t.fundo; c.fillRect(0, 0, L, A);
         if (id === 'padrao') {
             const g = c.createLinearGradient(0, 0, L, A);
-            g.addColorStop(0, '#1d3b3a'); g.addColorStop(1, '#081312');
+            const corPrimaria = (typeof getComputedStyle === 'function' ? getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() : '') || '#1d3b3a';
+            g.addColorStop(0, corPrimaria); g.addColorStop(1, '#081312');
             c.fillStyle = g; c.fillRect(0, 0, L, A);
         } else if (id === 'comic') {
             c.fillStyle = 'rgba(255,255,255,0.28)';

@@ -91,6 +91,15 @@
             { id: 'gumball', nome: 'Gumball', icone: 'smile' }
         ];
 
+        const CORES_TEMA_PADRAO = [
+            { id: 'petroleo', nome: 'Petróleo', swatch: '#1d3b3a' },
+            { id: 'oceano', nome: 'Oceano', swatch: '#163a5f' },
+            { id: 'indigo', nome: 'Índigo', swatch: '#2e2c6b' },
+            { id: 'floresta', nome: 'Floresta', swatch: '#1f4529' },
+            { id: 'ameixa', nome: 'Ameixa', swatch: '#4f254f' },
+            { id: 'grafite', nome: 'Grafite', swatch: '#1e293b' }
+        ];
+
         const ARTES_COMIC = [
             { id: '', nome: 'Papel (Sem arte)', src: '' },
             { id: 'central', nome: 'Central', src: 'art/central.jpg' },
@@ -706,6 +715,15 @@
             const [arteFundo, setArteFundo] = useState('');
             const [seletorFundoAberto, setSeletorFundoAberto] = useState(false);
             const [temaSelecionado, setTemaSelecionado] = useState('padrao');
+            const [corPadrao, setCorPadrao] = useState(() => {
+                try {
+                    const attr = document.documentElement.getAttribute('data-cor');
+                    if (attr && CORES_TEMA_PADRAO.some((c) => c.id === attr)) return attr;
+                    const salvo = localStorage.getItem('cc2_accent_last');
+                    if (salvo && CORES_TEMA_PADRAO.some((c) => c.id === salvo)) return salvo;
+                } catch (e) {}
+                return 'petroleo';
+            });
             const [seletorTemaAberto, setSeletorTemaAberto] = useState(false);
             const [pwaMode, setPwaMode] = useState(() => (window.__hubPwa ? window.__hubPwa.getMode() : null));
             const [modalInstallIosAberto, setModalInstallIosAberto] = useState(false);
@@ -761,6 +779,7 @@
             };
 
             const temaAtivo = TEMAS_DISPONIVEIS.some((t) => t.id === temaSelecionado) ? temaSelecionado : 'padrao';
+            const corAtiva = CORES_TEMA_PADRAO.some((c) => c.id === corPadrao) ? corPadrao : 'petroleo';
             const artesTema = ARTES_POR_TEMA[temaAtivo] || null;
             const temSeletorFundo = Boolean(artesTema);
 
@@ -774,7 +793,15 @@
                 catch (err) { console.error(err); mostrarToast(erroMsg, 'erro'); return false; }
             };
 
-            const sair = () => { if (confirm('Sair da sua conta neste aparelho?')) CB.signOut(); };
+            const sair = () => {
+                if (confirm('Sair da sua conta neste aparelho?')) {
+                    try {
+                        localStorage.removeItem('cc2_accent_last');
+                        localStorage.removeItem('cc2_theme_last');
+                    } catch (e) {}
+                    CB.signOut();
+                }
+            };
 
             useEffect(() => {
                 return CB.onAuthChange((u) => {
@@ -913,6 +940,7 @@
 
             // Persistência isolada por UID do tema e imagem de fundo
             useEffect(() => {
+                if (!authPronto) return;
                 if (!user || !user.uid) {
                     setTemaSelecionado('padrao');
                     return;
@@ -920,26 +948,70 @@
                 const temaPerfil = userProfile && userProfile.theme;
                 if (temaPerfil && TEMAS_DISPONIVEIS.some((t) => t.id === temaPerfil)) {
                     setTemaSelecionado(temaPerfil);
-                    try { localStorage.setItem(`cc2_theme_${user.uid}`, temaPerfil); } catch (e) {}
+                    try {
+                        localStorage.setItem(`cc2_theme_${user.uid}`, temaPerfil);
+                        localStorage.setItem('cc2_theme_last', temaPerfil);
+                    } catch (e) {}
                     return;
                 }
                 try {
                     const salvo = localStorage.getItem(`cc2_theme_${user.uid}`);
                     if (salvo && TEMAS_DISPONIVEIS.some((t) => t.id === salvo)) {
                         setTemaSelecionado(salvo);
+                        localStorage.setItem('cc2_theme_last', salvo);
                         return;
                     }
                 } catch (e) {}
                 setTemaSelecionado('padrao');
-            }, [user && user.uid, userProfile && userProfile.theme]);
+                try { localStorage.setItem('cc2_theme_last', 'padrao'); } catch (e) {}
+            }, [authPronto, user && user.uid, userProfile && userProfile.theme]);
+
+            // Persistência isolada por UID da cor do tema padrão
+            useEffect(() => {
+                if (!authPronto) return;
+                if (!user || !user.uid) {
+                    setCorPadrao('petroleo');
+                    return;
+                }
+                const corPerfil = userProfile && userProfile.defaultColor;
+                if (corPerfil && CORES_TEMA_PADRAO.some((c) => c.id === corPerfil)) {
+                    setCorPadrao(corPerfil);
+                    try {
+                        localStorage.setItem(`cc2_accent_${user.uid}`, corPerfil);
+                        localStorage.setItem('cc2_accent_last', corPerfil);
+                    } catch (e) {}
+                    return;
+                }
+                try {
+                    const salvo = localStorage.getItem(`cc2_accent_${user.uid}`);
+                    if (salvo && CORES_TEMA_PADRAO.some((c) => c.id === salvo)) {
+                        setCorPadrao(salvo);
+                        localStorage.setItem('cc2_accent_last', salvo);
+                        return;
+                    }
+                } catch (e) {}
+                setCorPadrao('petroleo');
+                try { localStorage.setItem('cc2_accent_last', 'petroleo'); } catch (e) {}
+            }, [authPronto, user && user.uid, userProfile && userProfile.defaultColor]);
 
             const selecionarTema = (novoTema) => {
                 const valido = TEMAS_DISPONIVEIS.some((t) => t.id === novoTema) ? novoTema : 'padrao';
                 setTemaSelecionado(valido);
                 setSeletorTemaAberto(false);
+                try { localStorage.setItem('cc2_theme_last', valido); } catch (e) {}
                 if (user && user.uid) {
                     try { localStorage.setItem(`cc2_theme_${user.uid}`, valido); } catch (e) {}
                     CB.updateUserProfile(user.uid, { theme: valido }).catch(() => {});
+                }
+            };
+
+            const selecionarCorPadrao = (novaCor) => {
+                const valida = CORES_TEMA_PADRAO.some((c) => c.id === novaCor) ? novaCor : 'petroleo';
+                setCorPadrao(valida);
+                try { localStorage.setItem('cc2_accent_last', valida); } catch (e) {}
+                if (user && user.uid) {
+                    try { localStorage.setItem(`cc2_accent_${user.uid}`, valida); } catch (e) {}
+                    CB.updateUserProfile(user.uid, { defaultColor: valida }).catch(() => {});
                 }
             };
 
@@ -948,6 +1020,15 @@
                 if (temaAtivo !== 'padrao') document.body.classList.add(`tema-${temaAtivo}`);
                 return () => TEMA_CLASSES.forEach((c) => document.body.classList.remove(c));
             }, [temaAtivo]);
+
+            useEffect(() => {
+                if (!authPronto) return;
+                if (temaAtivo === 'padrao' && corAtiva !== 'petroleo') {
+                    document.documentElement.setAttribute('data-cor', corAtiva);
+                } else {
+                    document.documentElement.removeAttribute('data-cor');
+                }
+            }, [authPronto, corAtiva, temaAtivo]);
 
             useEffect(() => {
                 document.body.classList.toggle('inicio-ativa', moduloAtivo === 'inicio');
@@ -1102,7 +1183,7 @@
                                     onClick={() => abrirModulo('inicio')}
                                     className="lg:hidden flex items-center gap-2 text-sm font-bold tracking-tight active:scale-[0.98] transition-transform"
                                 >
-                                    <span className="w-7 h-7 rounded-lg bg-[#1d3b3a] text-white flex items-center justify-center shrink-0">
+                                    <span className="w-7 h-7 rounded-lg text-white flex items-center justify-center shrink-0" style={{ background: 'var(--primary)' }}>
                                         <Icon name="home" className="w-3.5 h-3.5" />
                                     </span>
                                     <span>The One Hub</span>
@@ -1161,6 +1242,33 @@
                                                         ))}
                                                     </div>
                                                 </div>
+                                                {temaAtivo === 'padrao' && (
+                                                    <div className="pt-2.5 border-t border-slate-200/80 space-y-1.5">
+                                                        <span className="block text-[11px] font-semibold opacity-65 px-0.5">Cor do tema padrão</span>
+                                                        <div className="grid grid-cols-2 gap-1.5">
+                                                            {CORES_TEMA_PADRAO.map((c) => {
+                                                                const ativa = corAtiva === c.id;
+                                                                return (
+                                                                    <button
+                                                                        key={c.id}
+                                                                        type="button"
+                                                                        onClick={() => selecionarCorPadrao(c.id)}
+                                                                        aria-pressed={ativa}
+                                                                        className={`min-h-[36px] flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-left transition border ${
+                                                                            ativa ? 'border-violet-700 bg-violet-50 text-violet-900' : 'border-slate-200/70 hover:bg-slate-100 text-slate-700'
+                                                                        }`}
+                                                                    >
+                                                                        <span className="flex items-center gap-2 min-w-0">
+                                                                            <span className="w-3.5 h-3.5 rounded-full border border-black/15 shrink-0" style={{ background: c.swatch }} />
+                                                                            <span className="truncate">{c.nome}</span>
+                                                                        </span>
+                                                                        {ativa && <Icon name="check" className="w-3.5 h-3.5 shrink-0 text-violet-700" />}
+                                                                    </button>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    </div>
+                                                )}
                                                 {pwaMode && (
                                                     <div className="pt-2.5 border-t border-slate-200/80 space-y-1.5">
                                                         <span className="block text-[11px] font-semibold opacity-65 px-0.5">Aplicativo</span>
