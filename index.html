@@ -3129,8 +3129,38 @@
             }
 
             if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+                var __hubReloadingForSw = false;
+                window.__hubSwWaitingReg = null;
+                window.__aplicarAtualizacaoHub = function () {
+                    var reg = window.__hubSwWaitingReg;
+                    if (!reg || !reg.waiting) return;
+                    navigator.serviceWorker.addEventListener('controllerchange', function () {
+                        if (__hubReloadingForSw) return;
+                        __hubReloadingForSw = true;
+                        window.location.reload();
+                    });
+                    reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+                };
+                function notificarNovaVersao(reg) {
+                    if (!reg || !reg.waiting) return;
+                    window.__hubSwWaitingReg = reg;
+                    window.dispatchEvent(new CustomEvent('hub-sw-update'));
+                }
                 window.addEventListener('load', function () {
-                    navigator.serviceWorker.register('./sw.js').catch(function () {});
+                    navigator.serviceWorker.register('./sw.js').then(function (reg) {
+                        if (reg.waiting && navigator.serviceWorker.controller) {
+                            notificarNovaVersao(reg);
+                        }
+                        reg.addEventListener('updatefound', function () {
+                            var newWorker = reg.installing;
+                            if (!newWorker) return;
+                            newWorker.addEventListener('statechange', function () {
+                                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                    notificarNovaVersao(reg);
+                                }
+                            });
+                        });
+                    }).catch(function () {});
                 });
             }
         })();
