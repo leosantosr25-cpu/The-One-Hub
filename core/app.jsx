@@ -1174,6 +1174,7 @@
                             sair={sair}
                             descansoTreino={descansoTreino}
                             setDescansoTreino={setDescansoTreino}
+                            temaAtivo={temaAtivo}
                             subAbaInicial={destinoSubAba && destinoSubAba.modulo === 'treinos' ? destinoSubAba : null}
                         />
                     )}

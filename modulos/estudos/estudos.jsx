@@ -13,12 +13,13 @@
         normalizarPlanoImportado
     } = window.EstudosCore;
     const { PainelEstudos } = window.EstudosPainel;
+    const { HojeEstudos } = window.EstudosHoje;
     const { ObjetivosView, MateriasView } = window.EstudosAcademico;
     const { PlanejamentoView, ModalSessaoPlanejada } = window.EstudosPlanejamento;
     const { ModalCronometroEstudo, ModalRegistroManual, RevisoesView, MateriaisView, RelatoriosView } = window.EstudosRecursos;
 
     const TITULOS_ESTUDOS = {
-        painel: 'Visão Geral de Estudos',
+        painel: 'Hoje',
         planejamento: 'Planejamento & Cronograma',
         materias: 'Matérias & Conteúdos',
         objetivos: 'Objetivos & Metas',
@@ -26,6 +27,14 @@
         materiais: 'Materiais & Anotações',
         relatorios: 'Relatórios & Evolução'
     };
+
+    const GRUPOS_ABAS = [
+        { id: 'hoje', label: 'Hoje', icone: 'home', abas: ['painel'] },
+        { id: 'plano', label: 'Plano', icone: 'calendar', abas: ['planejamento', 'revisoes'] },
+        { id: 'materias', label: 'Matérias', icone: 'book-open', abas: ['materias', 'objetivos', 'materiais'] },
+        { id: 'progresso', label: 'Progresso', icone: 'bar-chart-3', abas: ['relatorios'] }
+    ];
+    const NOMES_SUBABA = { planejamento: 'Cronograma', revisoes: 'Revisões', materias: 'Matérias', objetivos: 'Metas', materiais: 'Materiais' };
 
     function ModuloEstudos({ user, mostrarToast, executar, sair, timerEstudo, setTimerEstudo, subAbaInicial }) {
         const [loading, setLoading] = useState(true);
@@ -384,13 +393,7 @@
                         </div>
 
                         <nav className="mt-4 space-y-1">
-                            <DesktopNavBtn ativo={abaAtiva === 'painel'} onClick={() => setAbaAtiva('painel')} icon="home" label="Visão Geral" />
-                            <DesktopNavBtn ativo={abaAtiva === 'planejamento'} onClick={() => setAbaAtiva('planejamento')} icon="calendar" label="Planejamento" badge={stats.atrasadas.length} />
-                            <DesktopNavBtn ativo={abaAtiva === 'materias'} onClick={() => setAbaAtiva('materias')} icon="book-open" label="Matérias" badge={materias.length} />
-                            <DesktopNavBtn ativo={abaAtiva === 'objetivos'} onClick={() => setAbaAtiva('objetivos')} icon="target" label="Objetivos" />
-                            <DesktopNavBtn ativo={abaAtiva === 'revisoes'} onClick={() => setAbaAtiva('revisoes')} icon="refresh-cw" label="Revisões" badge={stats.revisoesPendentes.length} />
-                            <DesktopNavBtn ativo={abaAtiva === 'materiais'} onClick={() => setAbaAtiva('materiais')} icon="folder" label="Materiais" />
-                            <DesktopNavBtn ativo={abaAtiva === 'relatorios'} onClick={() => setAbaAtiva('relatorios')} icon="bar-chart-3" label="Relatórios" />
+                            {GRUPOS_ABAS.map((g) => <DesktopNavBtn key={g.id} ativo={g.abas.includes(abaAtiva)} onClick={() => setAbaAtiva(g.abas[0])} icon={g.icone} label={g.label} />)}
                         </nav>
                     </div>
 
@@ -447,6 +450,14 @@
                         </div>
                     )}
 
+                    {GRUPOS_ABAS.filter((g) => g.abas.length > 1 && g.abas.includes(abaAtiva)).map((g) => (
+                        <div key={g.id} className="flex gap-2 mb-4 overflow-x-auto no-scrollbar">
+                            {g.abas.map((id) => (
+                                <button key={id} type="button" onClick={() => setAbaAtiva(id)} className={`shrink-0 px-4 py-2 rounded-full text-xs font-bold ${abaAtiva === id ? 'bg-slate-800 text-white' : 'neu-icon-btn text-slate-700'}`}>{NOMES_SUBABA[id]}</button>
+                            ))}
+                        </div>
+                    ))}
+
                     {loading ? (
                         <div className="neu-card rounded-3xl p-10 text-center text-sm text-slate-500">
                             Carregando seu espaço individual de estudos...
@@ -454,34 +465,55 @@
                     ) : (
                         <>
                             {abaAtiva === 'painel' && (
-                                <PainelEstudos
-                                    user={user}
+                                <HojeEstudos
                                     stats={stats}
-                                    recomendacoes={recomendacoes}
                                     objetivos={objetivos}
                                     materias={materias}
                                     conteudos={conteudos}
                                     planejamento={planejamento}
-                                    compromissos={compromissos}
+                                    sessoes={sessoes}
                                     config={configDoc}
-                                    timerEstudo={timerEstudo}
-                                    onAbrirNovaSessaoPlan={() => setModalNovaPlan({ data: hojeISO() })}
-                                    onAbrirTimer={() => setModalTimerAberto(true)}
-                                    onAbrirRegistroManual={() => setModalManualAberto(true)}
-                                    onIrAba={irParaAba}
-                                    onAbrirImportador={() => setModalImportar(true)}
-                                    onConcluirPlan={concluirSessaoPlan}
-                                    onIniciarPlanNoTimer={(p) => iniciarTimerComContexto({
-                                        materiaId: p.materia_id,
-                                        conteudoId: p.conteudo_id,
-                                        planejamentoId: p.id,
-                                        tipo: p.tipo,
-                                        duracaoMin: p.duracao_min
+                                    onAplicar={(ops) => executar(async () => {
+                                        await CB.batchOps(ops, escopoPessoal);
+                                        mostrarToast('Plano criado!');
                                     })}
+                                    onSalvarObjetivo={salvarObjetivo}
+                                    onIniciarPlanNoTimer={(p) => iniciarTimerComContexto({ materiaId: p.materia_id, conteudoId: p.conteudo_id, planejamentoId: p.id, tipo: p.tipo, duracaoMin: p.duracao_min })}
                                     onIniciarMateriaNoTimer={(matId, dur) => iniciarTimerComContexto({ materiaId: matId, duracaoMin: dur })}
-                                    onAvancarCiclo={avancarCiclo}
-                                    onRedistribuirAtrasos={() => { setAbaAtiva('planejamento'); setRedistTrigger(t => t + 1); }}
-                                    mostrarToast={mostrarToast}
+                                    onConcluirPlan={concluirSessaoPlan}
+                                    onAbrirImportador={() => setModalImportar(true)}
+                                    onIrAba={irParaAba}
+                                    painelCompleto={
+                                        <PainelEstudos
+                                            user={user}
+                                            stats={stats}
+                                            recomendacoes={recomendacoes}
+                                            objetivos={objetivos}
+                                            materias={materias}
+                                            conteudos={conteudos}
+                                            planejamento={planejamento}
+                                            compromissos={compromissos}
+                                            config={configDoc}
+                                            timerEstudo={timerEstudo}
+                                            onAbrirNovaSessaoPlan={() => setModalNovaPlan({ data: hojeISO() })}
+                                            onAbrirTimer={() => setModalTimerAberto(true)}
+                                            onAbrirRegistroManual={() => setModalManualAberto(true)}
+                                            onIrAba={irParaAba}
+                                            onAbrirImportador={() => setModalImportar(true)}
+                                            onConcluirPlan={concluirSessaoPlan}
+                                            onIniciarPlanNoTimer={(p) => iniciarTimerComContexto({
+                                                materiaId: p.materia_id,
+                                                conteudoId: p.conteudo_id,
+                                                planejamentoId: p.id,
+                                                tipo: p.tipo,
+                                                duracaoMin: p.duracao_min
+                                            })}
+                                            onIniciarMateriaNoTimer={(matId, dur) => iniciarTimerComContexto({ materiaId: matId, duracaoMin: dur })}
+                                            onAvancarCiclo={avancarCiclo}
+                                            onRedistribuirAtrasos={() => { setAbaAtiva('planejamento'); setRedistTrigger(t => t + 1); }}
+                                            mostrarToast={mostrarToast}
+                                        />
+                                    }
                                 />
                             )}
 
@@ -586,13 +618,7 @@
                 {/* Mobile Bottom Nav */}
                 <nav className="fixed bottom-3 left-3 right-3 neu-mobile-nav rounded-[26px] py-2 px-1 z-30 md:hidden overflow-x-auto no-scrollbar">
                     <div className="flex justify-around items-center min-w-max px-2 space-x-1">
-                        <NavBtn ativo={abaAtiva === 'painel'} onClick={() => setAbaAtiva('painel')} icon="home" label="Geral" />
-                        <NavBtn ativo={abaAtiva === 'planejamento'} onClick={() => setAbaAtiva('planejamento')} icon="calendar" label="Plano" badge={stats.atrasadas.length} />
-                        <NavBtn ativo={abaAtiva === 'materias'} onClick={() => setAbaAtiva('materias')} icon="book-open" label="Matérias" />
-                        <NavBtn ativo={abaAtiva === 'objetivos'} onClick={() => setAbaAtiva('objetivos')} icon="target" label="Metas" />
-                        <NavBtn ativo={abaAtiva === 'revisoes'} onClick={() => setAbaAtiva('revisoes')} icon="refresh-cw" label="Revisões" badge={stats.revisoesPendentes.length} />
-                        <NavBtn ativo={abaAtiva === 'materiais'} onClick={() => setAbaAtiva('materiais')} icon="folder" label="Notas" />
-                        <NavBtn ativo={abaAtiva === 'relatorios'} onClick={() => setAbaAtiva('relatorios')} icon="bar-chart-3" label="Gráficos" />
+                        {GRUPOS_ABAS.map((g) => <NavBtn key={g.id} ativo={g.abas.includes(abaAtiva)} onClick={() => setAbaAtiva(g.abas[0])} icon={g.icone} label={g.label} />)}
                     </div>
                 </nav>
 

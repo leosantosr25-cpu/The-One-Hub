@@ -2174,6 +2174,11 @@
         .inicio-card:hover {
             border-color: var(--border-strong);
         }
+        .inicio-barra { display: flex; height: 10px; border-radius: 999px; overflow: hidden; }
+        .inicio-barra > span { height: 100%; }
+        .inicio-mes { display: grid; grid-template-columns: repeat(11, 1fr); gap: 3px; }
+        .inicio-mes > span { aspect-ratio: 1; border-radius: 3px; }
+
         .inicio-hero-art {
             border-radius: 18px;
             border: 1px solid var(--border-subtle);
@@ -3169,12 +3174,14 @@
     <script src="./core/utils.js"></script>
     <script src="./modulos/inicio.js"></script>
     <script src="./modulos/compras.js"></script>
+    <script src="./modulos/treino_card.js"></script>
     <script src="./modulos/treinos.js"></script>
     <script src="./modulos/estudos/estudos_core.js"></script>
     <script src="./modulos/estudos/estudos_painel.js"></script>
     <script src="./modulos/estudos/estudos_academico.js"></script>
     <script src="./modulos/estudos/estudos_planejamento.js"></script>
     <script src="./modulos/estudos/estudos_recursos.js"></script>
+    <script src="./modulos/estudos/estudos_hoje.js"></script>
     <script src="./modulos/estudos/estudos.js"></script>
     <script src="./modulos/financas.js"></script>
     <script src="./modulos/casa.js"></script>
