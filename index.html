@@ -5,10 +5,83 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f6f8fa">
     <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="The One Hub">
     <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
     <link rel="icon" type="image/svg+xml" href="./icon.svg">
-    <link rel="apple-touch-icon" href="./icon.svg">
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
     <title>The One Hub — Beta</title>
+    <script>
+        (function () {
+            var deferredPrompt = null;
+            var installed = false;
+            var ua = navigator.userAgent || '';
+            var isIosDevice = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            var isIosSafari = isIosDevice && /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/i.test(ua);
+
+            function checkInstalled() {
+                if (installed) return true;
+                try {
+                    if (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches)) {
+                        return true;
+                    }
+                } catch (e) {}
+                if (window.navigator && window.navigator.standalone === true) return true;
+                if (document.referrer && document.referrer.indexOf('android-app://') === 0) return true;
+                return false;
+            }
+
+            function notify() {
+                try {
+                    window.dispatchEvent(new CustomEvent('hub-pwa-change'));
+                } catch (e) {}
+            }
+
+            window.addEventListener('beforeinstallprompt', function (e) {
+                e.preventDefault();
+                deferredPrompt = e;
+                notify();
+            });
+
+            window.addEventListener('appinstalled', function () {
+                installed = true;
+                deferredPrompt = null;
+                notify();
+            });
+
+            try {
+                var mq = window.matchMedia && window.matchMedia('(display-mode: standalone)');
+                if (mq) {
+                    if (mq.addEventListener) mq.addEventListener('change', notify);
+                    else if (mq.addListener) mq.addListener(notify);
+                }
+            } catch (e) {}
+
+            window.__hubPwa = {
+                isInstalled: checkInstalled,
+                getMode: function () {
+                    if (checkInstalled()) return null;
+                    if (deferredPrompt) return 'prompt';
+                    if (isIosSafari) return 'ios';
+                    return null;
+                },
+                promptInstall: async function () {
+                    if (!deferredPrompt) return { outcome: 'unavailable' };
+                    var ev = deferredPrompt;
+                    deferredPrompt = null;
+                    try {
+                        ev.prompt();
+                        var choice = await ev.userChoice;
+                        notify();
+                        return choice || { outcome: 'dismissed' };
+                    } catch (e) {
+                        notify();
+                        return { outcome: 'dismissed' };
+                    }
+                }
+            };
+        })();
+    </script>
     <script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
     <!-- Firebase (login Google + banco em tempo real) -->
