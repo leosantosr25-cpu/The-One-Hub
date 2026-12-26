@@ -1097,20 +1097,20 @@ function dispararNotificacaoDescanso(info) {
                 if (reg && reg.showNotification) {
                     reg.showNotification(title, {
                         body,
-                        icon: './icon.svg',
-                        badge: './icon.svg',
+                        icon: './icons/icon-192.png',
+                        badge: './icons/icon-192.png',
                         tag: 'descanso-treino',
                         renotify: true,
                         vibrate: [300, 120, 300]
                     });
                 } else {
-                    new Notification(title, { body, icon: './icon.svg' });
+                    new Notification(title, { body, icon: './icons/icon-192.png' });
                 }
             }).catch(() => {
-                try { new Notification(title, { body, icon: './icon.svg' }); } catch (e) {}
+                try { new Notification(title, { body, icon: './icons/icon-192.png' }); } catch (e) {}
             });
         } else {
-            new Notification(title, { body, icon: './icon.svg' });
+            new Notification(title, { body, icon: './icons/icon-192.png' });
         }
     } catch (e) {}
 }

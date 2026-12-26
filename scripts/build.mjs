@@ -79,7 +79,7 @@ async function main() {
   );
 
   // 3. Copy static files and asset directories
-  for (const f of ['index.html', 'sw.js', 'manifest.json', 'icon.svg']) {
+  for (const f of ['index.html', 'sw.js', 'manifest.json']) {
     if (fs.existsSync(path.join(ROOT, f))) {
       fs.copyFileSync(path.join(ROOT, f), path.join(DIST, f));
     }
@@ -106,7 +106,7 @@ async function main() {
     './',
     './index.html',
     './manifest.json',
-    './icon.svg',
+    './icons/favicon-32.png',
     './icons/icon-192.png',
     './icons/icon-512.png',
     './icons/icon-maskable-512.png',

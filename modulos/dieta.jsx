@@ -163,7 +163,7 @@
             }
         } catch (e) {}
         try {
-            new Notification(titulo, { body: corpo, icon: './art/mascote-dieta.png', badge: './icon.svg', tag: 'lembrete-agua' });
+            new Notification(titulo, { body: corpo, icon: './art/mascote-dieta.png', badge: './icons/icon-192.png', tag: 'lembrete-agua' });
             return true;
         } catch (e) { return false; }
     };

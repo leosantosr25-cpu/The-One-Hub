@@ -131,7 +131,7 @@ self.addEventListener('message', (event) => {
             self.registration.showNotification(title, {
                 body,
                 icon: './icons/icon-192.png',
-                badge: './icon.svg',
+                badge: './icons/icon-192.png',
                 tag: 'descanso-treino',
                 renotify: true,
                 vibrate: [300, 120, 300, 120, 300]
@@ -144,7 +144,7 @@ self.addEventListener('message', (event) => {
             self.registration.showNotification(title, {
                 body,
                 icon: './art/mascote-dieta.png',
-                badge: './icon.svg',
+                badge: './icons/icon-192.png',
                 tag: 'lembrete-agua',
                 renotify: true,
                 vibrate: [200, 100, 200]
