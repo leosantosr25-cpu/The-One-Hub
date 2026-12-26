@@ -7,7 +7,7 @@
         padrao: {
             isComic: false,
             isAventura: false,
-            anelRotina: '#1d3b3a',
+            anelRotina: 'var(--primary)',
             anelEstudos: '#0369a1',
             anelTreinos: '#15803d',
             trilho: '#e2e8f0',
@@ -17,11 +17,11 @@
             warnBg: '#fffbeb',
             danger: '#be123c',
             dangerBg: '#fff1f2',
-            accent: '#1d3b3a',
+            accent: 'var(--primary)',
             accentInk: '#ffffff',
-            lime: '#1d3b3a',
+            lime: 'var(--primary)',
             limeInk: '#ffffff',
-            finFixos: '#1d3b3a',
+            finFixos: 'var(--primary)',
             finVar: '#d97706',
             finMerc: '#0369a1',
             finLivre: '#15803d',
@@ -345,7 +345,9 @@
         sair,
         onAbrirModulo,
         timerEstudo,
-        descansoTreino
+        descansoTreino,
+        pwaMode = null,
+        onInstalarApp = null
     }) {
         const uid = user && user.uid;
         const emailLower = ((user && user.email) || '').toLowerCase().trim();
@@ -364,6 +366,13 @@
         // UI
         const [periodo, setPeriodo] = useState('hoje'); // 'hoje' | 'semana' | 'mes'
         const [organizando, setOrganizando] = useState(false);
+        const [avisoInstallDispensado, setAvisoInstallDispensado] = useState(() => {
+            try { return localStorage.getItem('cc2_pwa_banner_dismissed') === '1'; } catch (e) { return false; }
+        });
+        const dispensarAvisoInstall = () => {
+            setAvisoInstallDispensado(true);
+            try { localStorage.setItem('cc2_pwa_banner_dismissed', '1'); } catch (e) {}
+        };
         const [ordemCards, setOrdemCards] = useState(() => {
             if (!uid) return ORDEM_PADRAO;
             try {
@@ -1030,6 +1039,34 @@
 
         return (
             <div className="inicio-scope inicio-enter max-w-6xl mx-auto px-3 md:px-7 py-4 sm:py-6 space-y-4">
+                {pwaMode && !avisoInstallDispensado && (
+                    <aside role="region" aria-label="Instalar aplicativo" className="inicio-card px-3.5 py-2.5 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <img src="./icons/icon-192.png" alt="The One Hub" className="w-8 h-8 rounded-lg border border-slate-200 bg-white shrink-0" />
+                            <p className="text-xs font-medium truncate sm:whitespace-normal" style={{ color: palette.ink }}>
+                                Instale o <strong>The One Hub</strong> para abrir direto da tela inicial.
+                            </p>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                                type="button"
+                                onClick={() => onInstalarApp && onInstalarApp()}
+                                className="inicio-action-btn destaque px-3 py-1.5 text-xs font-bold whitespace-nowrap"
+                            >
+                                Instalar
+                            </button>
+                            <button
+                                type="button"
+                                onClick={dispensarAvisoInstall}
+                                className="w-7 h-7 rounded-lg flex items-center justify-center opacity-60 hover:opacity-100"
+                                aria-label="Dispensar aviso de instalação"
+                                title="Dispensar"
+                            >
+                                <Icon name="x" className="w-3.5 h-3.5" />
+                            </button>
+                        </div>
+                    </aside>
+                )}
                 {/* ==================== SAUDAÇÃO + AGORA ==================== */}
                 <section className="inicio-hero p-4 sm:p-6 grid gap-4 lg:grid-cols-2 lg:items-center">
                     <div className="min-w-0 space-y-3">

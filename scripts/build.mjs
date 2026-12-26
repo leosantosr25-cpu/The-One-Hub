@@ -85,6 +85,7 @@ async function main() {
     }
   }
   copyDir(path.join(ROOT, 'art'), path.join(DIST, 'art'));
+  copyDir(path.join(ROOT, 'icons'), path.join(DIST, 'icons'));
   copyDir(path.join(ROOT, 'dados'), path.join(DIST, 'dados'));
 
   // 4. Compute per-file SHA-256 hashes (8 chars) for cache-busting query params
@@ -101,7 +102,16 @@ async function main() {
   // 5. Append ?v=<hash> to local CSS and JS references in dist/index.html
   const distIndexPath = path.join(DIST, 'index.html');
   let indexHtml = fs.readFileSync(distIndexPath, 'utf8');
-  const precacheUrls = ['./', './index.html', './manifest.json', './icon.svg'];
+  const precacheUrls = [
+    './',
+    './index.html',
+    './manifest.json',
+    './icon.svg',
+    './icons/icon-192.png',
+    './icons/icon-512.png',
+    './icons/icon-maskable-512.png',
+    './icons/apple-touch-icon.png'
+  ];
 
   indexHtml = indexHtml.replace(
     /(href|src)="\.\/((?:styles\/[^"]+\.css|(?:core|modulos)\/[^"]+\.js))(?:\?[^"]*)?"/g,

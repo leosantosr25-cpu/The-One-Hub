@@ -70,7 +70,7 @@
         padrao: {
             isComic: false,
             isAventura: false,
-            accent: '#467573',
+            accent: 'var(--primary)',
             accentInk: '#FFFFFF',
             secondary: '#2B6CB0',
             secondaryInk: '#FFFFFF',

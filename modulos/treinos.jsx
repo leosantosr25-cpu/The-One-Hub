@@ -44,16 +44,16 @@ const TREINOS_CSS = `
     --tr-done-soft: #e3f3ec;
     --tr-rest: #b7791f;
     --tr-rest-soft: #fbf0dc;
-    --tr-hero-bg: linear-gradient(135deg, #1d3b3a 0%, #2b5654 60%, #3f7471 100%);
+    --tr-hero-bg: linear-gradient(135deg, var(--primary) 0%, var(--hero-grad-mid) 60%, var(--hero-grad-end) 100%);
     --tr-hero-ink: #ffffff;
     --tr-hero-muted: rgba(255, 255, 255, 0.78);
     --tr-cta-bg: #ffffff;
-    --tr-cta-ink: #1d3b3a;
+    --tr-cta-ink: var(--primary);
     --tr-line: #d3dcda;
     --tr-bw: 1px;
     --tr-radius: 24px;
     --tr-radius-sm: 16px;
-    --tr-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 10px 24px -14px rgba(29, 59, 58, 0.35);
+    --tr-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 10px 24px -14px rgba(var(--primary-rgb), 0.35);
     --tr-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
     --tr-lv1: #2f8f83;
     --tr-lv2: #2b5c7a;
@@ -3185,10 +3185,10 @@ function GraficoEvolucaoExercicio({ sessoes }) {
                         <line x1={PX} y1={H - PY} x2={W - PX} y2={H - PY} stroke="#cbd5e1" />
                         <text x={4} y={PY + 4} fontSize="10" fill="#64748b">{maxVal}</text>
                         <text x={4} y={H - PY + 4} fontSize="10" fill="#64748b">{minVal}</text>
-                        {areaD && <path d={areaD} fill="#467573" fillOpacity="0.12" />}
-                        {coords.length > 1 && <path d={pathD} fill="none" stroke="#2b4c4b" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />}
+                        {areaD && <path d={areaD} fill="rgb(var(--accent-500))" fillOpacity="0.12" />}
+                        {coords.length > 1 && <path d={pathD} fill="none" stroke="rgb(var(--accent-700))" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />}
                         {coords.map((c, idx) => (
-                            <circle key={idx} cx={c.x} cy={c.y} r="4.5" fill="#c5f01e" stroke="#2b4c4b" strokeWidth="2">
+                            <circle key={idx} cx={c.x} cy={c.y} r="4.5" fill="#c5f01e" stroke="rgb(var(--accent-700))" strokeWidth="2">
                                 <title>{`${c.data}: ${c.valor} kg`}</title>
                             </circle>
                         ))}

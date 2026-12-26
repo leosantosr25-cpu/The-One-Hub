@@ -91,6 +91,15 @@
             { id: 'gumball', nome: 'Gumball', icone: 'smile' }
         ];
 
+        const CORES_TEMA_PADRAO = [
+            { id: 'petroleo', nome: 'Petróleo', swatch: '#1d3b3a' },
+            { id: 'oceano', nome: 'Oceano', swatch: '#163a5f' },
+            { id: 'indigo', nome: 'Índigo', swatch: '#2e2c6b' },
+            { id: 'floresta', nome: 'Floresta', swatch: '#1f4529' },
+            { id: 'ameixa', nome: 'Ameixa', swatch: '#4f254f' },
+            { id: 'grafite', nome: 'Grafite', swatch: '#1e293b' }
+        ];
+
         const ARTES_COMIC = [
             { id: '', nome: 'Papel (Sem arte)', src: '' },
             { id: 'central', nome: 'Central', src: 'art/central.jpg' },
@@ -645,6 +654,44 @@
             );
         }
 
+        function ModalInstrucoesIOS({ onClose }) {
+            return (
+                <div className="fixed inset-0 z-[75] bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4" onClick={onClose}>
+                    <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-sm w-full p-5 sm:p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                                <img src="./icons/icon-192.png" alt="The One Hub" className="w-11 h-11 rounded-2xl border border-slate-200 bg-white shrink-0" />
+                                <div className="min-w-0">
+                                    <h3 className="text-base font-bold text-slate-800">Instalar no iPhone / iPad</h3>
+                                    <p className="text-xs text-slate-500">Adicione à tela inicial pelo Safari</p>
+                                </div>
+                            </div>
+                            <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700 p-1" aria-label="Fechar">
+                                <Icon name="x" className="w-5 h-5" />
+                            </button>
+                        </div>
+                        <ol className="space-y-2.5 text-xs sm:text-sm text-slate-700">
+                            <li className="flex items-start gap-2.5">
+                                <span className="w-5 h-5 rounded-full bg-violet-100 text-violet-700 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
+                                <span>Certifique-se de abrir o app no <strong>Safari</strong>.</span>
+                            </li>
+                            <li className="flex items-start gap-2.5">
+                                <span className="w-5 h-5 rounded-full bg-violet-100 text-violet-700 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+                                <span>Toque em <strong>Compartilhar</strong> (ícone de quadrado com seta para cima na barra do Safari).</span>
+                            </li>
+                            <li className="flex items-start gap-2.5">
+                                <span className="w-5 h-5 rounded-full bg-violet-100 text-violet-700 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+                                <span>Role e toque em <strong>Adicionar à Tela de Início</strong> e depois em <strong>Adicionar</strong>.</span>
+                            </li>
+                        </ol>
+                        <button type="button" onClick={onClose} className="w-full neu-pill-accent py-2.5 rounded-xl text-xs sm:text-sm font-bold">
+                            Entendi
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+
         function App() {
             const [user, setUser] = useState(null);
             const [authPronto, setAuthPronto] = useState(false);
@@ -668,8 +715,59 @@
             const [arteFundo, setArteFundo] = useState('');
             const [seletorFundoAberto, setSeletorFundoAberto] = useState(false);
             const [temaSelecionado, setTemaSelecionado] = useState('padrao');
+            const [corPadrao, setCorPadrao] = useState(() => {
+                try {
+                    const attr = document.documentElement.getAttribute('data-cor');
+                    if (attr && CORES_TEMA_PADRAO.some((c) => c.id === attr)) return attr;
+                    const salvo = localStorage.getItem('cc2_accent_last');
+                    if (salvo && CORES_TEMA_PADRAO.some((c) => c.id === salvo)) return salvo;
+                } catch (e) {}
+                return 'petroleo';
+            });
             const [seletorTemaAberto, setSeletorTemaAberto] = useState(false);
+            const [pwaMode, setPwaMode] = useState(() => (window.__hubPwa ? window.__hubPwa.getMode() : null));
+            const [modalInstallIosAberto, setModalInstallIosAberto] = useState(false);
+            const configRef = React.useRef(null);
             const conviteAutoAbertoRef = React.useRef(false);
+
+            useEffect(() => {
+                const syncPwa = () => setPwaMode(window.__hubPwa ? window.__hubPwa.getMode() : null);
+                window.addEventListener('hub-pwa-change', syncPwa);
+                syncPwa();
+                return () => window.removeEventListener('hub-pwa-change', syncPwa);
+            }, []);
+
+            useEffect(() => {
+                if (!seletorTemaAberto) return;
+                const onKeyDown = (e) => { if (e.key === 'Escape') setSeletorTemaAberto(false); };
+                const onMouseDown = (e) => {
+                    if (configRef.current && !configRef.current.contains(e.target)) {
+                        setSeletorTemaAberto(false);
+                    }
+                };
+                document.addEventListener('keydown', onKeyDown);
+                document.addEventListener('mousedown', onMouseDown);
+                return () => {
+                    document.removeEventListener('keydown', onKeyDown);
+                    document.removeEventListener('mousedown', onMouseDown);
+                };
+            }, [seletorTemaAberto]);
+
+            const instalarApp = async () => {
+                setSeletorTemaAberto(false);
+                const modo = window.__hubPwa ? window.__hubPwa.getMode() : pwaMode;
+                if (modo === 'ios') {
+                    setModalInstallIosAberto(true);
+                    return;
+                }
+                if (modo === 'prompt' && window.__hubPwa) {
+                    const res = await window.__hubPwa.promptInstall();
+                    if (res && res.outcome === 'accepted') {
+                        mostrarToast('App instalado com sucesso!');
+                    }
+                    setPwaMode(window.__hubPwa.getMode());
+                }
+            };
 
             const abrirModulo = (id, subAba = null, acao = null) => {
                 setModuloAtivo(id);
@@ -681,6 +779,7 @@
             };
 
             const temaAtivo = TEMAS_DISPONIVEIS.some((t) => t.id === temaSelecionado) ? temaSelecionado : 'padrao';
+            const corAtiva = CORES_TEMA_PADRAO.some((c) => c.id === corPadrao) ? corPadrao : 'petroleo';
             const artesTema = ARTES_POR_TEMA[temaAtivo] || null;
             const temSeletorFundo = Boolean(artesTema);
 
@@ -694,7 +793,15 @@
                 catch (err) { console.error(err); mostrarToast(erroMsg, 'erro'); return false; }
             };
 
-            const sair = () => { if (confirm('Sair da sua conta neste aparelho?')) CB.signOut(); };
+            const sair = () => {
+                if (confirm('Sair da sua conta neste aparelho?')) {
+                    try {
+                        localStorage.removeItem('cc2_accent_last');
+                        localStorage.removeItem('cc2_theme_last');
+                    } catch (e) {}
+                    CB.signOut();
+                }
+            };
 
             useEffect(() => {
                 return CB.onAuthChange((u) => {
@@ -833,6 +940,7 @@
 
             // Persistência isolada por UID do tema e imagem de fundo
             useEffect(() => {
+                if (!authPronto) return;
                 if (!user || !user.uid) {
                     setTemaSelecionado('padrao');
                     return;
@@ -840,26 +948,70 @@
                 const temaPerfil = userProfile && userProfile.theme;
                 if (temaPerfil && TEMAS_DISPONIVEIS.some((t) => t.id === temaPerfil)) {
                     setTemaSelecionado(temaPerfil);
-                    try { localStorage.setItem(`cc2_theme_${user.uid}`, temaPerfil); } catch (e) {}
+                    try {
+                        localStorage.setItem(`cc2_theme_${user.uid}`, temaPerfil);
+                        localStorage.setItem('cc2_theme_last', temaPerfil);
+                    } catch (e) {}
                     return;
                 }
                 try {
                     const salvo = localStorage.getItem(`cc2_theme_${user.uid}`);
                     if (salvo && TEMAS_DISPONIVEIS.some((t) => t.id === salvo)) {
                         setTemaSelecionado(salvo);
+                        localStorage.setItem('cc2_theme_last', salvo);
                         return;
                     }
                 } catch (e) {}
                 setTemaSelecionado('padrao');
-            }, [user && user.uid, userProfile && userProfile.theme]);
+                try { localStorage.setItem('cc2_theme_last', 'padrao'); } catch (e) {}
+            }, [authPronto, user && user.uid, userProfile && userProfile.theme]);
+
+            // Persistência isolada por UID da cor do tema padrão
+            useEffect(() => {
+                if (!authPronto) return;
+                if (!user || !user.uid) {
+                    setCorPadrao('petroleo');
+                    return;
+                }
+                const corPerfil = userProfile && userProfile.defaultColor;
+                if (corPerfil && CORES_TEMA_PADRAO.some((c) => c.id === corPerfil)) {
+                    setCorPadrao(corPerfil);
+                    try {
+                        localStorage.setItem(`cc2_accent_${user.uid}`, corPerfil);
+                        localStorage.setItem('cc2_accent_last', corPerfil);
+                    } catch (e) {}
+                    return;
+                }
+                try {
+                    const salvo = localStorage.getItem(`cc2_accent_${user.uid}`);
+                    if (salvo && CORES_TEMA_PADRAO.some((c) => c.id === salvo)) {
+                        setCorPadrao(salvo);
+                        localStorage.setItem('cc2_accent_last', salvo);
+                        return;
+                    }
+                } catch (e) {}
+                setCorPadrao('petroleo');
+                try { localStorage.setItem('cc2_accent_last', 'petroleo'); } catch (e) {}
+            }, [authPronto, user && user.uid, userProfile && userProfile.defaultColor]);
 
             const selecionarTema = (novoTema) => {
                 const valido = TEMAS_DISPONIVEIS.some((t) => t.id === novoTema) ? novoTema : 'padrao';
                 setTemaSelecionado(valido);
                 setSeletorTemaAberto(false);
+                try { localStorage.setItem('cc2_theme_last', valido); } catch (e) {}
                 if (user && user.uid) {
                     try { localStorage.setItem(`cc2_theme_${user.uid}`, valido); } catch (e) {}
                     CB.updateUserProfile(user.uid, { theme: valido }).catch(() => {});
+                }
+            };
+
+            const selecionarCorPadrao = (novaCor) => {
+                const valida = CORES_TEMA_PADRAO.some((c) => c.id === novaCor) ? novaCor : 'petroleo';
+                setCorPadrao(valida);
+                try { localStorage.setItem('cc2_accent_last', valida); } catch (e) {}
+                if (user && user.uid) {
+                    try { localStorage.setItem(`cc2_accent_${user.uid}`, valida); } catch (e) {}
+                    CB.updateUserProfile(user.uid, { defaultColor: valida }).catch(() => {});
                 }
             };
 
@@ -868,6 +1020,15 @@
                 if (temaAtivo !== 'padrao') document.body.classList.add(`tema-${temaAtivo}`);
                 return () => TEMA_CLASSES.forEach((c) => document.body.classList.remove(c));
             }, [temaAtivo]);
+
+            useEffect(() => {
+                if (!authPronto) return;
+                if (temaAtivo === 'padrao' && corAtiva !== 'petroleo') {
+                    document.documentElement.setAttribute('data-cor', corAtiva);
+                } else {
+                    document.documentElement.removeAttribute('data-cor');
+                }
+            }, [authPronto, corAtiva, temaAtivo]);
 
             useEffect(() => {
                 document.body.classList.toggle('inicio-ativa', moduloAtivo === 'inicio');
@@ -1022,7 +1183,7 @@
                                     onClick={() => abrirModulo('inicio')}
                                     className="lg:hidden flex items-center gap-2 text-sm font-bold tracking-tight active:scale-[0.98] transition-transform"
                                 >
-                                    <span className="w-7 h-7 rounded-lg bg-[#1d3b3a] text-white flex items-center justify-center shrink-0">
+                                    <span className="w-7 h-7 rounded-lg text-white flex items-center justify-center shrink-0" style={{ background: 'var(--primary)' }}>
                                         <Icon name="home" className="w-3.5 h-3.5" />
                                     </span>
                                     <span>The One Hub</span>
@@ -1040,40 +1201,87 @@
                                         <span className="text-[11px] opacity-65 tabular-nums">{membrosCasa.length}</span>
                                     </button>
 
-                                    <div className="relative shrink-0">
+                                    <div ref={configRef} className="relative shrink-0">
                                         <button
                                             type="button"
                                             onClick={() => { setSeletorTemaAberto((v) => !v); setSeletorFundoAberto(false); }}
                                             className="neu-icon-btn min-h-[36px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap"
-                                            title="Escolher tema visual"
+                                            title="Configurações"
+                                            aria-label="Configurações"
+                                            aria-expanded={seletorTemaAberto}
                                         >
-                                            <Icon name={(TEMAS_DISPONIVEIS.find((t) => t.id === temaAtivo) || TEMAS_DISPONIVEIS[0]).icone} className="w-3.5 h-3.5" />
-                                            <span className="hidden sm:inline">{(TEMAS_DISPONIVEIS.find((t) => t.id === temaAtivo) || TEMAS_DISPONIVEIS[0]).nome}</span>
+                                            <Icon name="settings" className="w-3.5 h-3.5" />
+                                            <span className="hidden sm:inline">Configurações</span>
                                         </button>
                                         {seletorTemaAberto && (
-                                            <div className="neu-card absolute right-0 top-11 z-50 w-44 rounded-2xl p-1.5 space-y-0.5">
-                                                <div className="flex items-center justify-between px-2 py-1">
-                                                    <span className="text-[11px] font-semibold opacity-65">Tema visual</span>
-                                                    <button type="button" onClick={() => setSeletorTemaAberto(false)} className="text-xs font-semibold p-1 opacity-70 hover:opacity-100" aria-label="Fechar">
+                                            <div className="neu-card absolute right-0 top-11 z-50 w-72 sm:w-80 rounded-2xl p-3 space-y-3">
+                                                <div className="flex items-center justify-between">
+                                                    <span className="text-xs font-bold">Configurações</span>
+                                                    <button type="button" onClick={() => setSeletorTemaAberto(false)} className="p-1 opacity-70 hover:opacity-100" aria-label="Fechar configurações">
                                                         <Icon name="x" className="w-3.5 h-3.5" />
                                                     </button>
                                                 </div>
-                                                {TEMAS_DISPONIVEIS.map((t) => (
-                                                    <button
-                                                        key={t.id}
-                                                        type="button"
-                                                        onClick={() => selecionarTema(t.id)}
-                                                        className={`w-full min-h-[36px] flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-left transition ${
-                                                            temaAtivo === t.id ? 'neu-pill-lime' : 'hover:bg-slate-100'
-                                                        }`}
-                                                    >
-                                                        <span className="flex items-center gap-2">
-                                                            <Icon name={t.icone} className="w-3.5 h-3.5" />
-                                                            <span>{t.nome}</span>
-                                                        </span>
-                                                        {temaAtivo === t.id && <Icon name="check" className="w-3.5 h-3.5" />}
-                                                    </button>
-                                                ))}
+                                                <div className="space-y-1.5">
+                                                    <span className="block text-[11px] font-semibold opacity-65 px-0.5">Tema visual</span>
+                                                    <div className="grid grid-cols-2 gap-1.5">
+                                                        {TEMAS_DISPONIVEIS.map((t) => (
+                                                            <button
+                                                                key={t.id}
+                                                                type="button"
+                                                                onClick={() => selecionarTema(t.id)}
+                                                                className={`min-h-[36px] flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-left transition ${
+                                                                    temaAtivo === t.id ? 'neu-pill-lime' : 'hover:bg-slate-100 border border-slate-200/70'
+                                                                }`}
+                                                            >
+                                                                <span className="flex items-center gap-1.5 min-w-0">
+                                                                    <Icon name={t.icone} className="w-3.5 h-3.5 shrink-0" />
+                                                                    <span className="truncate">{t.nome}</span>
+                                                                </span>
+                                                                {temaAtivo === t.id && <Icon name="check" className="w-3.5 h-3.5 shrink-0" />}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                                {temaAtivo === 'padrao' && (
+                                                    <div className="pt-2.5 border-t border-slate-200/80 space-y-1.5">
+                                                        <span className="block text-[11px] font-semibold opacity-65 px-0.5">Cor do tema padrão</span>
+                                                        <div className="grid grid-cols-2 gap-1.5">
+                                                            {CORES_TEMA_PADRAO.map((c) => {
+                                                                const ativa = corAtiva === c.id;
+                                                                return (
+                                                                    <button
+                                                                        key={c.id}
+                                                                        type="button"
+                                                                        onClick={() => selecionarCorPadrao(c.id)}
+                                                                        aria-pressed={ativa}
+                                                                        className={`min-h-[36px] flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-left transition border ${
+                                                                            ativa ? 'border-violet-700 bg-violet-50 text-violet-900' : 'border-slate-200/70 hover:bg-slate-100 text-slate-700'
+                                                                        }`}
+                                                                    >
+                                                                        <span className="flex items-center gap-2 min-w-0">
+                                                                            <span className="w-3.5 h-3.5 rounded-full border border-black/15 shrink-0" style={{ background: c.swatch }} />
+                                                                            <span className="truncate">{c.nome}</span>
+                                                                        </span>
+                                                                        {ativa && <Icon name="check" className="w-3.5 h-3.5 shrink-0 text-violet-700" />}
+                                                                    </button>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    </div>
+                                                )}
+                                                {pwaMode && (
+                                                    <div className="pt-2.5 border-t border-slate-200/80 space-y-1.5">
+                                                        <span className="block text-[11px] font-semibold opacity-65 px-0.5">Aplicativo</span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={instalarApp}
+                                                            className="w-full neu-pill-accent min-h-[38px] px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-2"
+                                                        >
+                                                            <Icon name="download" className="w-3.5 h-3.5" />
+                                                            <span>Instalar app</span>
+                                                        </button>
+                                                    </div>
+                                                )}
                                             </div>
                                         )}
                                     </div>
@@ -1155,6 +1363,8 @@
                             onAbrirModulo={abrirModulo}
                             timerEstudo={timerEstudo}
                             descansoTreino={descansoTreino}
+                            pwaMode={pwaMode}
+                            onInstalarApp={instalarApp}
                         />
                     )}
                     {moduloAtivo === 'compras' && (
@@ -1246,6 +1456,9 @@
                         />
                     )}
                     </React.Fragment>
+                    {modalInstallIosAberto && (
+                        <ModalInstrucoesIOS onClose={() => setModalInstallIosAberto(false)} />
+                    )}
                     {modalCasaAberto && (
                         <ModalMinhaCasa
                             user={user}

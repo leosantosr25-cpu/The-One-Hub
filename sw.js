@@ -130,7 +130,7 @@ self.addEventListener('message', (event) => {
         event.waitUntil(
             self.registration.showNotification(title, {
                 body,
-                icon: './icon.svg',
+                icon: './icons/icon-192.png',
                 badge: './icon.svg',
                 tag: 'descanso-treino',
                 renotify: true,
