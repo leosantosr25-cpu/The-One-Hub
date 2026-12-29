@@ -2782,6 +2782,26 @@
             var cloudOk = !!firebaseConfig.apiKey && firebaseConfig.apiKey.indexOf('COLE') !== 0;
             var limpar = function (obj) { return JSON.parse(JSON.stringify(obj)); };
             var activeHouseholdId = null;
+            var GUEST_KEY = 'cc2_guest_mode';
+            var GUEST_USER = { uid: 'guest', displayName: 'Convidado', email: 'convidado@local', photoURL: '', isGuest: true };
+            var isGuestActive = function () {
+                try { return localStorage.getItem(GUEST_KEY) === '1'; } catch (e) { return false; }
+            };
+            var setGuestFlag = function (ativo) {
+                try {
+                    if (ativo) localStorage.setItem(GUEST_KEY, '1');
+                    else localStorage.removeItem(GUEST_KEY);
+                } catch (e) {}
+            };
+            var cloudBackend = null;
+            var localBackend = null;
+            var authListeners = [];
+            var authUnsubFirebase = null;
+            var notifyAuth = function (u) {
+                authListeners.slice().forEach(function (fn) {
+                    try { fn(u || null); } catch (e) {}
+                });
+            };
             var gerarCodigoConvite = function (len) {
                 var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
                 var n = len || 7;
@@ -2805,6 +2825,7 @@
                     firebase.initializeApp(firebaseConfig);
                     var auth = firebase.auth();
                     var db = firebase.firestore();
+                    var cloudActiveHouseholdId = null;
                     var col = function (nome, escopo) {
                         var esc = (typeof escopo === 'object' && escopo) ? escopo.escopo : escopo;
                         if (esc === 'pessoal') {
@@ -2812,12 +2833,12 @@
                             if (!uid) throw new Error('Usuário não autenticado para escopo pessoal.');
                             return db.collection('users').doc(String(uid)).collection(nome);
                         }
-                        var hhId = (typeof escopo === 'object' && escopo && escopo.householdId) || activeHouseholdId;
+                        var hhId = (typeof escopo === 'object' && escopo && escopo.householdId) || cloudActiveHouseholdId || activeHouseholdId;
                         if (!hhId) throw new Error('Nenhuma casa ativa selecionada.');
                         return db.collection('households').doc(String(hhId)).collection(nome);
                     };
 
-                    window.CloudBackend = {
+                    cloudBackend = {
                         mode: 'nuvem',
                         onAuthChange: function (cb) { return auth.onAuthStateChanged(cb); },
                         signIn: async function () {
@@ -2832,11 +2853,12 @@
                             }
                         },
                         signOut: function () {
+                            cloudActiveHouseholdId = null;
                             activeHouseholdId = null;
                             return auth.signOut();
                         },
-                        getActiveHouseholdId: function () { return activeHouseholdId; },
-                        setActiveHouseholdId: function (id) { activeHouseholdId = id ? String(id) : null; },
+                        getActiveHouseholdId: function () { return cloudActiveHouseholdId; },
+                        setActiveHouseholdId: function (id) { cloudActiveHouseholdId = id ? String(id) : null; activeHouseholdId = cloudActiveHouseholdId; },
                         ensureUserProfile: async function (user) {
                             if (!user || !user.uid) return null;
                             var ref = db.collection('users').doc(String(user.uid));
@@ -3073,7 +3095,8 @@
                 }
             }
 
-            if (!cloudOk) {
+            (function () {
+                var localActiveHouseholdId = null;
                 var listeners = {};
                 var metaListeners = { users: {}, households: {} };
                 var lerMeta = function (k) { try { return JSON.parse(localStorage.getItem('cc2_meta_' + k) || '{}'); } catch (e) { return {}; } };
@@ -3090,7 +3113,7 @@
                         var uid = (typeof escopo === 'object' && escopo && escopo.uid) || 'local';
                         return 'cc2_pessoal_' + uid + '_';
                     }
-                    var hhId = (typeof escopo === 'object' && escopo && escopo.householdId) || activeHouseholdId || 'default';
+                    var hhId = (typeof escopo === 'object' && escopo && escopo.householdId) || localActiveHouseholdId || activeHouseholdId || 'default';
                     return 'cc2_hh_' + hhId + '_';
                 };
                 var chave = function (nome, escopo) { return prefixo(escopo) + nome; };
@@ -3114,7 +3137,7 @@
                     if (e.key && e.key.indexOf('cc2_') === 0) emitir(e.key);
                 });
 
-                window.CloudBackend = {
+                localBackend = {
                     mode: 'local',
                     onAuthChange: function (cb) {
                         setTimeout(function () {
@@ -3124,8 +3147,8 @@
                     },
                     signIn: async function () {},
                     signOut: async function () {},
-                    getActiveHouseholdId: function () { return activeHouseholdId; },
-                    setActiveHouseholdId: function (id) { activeHouseholdId = id ? String(id) : null; },
+                    getActiveHouseholdId: function () { return localActiveHouseholdId; },
+                    setActiveHouseholdId: function (id) { localActiveHouseholdId = id ? String(id) : null; activeHouseholdId = localActiveHouseholdId; },
                     ensureUserProfile: async function (user) {
                         if (!user || !user.uid) return null;
                         var users = lerMeta('users');
@@ -3369,7 +3392,80 @@
                         Object.keys(cols).forEach(emitir);
                     }
                 };
-            }
+            })();
+
+            var activeBackend = function () {
+                return (!cloudOk || !cloudBackend || isGuestActive()) ? localBackend : cloudBackend;
+            };
+
+            window.CloudBackend = {
+                get mode() { return (!cloudOk || !cloudBackend || isGuestActive()) ? 'local' : 'nuvem'; },
+                get isGuest() { return cloudOk && !!cloudBackend && isGuestActive(); },
+                get canSignOut() { return cloudOk && !!cloudBackend; },
+                onAuthChange: function (cb) {
+                    authListeners.push(cb);
+                    if (!cloudOk || !cloudBackend) {
+                        setTimeout(function () {
+                            cb({ uid: 'local', displayName: 'Usuário Local', email: 'local@device', photoURL: '' });
+                        }, 0);
+                        return function () { authListeners = authListeners.filter(function (f) { return f !== cb; }); };
+                    }
+                    if (!authUnsubFirebase) {
+                        authUnsubFirebase = cloudBackend.onAuthChange(function (fbUser) {
+                            if (fbUser) {
+                                setGuestFlag(false);
+                                notifyAuth(fbUser);
+                            } else if (isGuestActive()) {
+                                notifyAuth(GUEST_USER);
+                            } else {
+                                notifyAuth(null);
+                            }
+                        });
+                    }
+                    return function () { authListeners = authListeners.filter(function (f) { return f !== cb; }); };
+                },
+                signIn: function () {
+                    return cloudBackend ? cloudBackend.signIn() : Promise.resolve();
+                },
+                signInAsGuest: async function () {
+                    setGuestFlag(true);
+                    var prof = await localBackend.ensureUserProfile(GUEST_USER);
+                    if (!prof || !prof.activeHouseholdId) {
+                        await localBackend.createHousehold(GUEST_USER, 'Casa Convidado');
+                    } else {
+                        localBackend.setActiveHouseholdId(prof.activeHouseholdId);
+                    }
+                    notifyAuth(GUEST_USER);
+                },
+                signOut: function () {
+                    if (isGuestActive()) {
+                        setGuestFlag(false);
+                        localBackend.setActiveHouseholdId(null);
+                        activeHouseholdId = null;
+                        notifyAuth(null);
+                        return Promise.resolve();
+                    }
+                    return cloudBackend ? cloudBackend.signOut() : Promise.resolve();
+                },
+                getActiveHouseholdId: function () { return activeBackend().getActiveHouseholdId(); },
+                setActiveHouseholdId: function (id) { return activeBackend().setActiveHouseholdId(id); },
+                ensureUserProfile: function (user) { return activeBackend().ensureUserProfile(user); },
+                subscribeUserProfile: function (uid, onData, onErr) { return activeBackend().subscribeUserProfile(uid, onData, onErr); },
+                updateUserProfile: function (uid, data) { return activeBackend().updateUserProfile(uid, data); },
+                subscribeHousehold: function (householdId, onData, onErr) { return activeBackend().subscribeHousehold(householdId, onData, onErr); },
+                getHousehold: function (householdId) { return activeBackend().getHousehold(householdId); },
+                createHousehold: function (user, name) { return activeBackend().createHousehold(user, name); },
+                joinHouseholdByCode: function (user, rawCode) { return activeBackend().joinHouseholdByCode(user, rawCode); },
+                regenerateInviteCode: function (householdId, oldCode, householdName, user) { return activeBackend().regenerateInviteCode(householdId, oldCode, householdName, user); },
+                renameHousehold: function (householdId, newName, inviteCode) { return activeBackend().renameHousehold(householdId, newName, inviteCode); },
+                switchHousehold: function (uid, householdId) { return activeBackend().switchHousehold(uid, householdId); },
+                removeMember: function (householdId, targetUid) { return activeBackend().removeMember(householdId, targetUid); },
+                leaveHousehold: function (user, household, userHouseholdIds) { return activeBackend().leaveHousehold(user, household, userHouseholdIds); },
+                subscribeCollection: function (nome, onData, onErr, escopo) { return activeBackend().subscribeCollection(nome, onData, onErr, escopo); },
+                saveDoc: function (nome, id, data, escopo) { return activeBackend().saveDoc(nome, id, data, escopo); },
+                removeDoc: function (nome, id, escopo) { return activeBackend().removeDoc(nome, id, escopo); },
+                batchOps: function (ops, escopo) { return activeBackend().batchOps(ops, escopo); }
+            };
 
             if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
                 var __hubReloadingForSw = false;

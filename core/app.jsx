@@ -211,9 +211,9 @@
                                     <p className="text-[11px] text-slate-500 truncate">{(user && user.email) || ''}</p>
                                 </div>
                             </div>
-                            {CB.mode !== 'local' && onSair && (
+                            {(CB.canSignOut || CB.mode !== 'local') && onSair && (
                                 <button type="button" onClick={onSair} className="text-xs font-semibold text-slate-500 hover:text-rose-600 shrink-0">
-                                    Sair da conta
+                                    {CB.isGuest ? 'Sair do modo convidado' : 'Sair da conta'}
                                 </button>
                             )}
                         </div>
@@ -794,7 +794,10 @@
             };
 
             const sair = () => {
-                if (confirm('Sair da sua conta neste aparelho?')) {
+                const msg = CB.isGuest
+                    ? 'Sair do modo convidado e voltar para a tela de login? Seus dados locais continuam salvos neste aparelho.'
+                    : 'Sair da sua conta neste aparelho?';
+                if (confirm(msg)) {
                     try {
                         localStorage.removeItem('cc2_accent_last');
                         localStorage.removeItem('cc2_theme_last');
@@ -1132,6 +1135,22 @@
                             <button onClick={async () => { try { setErroLogin(''); await CB.signIn(); } catch (e) { setErroLogin('Erro ao entrar: ' + e.message); } }} className="w-full bg-violet-700 hover:bg-violet-600 text-white py-3 rounded-xl text-sm font-bold shadow">
                                 Entrar com Google
                             </button>
+                            <div className="flex items-center gap-3 text-[11px] text-slate-400">
+                                <span className="h-px flex-1 bg-slate-200" />
+                                <span>ou</span>
+                                <span className="h-px flex-1 bg-slate-200" />
+                            </div>
+                            <button
+                                type="button"
+                                onClick={async () => { try { setErroLogin(''); await CB.signInAsGuest(); } catch (e) { setErroLogin('Erro ao entrar como convidado: ' + e.message); } }}
+                                className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2"
+                            >
+                                <Icon name="user" className="w-4 h-4" />
+                                <span>Entrar como convidado</span>
+                            </button>
+                            <p className="text-[11px] text-slate-400 leading-relaxed">
+                                No modo convidado, seus dados ficam salvos apenas neste aparelho (sem conta Google e sem sincronização na nuvem).
+                            </p>
                         </div>
                     </div>
                 );
@@ -1279,6 +1298,22 @@
                                                         >
                                                             <Icon name="download" className="w-3.5 h-3.5" />
                                                             <span>Instalar app</span>
+                                                        </button>
+                                                    </div>
+                                                )}
+                                                {CB.canSignOut && (
+                                                    <div className="pt-2.5 border-t border-slate-200/80 space-y-1.5">
+                                                        <span className="block text-[11px] font-semibold opacity-65 px-0.5">Conta</span>
+                                                        <p className="text-[11px] opacity-70 truncate px-0.5">
+                                                            {CB.isGuest ? 'Modo convidado (salvo só neste aparelho)' : (user.email || user.displayName || 'Conta Google')}
+                                                        </p>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => { setSeletorTemaAberto(false); sair(); }}
+                                                            className="w-full min-h-[36px] px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200/80 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 flex items-center justify-center gap-2 transition"
+                                                        >
+                                                            <Icon name="log-out" className="w-3.5 h-3.5" />
+                                                            <span>{CB.isGuest ? 'Entrar com Google / Sair' : 'Sair da conta'}</span>
                                                         </button>
                                                     </div>
                                                 )}
