@@ -1,5 +1,5 @@
 (function () {
-const { useState, useEffect, useMemo, useRef } = React;
+const { useState, useEffect, useMemo } = React;
 const {
     CB, Icon, NavBtn, DesktopNavBtn,
     fmtLocal, hojeISO, normalizar, comprimirImagem
@@ -23,7 +23,12 @@ const LAZER_THEMES = {
         muted: '#A6ADBA',
         stroke: '#08090B',
         chipBg: '#272C35',
-        chipInk: '#F4F1E8'
+        chipInk: '#F4F1E8',
+        ticketBg: '#141619',
+        ticketInk: '#F4F1E8',
+        ticketMuted: '#B8BFC9',
+        ticketBtnBg: '#F5B800',
+        ticketBtnInk: '#141619'
     },
     aventura: {
         isComic: false,
@@ -41,7 +46,12 @@ const LAZER_THEMES = {
         muted: '#4A6384',
         stroke: '#1F3A5F',
         chipBg: '#FFF4C2',
-        chipInk: '#1F3A5F'
+        chipInk: '#1F3A5F',
+        ticketBg: '#1F3A5F',
+        ticketInk: '#FFFDF5',
+        ticketMuted: '#CFE3F5',
+        ticketBtnBg: '#F7C631',
+        ticketBtnInk: '#1F3A5F'
     },
     gumball: {
         isComic: false,
@@ -60,7 +70,12 @@ const LAZER_THEMES = {
         muted: '#475569',
         stroke: '#141B2D',
         chipBg: '#FFF8D6',
-        chipInk: '#141B2D'
+        chipInk: '#141B2D',
+        ticketBg: '#141B2D',
+        ticketInk: '#FFFFFF',
+        ticketMuted: '#CBD5E1',
+        ticketBtnBg: '#FFD60A',
+        ticketBtnInk: '#141B2D'
     },
     padrao: {
         isComic: false,
@@ -71,14 +86,19 @@ const LAZER_THEMES = {
         secondaryInk: '#FFFFFF',
         danger: '#C53030',
         dangerInk: '#FFFFFF',
-        warn: '#D97706',
+        warn: '#D49B2A',
         warnInk: '#FFFFFF',
         ok: '#2F855A',
         okInk: '#FFFFFF',
-        muted: '#5B6878',
+        muted: '#526260',
         stroke: '#CBD5E1',
-        chipBg: '#E2E8F0',
-        chipInk: '#1F2A35'
+        chipBg: '#E6EEED',
+        chipInk: '#1C3332',
+        ticketBg: '#1C3332',
+        ticketInk: '#F5F7F6',
+        ticketMuted: '#C7D7D4',
+        ticketBtnBg: '#FFFFFF',
+        ticketBtnInk: '#1C3332'
     }
 };
 
@@ -108,9 +128,36 @@ const CATEGORIAS_RESTAURANTE = [
     'Churrasco / Carnes', 'Pizzaria', 'Brasileira / Regional', 'Doceria', 'Outro'
 ];
 
+const FILTROS_CATEGORIA = [
+    { id: 'todos', label: 'Todos' },
+    { id: 'assistir', label: 'Assistir' },
+    { id: 'ler', label: 'Ler' },
+    { id: 'comer', label: 'Comer' },
+    { id: 'ir', label: 'Ir' },
+    { id: 'jogar', label: 'Jogar' }
+];
+
+const TIPOS_ADICAO_RAPIDA = [
+    { id: 'filme', label: 'Filme', cat: 'assistir' },
+    { id: 'serie', label: 'Série', cat: 'assistir' },
+    { id: 'livro', label: 'Livro', cat: 'ler' },
+    { id: 'restaurante', label: 'Comer', cat: 'comer' },
+    { id: 'role', label: 'Ir', cat: 'ir' },
+    { id: 'jogo', label: 'Jogo', cat: 'jogar' }
+];
+
+const PRIORIDADES = [
+    { id: '', label: 'Sem prioridade' },
+    { id: 'alta', label: 'Alta' },
+    { id: 'media', label: 'Média' },
+    { id: 'baixa', label: 'Baixa' }
+];
+
+const PRIORIDADE_LABEL = { alta: 'Prioridade alta', media: 'Prioridade média', baixa: 'Prioridade baixa' };
+const CAT_LABEL = { assistir: 'Assistir', ler: 'Ler', comer: 'Comer', ir: 'Ir', jogar: 'Jogar' };
 const MESES_PT = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 
-// ==================== HELPERS DE DATA & UTILITÁRIOS ====================
+// ==================== HELPERS DE DATA & CLASSIFICAÇÃO ====================
 function parseISOData(iso) {
     if (!iso) return null;
     const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number);
@@ -131,6 +178,19 @@ function formatarDataCurtaBR(iso) {
     const p = String(iso).slice(0, 10).split('-');
     if (p.length !== 3) return iso;
     return `${p[2]}/${p[1]}`;
+}
+
+function formatarTempoRelativo(ms) {
+    const n = Number(ms || 0);
+    if (!n) return '';
+    const dias = Math.max(0, Math.floor((Date.now() - n) / 86400000));
+    if (dias === 0) return 'hoje';
+    if (dias === 1) return 'há 1 dia';
+    if (dias < 7) return `há ${dias} dias`;
+    const sem = Math.floor(dias / 7);
+    if (dias < 30) return sem === 1 ? 'há 1 semana' : `há ${sem} semanas`;
+    const meses = Math.floor(dias / 30);
+    return meses === 1 ? 'há 1 mês' : `há ${meses} meses`;
 }
 
 function chaveMesAtual(dt = new Date()) {
@@ -156,7 +216,84 @@ function diasParaAniversario(mmdd) {
     return Math.round((prox - hoje) / (1000 * 60 * 60 * 24));
 }
 
+function categoriaDeMidia(tipo) {
+    if (tipo === 'livro') return 'ler';
+    if (tipo === 'jogo') return 'jogar';
+    return 'assistir';
+}
+
+function rotuloTipoMidia(tipo) {
+    if (tipo === 'serie') return 'Série';
+    if (tipo === 'livro') return 'Livro';
+    if (tipo === 'jogo') return 'Jogo';
+    return 'Filme';
+}
+
+function mapearAbaInicial(aba) {
+    if (!aba) return 'agora';
+    if (aba === 'agora' || aba === 'panorama' || aba === 'gameplay') return 'agora';
+    if (aba === 'quero' || aba === 'midia') return 'quero';
+    if (aba === 'ja_fiz' || aba === 'restaurantes') return 'ja_fiz';
+    if (aba === 'galera' || aba === 'social') return 'galera';
+    return 'agora';
+}
+
+function statusLegivel(origem, status) {
+    if (status === 'watchlist' || status === 'wishlist') return 'Quero';
+    if (status === 'em_andamento') return 'Em andamento';
+    if (status === 'agendado') return 'Agendado';
+    if (status === 'concluido' || status === 'avaliado' || status === 'feito') return 'Já fiz';
+    return origem === 'lazer_midia' ? 'Mídia' : 'Lista';
+}
+
 // ==================== COMPONENTES AUXILIARES ====================
+function MiniArte({ cat, escuro = false, tamanho = 'w-12 h-14' }) {
+    const stroke = escuro ? '#E4ECEA' : 'currentColor';
+    const accent = '#D49B2A';
+    const bg = escuro ? 'rgba(255,255,255,0.12)' : 'rgba(43,76,75,0.08)';
+    return (
+        <div
+            className={`${tamanho} rounded-xl shrink-0 overflow-hidden flex items-center justify-center`}
+            style={{ background: bg, border: `1px solid ${escuro ? 'rgba(255,255,255,0.18)' : 'rgba(15,23,42,0.12)'}` }}
+            aria-hidden="true"
+        >
+            {cat === 'ler' ? (
+                <svg viewBox="0 0 48 56" className="w-full h-full">
+                    <rect x="0" y="0" width="8" height="56" fill={stroke} opacity="0.85" />
+                    <rect x="14" y="15" width="24" height="3" rx="1.5" fill={stroke} opacity="0.3" />
+                    <rect x="14" y="23" width="18" height="3" rx="1.5" fill={stroke} opacity="0.22" />
+                    <path d="M31 0h8v20l-4-3.5L31 20V0z" fill={accent} />
+                </svg>
+            ) : cat === 'comer' ? (
+                <svg viewBox="0 0 48 56" className="w-full h-full">
+                    <circle cx="24" cy="28" r="14" fill="none" stroke={stroke} strokeWidth="2.2" opacity="0.85" />
+                    <circle cx="24" cy="28" r="8" fill={accent} opacity="0.4" />
+                    <line x1="24" y1="8" x2="24" y2="12" stroke={stroke} strokeWidth="2.2" strokeLinecap="round" />
+                </svg>
+            ) : cat === 'ir' ? (
+                <svg viewBox="0 0 48 56" className="w-full h-full">
+                    <circle cx="24" cy="30" r="10" fill={accent} opacity="0.9" />
+                    <rect x="0" y="33" width="48" height="23" fill={stroke} opacity="0.16" />
+                    <line x1="9" y1="38" x2="39" y2="38" stroke={stroke} strokeWidth="2" strokeLinecap="round" opacity="0.7" />
+                </svg>
+            ) : cat === 'jogar' ? (
+                <svg viewBox="0 0 48 56" className="w-full h-full">
+                    <rect x="0" y="0" width="24" height="19" fill={stroke} opacity="0.14" />
+                    <rect x="24" y="19" width="24" height="18" fill={stroke} opacity="0.14" />
+                    <rect x="0" y="37" width="24" height="19" fill={stroke} opacity="0.14" />
+                    <circle cx="24" cy="28" r="7" fill={accent} />
+                </svg>
+            ) : (
+                <svg viewBox="0 0 48 56" className="w-full h-full">
+                    <rect x="9" y="9" width="30" height="38" rx="4" fill="none" stroke={stroke} strokeWidth="2" opacity="0.75" />
+                    <circle cx="24" cy="25" r="8" fill="none" stroke={accent} strokeWidth="2.4" />
+                    <line x1="15" y1="40" x2="33" y2="40" stroke={stroke} strokeWidth="2" strokeLinecap="round" opacity="0.4" />
+                </svg>
+            )}
+        </div>
+    );
+}
+
 function EstrelasInput({ valor, onChange, palette, tamanho = 'w-4 h-4' }) {
     return (
         <div className="inline-flex items-center gap-0.5">
@@ -167,8 +304,9 @@ function EstrelasInput({ valor, onChange, palette, tamanho = 'w-4 h-4' }) {
                         key={n}
                         type="button"
                         onClick={() => onChange && onChange(n)}
-                        className={`p-0.5 transition ${onChange ? 'cursor-pointer hover:scale-110' : 'cursor-default'}`}
+                        className={`p-1 min-w-[32px] min-h-[32px] flex items-center justify-center transition ${onChange ? 'cursor-pointer hover:scale-110' : 'cursor-default'}`}
                         style={{ color: ativo ? palette.warn : palette.muted, opacity: ativo ? 1 : 0.4 }}
+                        aria-label={`${n} estrela(s)`}
                         title={`${n} estrela(s)`}
                     >
                         <Icon name="star" className={tamanho} />
@@ -185,9 +323,9 @@ function BarraMeta({ label, atual, meta, cor, palette }) {
     const pct = Math.min(100, Math.round((a / m) * 100));
     return (
         <div className="space-y-1">
-            <div className="flex items-center justify-between text-[11px] font-extrabold">
-                <span>{label}</span>
-                <span style={{ color: a >= m ? palette.ok : 'inherit' }}>{a}/{m}</span>
+            <div className="flex items-center justify-between text-[11px] font-bold">
+                <span className="truncate">{label}</span>
+                <span className="tabular-nums" style={{ color: a >= m ? palette.ok : 'inherit' }}>{a}/{m}</span>
             </div>
             <div className="lazer-bar-track">
                 <div className="lazer-bar-fill" style={{ width: `${pct}%`, background: a >= m ? palette.ok : cor }} />
@@ -203,13 +341,19 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
     const escopoPessoal = useMemo(() => (uid ? { escopo: 'pessoal', uid } : null), [uid]);
     const palette = LAZER_THEMES[temaAtivo] || LAZER_THEMES.padrao;
 
-    const [abaAtiva, setAbaAtiva] = useState('panorama'); // 'panorama'|'midia'|'social'|'restaurantes'|'gameplay'
+    const [abaAtiva, setAbaAtiva] = useState(() => mapearAbaInicial(subAbaInicial && subAbaInicial.aba));
+    const [gameplayAberto, setGameplayAberto] = useState(() => Boolean(subAbaInicial && subAbaInicial.aba === 'gameplay'));
+    const [metasAbertas, setMetasAbertas] = useState(false);
+    const [descobrirAberto, setDescobrirAberto] = useState(false);
+    const [opcionaisAberto, setOpcionaisAberto] = useState(false);
+
     useEffect(() => {
         if (subAbaInicial && subAbaInicial.aba) {
-            const validas = new Set(['panorama', 'midia', 'social', 'restaurantes', 'gameplay']);
-            setAbaAtiva(validas.has(subAbaInicial.aba) ? subAbaInicial.aba : 'panorama');
+            setAbaAtiva(mapearAbaInicial(subAbaInicial.aba));
+            if (subAbaInicial.aba === 'gameplay') setGameplayAberto(true);
         }
     }, [subAbaInicial]);
+
     const [loading, setLoading] = useState(true);
     const [erroNuvem, setErroNuvem] = useState('');
 
@@ -230,11 +374,19 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
     const [restaurantes, setRestaurantes] = useState([]);
     const [gameplayDias, setGameplayDias] = useState([]);
 
-    const [configPronto, setConfigPronto] = useState(false);
-
-    // Panorama: controles rápidos & roleta
+    // Agora: filtro & item sorteado
     const [humorLivre, setHumorLivre] = useState('casa'); // 'casa' | 'sair'
-    const [roletaResultado, setRoletaResultado] = useState(null);
+    const [sorteadoChave, setSorteadoChave] = useState('');
+
+    // Quero: adição rápida & filtro
+    const [filtroQuero, setFiltroQuero] = useState('todos'); // todos|assistir|ler|comer|ir|jogar
+    const [rapidoNome, setRapidoNome] = useState('');
+    const [rapidoTipo, setRapidoTipo] = useState('filme'); // filme|serie|livro|restaurante|role|jogo
+    const [rapidoIndicado, setRapidoIndicado] = useState('');
+    const [rapidoPrioridade, setRapidoPrioridade] = useState('');
+    const [rapidoObs, setRapidoObs] = useState('');
+    const [rapidoLocal, setRapidoLocal] = useState('');
+    const [rapidoCatRest, setRapidoCatRest] = useState('Outro');
 
     // Modais globais
     const [modalMetasAberto, setModalMetasAberto] = useState(false);
@@ -244,9 +396,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
     const [serperInput, setSerperInput] = useState(() => { try { return localStorage.getItem(SERPER_STORAGE_KEY) || ''; } catch (e) { return ''; } });
     const [tmdbInput, setTmdbInput] = useState(() => { try { return localStorage.getItem(TMDB_STORAGE_KEY) || ''; } catch (e) { return ''; } });
 
-    // Mídia estados
-    const [filtroMidiaTipo, setFiltroMidiaTipo] = useState('todos');
-    const [filtroMidiaStatus, setFiltroMidiaStatus] = useState('todos');
+    // Modal Mídia (inclui Google Books & TMDB opcionais + tipo 'jogo')
     const [modalMidia, setModalMidia] = useState(null);
     const [buscaApiMidia, setBuscaApiMidia] = useState('');
     const [resultadosApiMidia, setResultadosApiMidia] = useState([]);
@@ -254,27 +404,23 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
     const [formMidia, setFormMidia] = useState({
         tipo: 'filme', titulo: '', autor_diretor: '', capa_url: '', ano: '', genero: '',
         status: 'watchlist', pagina_atual: 0, paginas_total: 0, temporada_atual: 1, episodio_atual: 1,
-        nota: 0, observacao: ''
+        partidas: 0, nota: 0, indicado_por: '', prioridade: '', observacao: ''
     });
 
-    // Social estados
-    const [subSocial, setSubSocial] = useState('contatos'); // 'contatos' | 'roles' | 'aniversarios'
-    const [filtroRoleStatus, setFiltroRoleStatus] = useState('wishlist');
+    // Social / Galera estados
     const [modalContato, setModalContato] = useState(null);
     const [formContato, setFormContato] = useState({ nome: '', grupo_relacao: 'Amigo(a)', ultimo_contato: '', aniversario_mmdd: '', notas: '' });
     const [modalRole, setModalRole] = useState(null);
-    const [formRole, setFormRole] = useState({ titulo: '', categoria: 'bar_restaurante', local: '', data: '', com_quem: '', status: 'wishlist', link: '' });
+    const [formRole, setFormRole] = useState({ titulo: '', categoria: 'bar_restaurante', local: '', data: '', com_quem: '', status: 'wishlist', link: '', indicado_por: '', prioridade: '', observacao: '' });
 
-    // Restaurantes estados
-    const [subRest, setSubRest] = useState('reviews'); // 'reviews' | 'wishlist' | 'descobrir'
-    const [filtroRestCat, setFiltroRestCat] = useState('todas');
-    const [buscaRest, setBuscaRest] = useState('');
+    // Restaurantes / Descobrir estados
     const [modalRest, setModalRest] = useState(null);
     const [formRest, setFormRest] = useState({
         nome: '', bairro: '', categoria: 'Hambúrguer', faixa_preco: '$$', endereco: '', link_maps: '',
         status: 'avaliado', prato_pedido: '', foto_prato: '',
         nota_comida: 5, nota_atendimento: 5, nota_ambiente: 4, nota_custo: 4,
-        veredito: 'voltaria', dica_proxima: '', visitado_em: hojeISO(), contar_role: true
+        veredito: 'voltaria', dica_proxima: '', visitado_em: hojeISO(), contar_role: true,
+        indicado_por: '', prioridade: '', observacao: ''
     });
     const [buscaLugarRest, setBuscaLugarRest] = useState('');
     const [resultadosLugarRest, setResultadosLugarRest] = useState([]);
@@ -323,7 +469,6 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                     setJogoInput(doc.jogo_atual || '');
                     setCidadeInput(doc.cidade || '');
                 }
-                setConfigPronto(true);
                 marcar('config');
             }, falha, escopoPessoal),
             CB.subscribeCollection('lazer_midia', (docs) => { setMidias(docs); marcar('midia'); }, falha, escopoPessoal),
@@ -372,9 +517,120 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
         }, 'Erro ao apagar exemplos.');
     };
 
-    // ==================== MÉTRICAS & DERIVADOS ====================
+    // ==================== LISTAS UNIFICADAS & MÉTRICAS ====================
     const mesAtualChave = chaveMesAtual();
     const inicioSemana = inicioSemanaSegISO();
+    const cidadeUsuario = (configDoc.cidade || '').trim();
+
+    const itensQuero = useMemo(() => {
+        const m = midias
+            .filter((x) => x.status === 'watchlist')
+            .map((x) => ({
+                chave: `lazer_midia:${x.id}`,
+                origem: 'lazer_midia',
+                id: x.id,
+                cat: categoriaDeMidia(x.tipo),
+                titulo: x.titulo || '',
+                sub: [rotuloTipoMidia(x.tipo), x.genero, x.ano].filter(Boolean).join(' · '),
+                onde: 'casa',
+                indicado_por: x.indicado_por || '',
+                prioridade: x.prioridade || '',
+                observacao: x.observacao || '',
+                capa_url: x.capa_url || '',
+                criado_em: Number(x.criado_em || x.atualizado_em || 0),
+                atualizado_em: Number(x.atualizado_em || x.criado_em || 0),
+                raw: x
+            }));
+        const r = restaurantes
+            .filter((x) => x.status === 'wishlist')
+            .map((x) => ({
+                chave: `lazer_restaurantes:${x.id}`,
+                origem: 'lazer_restaurantes',
+                id: x.id,
+                cat: 'comer',
+                titulo: x.nome || '',
+                sub: [x.categoria, x.bairro || cidadeUsuario].filter(Boolean).join(', ') || 'Restaurante',
+                onde: 'sair',
+                indicado_por: x.indicado_por || '',
+                prioridade: x.prioridade || '',
+                observacao: x.observacao || x.dica_proxima || '',
+                capa_url: x.foto_prato || '',
+                criado_em: Number(x.criado_em || x.atualizado_em || 0),
+                atualizado_em: Number(x.atualizado_em || x.criado_em || 0),
+                raw: x
+            }));
+        const rl = roles
+            .filter((x) => x.status === 'wishlist')
+            .map((x) => ({
+                chave: `lazer_roles:${x.id}`,
+                origem: 'lazer_roles',
+                id: x.id,
+                cat: 'ir',
+                titulo: x.titulo || '',
+                sub: [(CATEGORIAS_ROLE.find((c) => c.id === x.categoria) || {}).label || 'Passeio', x.local].filter(Boolean).join(' · '),
+                onde: 'sair',
+                indicado_por: x.indicado_por || '',
+                prioridade: x.prioridade || '',
+                observacao: x.observacao || '',
+                capa_url: '',
+                criado_em: Number(x.criado_em || x.atualizado_em || 0),
+                atualizado_em: Number(x.atualizado_em || x.criado_em || 0),
+                raw: x
+            }));
+        const ordemPrio = { alta: 0, media: 1, baixa: 2, '': 3 };
+        return [...m, ...r, ...rl].sort((a, b) =>
+            (ordemPrio[a.prioridade] ?? 3) - (ordemPrio[b.prioridade] ?? 3) ||
+            b.atualizado_em - a.atualizado_em
+        );
+    }, [midias, restaurantes, roles, cidadeUsuario]);
+
+    const queroFiltrados = useMemo(() => {
+        return itensQuero.filter((it) => filtroQuero === 'todos' || it.cat === filtroQuero);
+    }, [itensQuero, filtroQuero]);
+
+    const poolSorteio = useMemo(() => {
+        return itensQuero.filter((it) => it.onde === humorLivre);
+    }, [itensQuero, humorLivre]);
+
+    const itemSorteado = useMemo(() => {
+        if (!poolSorteio.length) return null;
+        return poolSorteio.find((it) => it.chave === sorteadoChave) || poolSorteio[0];
+    }, [poolSorteio, sorteadoChave]);
+
+    useEffect(() => {
+        if (poolSorteio.length > 0 && !poolSorteio.some((it) => it.chave === sorteadoChave)) {
+            setSorteadoChave(poolSorteio[0].chave);
+        }
+    }, [poolSorteio, sorteadoChave]);
+
+    const emAndamentoMidia = useMemo(() => {
+        return midias
+            .filter((m) => m.status === 'em_andamento')
+            .sort((a, b) => Number(b.atualizado_em || 0) - Number(a.atualizado_em || 0));
+    }, [midias]);
+
+    const rolesAgendados = useMemo(() => {
+        return roles
+            .filter((r) => r.status === 'agendado')
+            .sort((a, b) => String(a.data || '9999').localeCompare(String(b.data || '9999')));
+    }, [roles]);
+
+    // Detector de duplicados na adição rápida
+    const duplicadosDetectados = useMemo(() => {
+        const q = normalizar(rapidoNome);
+        if (q.length < 2) return [];
+        const hits = [];
+        midias.forEach((m) => {
+            if (normalizar(m.titulo) === q) hits.push(`${m.titulo} (${statusLegivel('lazer_midia', m.status)})`);
+        });
+        restaurantes.forEach((r) => {
+            if (normalizar(r.nome) === q) hits.push(`${r.nome} (${statusLegivel('lazer_restaurantes', r.status)})`);
+        });
+        roles.forEach((r) => {
+            if (normalizar(r.titulo) === q) hits.push(`${r.titulo} (${statusLegivel('lazer_roles', r.status)})`);
+        });
+        return hits;
+    }, [rapidoNome, midias, restaurantes, roles]);
 
     const metricas = useMemo(() => {
         const filmesMes = midias.filter((m) => m.tipo === 'filme' && m.status === 'concluido' && String(m.concluido_em || '').startsWith(mesAtualChave)).length;
@@ -383,17 +639,8 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
         const msgsSemana = mensagensLog.filter((l) => String(l.data || '') >= inicioSemana).length;
         const rolesMes = roles.filter((r) => r.status === 'feito' && String(r.data || '').startsWith(mesAtualChave)).length;
         const gameplayMes = gameplayDias.filter((g) => String(g.data || '').startsWith(mesAtualChave)).length;
-
-        const melhorFilmeMes = midias
-            .filter((m) => m.tipo === 'filme' && m.status === 'concluido' && String(m.concluido_em || '').startsWith(mesAtualChave))
-            .sort((a, b) => Number(b.nota || 0) - Number(a.nota || 0))[0] || null;
-
-        const melhorRest = restaurantes
-            .filter((r) => r.status === 'avaliado')
-            .sort((a, b) => Number(b.nota_media || 0) - Number(a.nota_media || 0))[0] || null;
-
-        return { filmesMes, seriesMes, livrosMes, msgsSemana, rolesMes, gameplayMes, melhorFilmeMes, melhorRest };
-    }, [midias, mensagensLog, roles, gameplayDias, restaurantes, mesAtualChave, inicioSemana]);
+        return { filmesMes, seriesMes, livrosMes, msgsSemana, rolesMes, gameplayMes };
+    }, [midias, mensagensLog, roles, gameplayDias, mesAtualChave, inicioSemana]);
 
     const contatosOrdenados = useMemo(() => {
         return [...contatos]
@@ -408,7 +655,36 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
             .sort((a, b) => a.diasAniv - b.diasAniv);
     }, [contatos]);
 
-    const cidadeUsuario = (configDoc.cidade || '').trim();
+    const itensJaFiz = useMemo(() => {
+        const m = midias
+            .filter((x) => x.status === 'concluido')
+            .map((x) => ({
+                chave: `lazer_midia:${x.id}`, origem: 'lazer_midia', id: x.id,
+                cat: categoriaDeMidia(x.tipo), titulo: x.titulo || '',
+                sub: [rotuloTipoMidia(x.tipo), x.genero, x.ano].filter(Boolean).join(' · '),
+                nota: Number(x.nota || 0), data: x.concluido_em || '',
+                comentario: x.observacao || '', raw: x
+            }));
+        const r = restaurantes
+            .filter((x) => x.status === 'avaliado')
+            .map((x) => ({
+                chave: `lazer_restaurantes:${x.id}`, origem: 'lazer_restaurantes', id: x.id,
+                cat: 'comer', titulo: x.nome || '',
+                sub: [x.categoria, x.bairro || cidadeUsuario].filter(Boolean).join(', ') || 'Restaurante',
+                nota: Number(x.nota || x.nota_media || 0), data: x.visitado_em || '',
+                comentario: x.dica_proxima || '', raw: x
+            }));
+        const rl = roles
+            .filter((x) => x.status === 'feito')
+            .map((x) => ({
+                chave: `lazer_roles:${x.id}`, origem: 'lazer_roles', id: x.id,
+                cat: 'ir', titulo: x.titulo || '',
+                sub: [x.local, x.com_quem ? `com ${x.com_quem}` : ''].filter(Boolean).join(' · ') || 'Passeio',
+                nota: Number(x.nota || 0), data: x.data || '',
+                comentario: x.observacao || '', raw: x
+            }));
+        return [...m, ...r, ...rl].sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
+    }, [midias, restaurantes, roles, cidadeUsuario]);
 
     // ==================== AÇÕES CONFIG & METAS ====================
     const salvarConfigParcial = async (patch, msg) => {
@@ -448,21 +724,127 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
         mostrarToast('Configurações e chaves salvas!');
     };
 
-    const sortearRoleta = (origem) => {
-        let pool = [];
-        if (origem === 'filme') {
-            pool = midias.filter((m) => m.tipo === 'filme' && m.status === 'watchlist').map((m) => ({ tipo: 'Filme', titulo: m.titulo, sub: m.genero || m.ano || 'Watchlist' }));
-        } else if (origem === 'restaurante') {
-            pool = restaurantes.filter((r) => r.status === 'wishlist').map((r) => ({ tipo: 'Restaurante', titulo: r.nome, sub: `${r.categoria} • ${r.bairro || cidadeUsuario || 'Wishlist'}` }));
-        } else {
-            pool = roles.filter((r) => r.status === 'wishlist').map((r) => ({ tipo: 'Rolê', titulo: r.titulo, sub: r.local || 'Wishlist' }));
-        }
-        if (!pool.length) {
-            mostrarToast('Adicione itens na Wishlist dessa categoria primeiro!', 'erro');
+    // ==================== AÇÕES AGORA (SORTEIO) ====================
+    const sortearOutro = () => {
+        if (poolSorteio.length === 0) return;
+        if (poolSorteio.length === 1) {
+            setSorteadoChave(poolSorteio[0].chave);
             return;
         }
-        const escolhido = pool[Math.floor(Math.random() * pool.length)];
-        setRoletaResultado(escolhido);
+        const candidatos = poolSorteio.filter((it) => it.chave !== (itemSorteado && itemSorteado.chave));
+        const escolhido = candidatos[Math.floor(Math.random() * candidatos.length)] || poolSorteio[0];
+        setSorteadoChave(escolhido.chave);
+    };
+
+    const aceitarSorteado = async (it) => {
+        if (!it) return;
+        if (it.origem === 'lazer_midia') {
+            await avancarMidia(it.raw, { status: 'em_andamento' }, `"${it.titulo}" movido para Em andamento!`);
+        } else if (it.origem === 'lazer_roles') {
+            await executar(async () => {
+                await CB.saveDoc('lazer_roles', it.id, { ...it.raw, status: 'agendado', atualizado_em: Date.now() }, escopoPessoal);
+                mostrarToast(`"${it.titulo}" agendado em Em andamento!`);
+            }, 'Erro ao aceitar rolê.');
+        } else {
+            abrirReviewRestaurante('avaliar_wishlist', it.raw);
+        }
+    };
+
+    // ==================== AÇÕES QUERO (ADIÇÃO RÁPIDA SEM API) ====================
+    const selecionarFiltroQuero = (catId) => {
+        setFiltroQuero(catId);
+        if (catId === 'assistir' && rapidoTipo !== 'filme' && rapidoTipo !== 'serie') setRapidoTipo('filme');
+        else if (catId === 'ler') setRapidoTipo('livro');
+        else if (catId === 'comer') setRapidoTipo('restaurante');
+        else if (catId === 'ir') setRapidoTipo('role');
+        else if (catId === 'jogar') setRapidoTipo('jogo');
+    };
+
+    const adicionarRapido = async (e) => {
+        e.preventDefault();
+        const nome = rapidoNome.trim();
+        if (!nome) return;
+        if (duplicadosDetectados.length > 0) {
+            const ok = confirm(`Já existe um item parecido:\n• ${duplicadosDetectados.join('\n• ')}\n\nAdicionar mesmo assim?`);
+            if (!ok) return;
+        }
+        const agora = Date.now();
+        const extras = {
+            indicado_por: rapidoIndicado.trim(),
+            prioridade: rapidoPrioridade,
+            observacao: rapidoObs.trim()
+        };
+        await executar(async () => {
+            if (rapidoTipo === 'restaurante') {
+                const id = `rst_${agora}_${Math.floor(Math.random() * 1000)}`;
+                await CB.saveDoc('lazer_restaurantes', id, {
+                    id, nome, bairro: rapidoLocal.trim(), categoria: rapidoCatRest || 'Outro',
+                    faixa_preco: '$$', endereco: '', link_maps: '', status: 'wishlist',
+                    prato_pedido: '', foto_prato: '',
+                    nota_comida: 0, nota_atendimento: 0, nota_ambiente: 0, nota_custo: 0, nota_media: 0,
+                    veredito: 'voltaria', dica_proxima: '', visitado_em: '',
+                    ...extras, criado_em: agora, atualizado_em: agora
+                }, escopoPessoal);
+            } else if (rapidoTipo === 'role') {
+                const id = `rol_${agora}_${Math.floor(Math.random() * 1000)}`;
+                await CB.saveDoc('lazer_roles', id, {
+                    id, titulo: nome, categoria: 'outro', local: rapidoLocal.trim() || cidadeUsuario,
+                    data: '', com_quem: '', status: 'wishlist', link: '',
+                    ...extras, criado_em: agora, atualizado_em: agora
+                }, escopoPessoal);
+            } else {
+                const id = `mid_${agora}_${Math.floor(Math.random() * 1000)}`;
+                await CB.saveDoc('lazer_midia', id, {
+                    id, tipo: rapidoTipo, titulo: nome, autor_diretor: '', capa_url: '', ano: '', genero: '',
+                    status: 'watchlist', pagina_atual: 0, paginas_total: 0,
+                    temporada_atual: 1, episodio_atual: 1, partidas: 0,
+                    nota: 0, concluido_em: '',
+                    ...extras, criado_em: agora, atualizado_em: agora
+                }, escopoPessoal);
+            }
+            setRapidoNome('');
+            setRapidoIndicado('');
+            setRapidoPrioridade('');
+            setRapidoObs('');
+            setRapidoLocal('');
+            mostrarToast(`"${nome}" guardado na lista Quero!`);
+        }, 'Erro ao guardar item.');
+    };
+
+    const comecarItemQuero = async (it) => {
+        if (it.origem === 'lazer_midia') {
+            await avancarMidia(it.raw, { status: 'em_andamento' }, `"${it.titulo}" em andamento!`);
+        } else if (it.origem === 'lazer_roles') {
+            await executar(async () => {
+                await CB.saveDoc('lazer_roles', it.id, { ...it.raw, status: 'agendado', atualizado_em: Date.now() }, escopoPessoal);
+                mostrarToast(`"${it.titulo}" agendado!`);
+            }, 'Erro ao atualizar rolê.');
+        } else {
+            abrirReviewRestaurante('avaliar_wishlist', it.raw);
+        }
+    };
+
+    const editarItem = (it) => {
+        if (it.origem === 'lazer_midia') abrirModalMidia('editar', it.raw);
+        else if (it.origem === 'lazer_restaurantes') abrirReviewRestaurante('editar', it.raw);
+        else {
+            const r = it.raw;
+            setFormRole({
+                titulo: r.titulo || '', categoria: r.categoria || 'bar_restaurante',
+                local: r.local || '', data: r.data || '', com_quem: r.com_quem || '',
+                status: r.status || 'wishlist', link: r.link || '',
+                indicado_por: r.indicado_por || '', prioridade: r.prioridade || '', observacao: r.observacao || ''
+            });
+            setModalRole({ modo: 'editar', dados: r });
+        }
+    };
+
+    const removerItem = async (it) => {
+        if (!confirm(`Remover "${it.titulo}"?`)) return;
+        await executar(async () => {
+            await CB.removeDoc(it.origem, it.id, escopoPessoal);
+            mostrarToast('Removido.');
+        }, 'Erro ao remover.');
     };
 
     // ==================== AÇÕES MÍDIA ====================
@@ -475,15 +857,16 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 capa_url: item.capa_url || '', ano: item.ano || '', genero: item.genero || '',
                 status: item.status || 'watchlist', pagina_atual: Number(item.pagina_atual || 0),
                 paginas_total: Number(item.paginas_total || 0), temporada_atual: Number(item.temporada_atual || 1),
-                episodio_atual: Number(item.episodio_atual || 1), nota: Number(item.nota || 0),
-                observacao: item.observacao || ''
+                episodio_atual: Number(item.episodio_atual || 1), partidas: Number(item.partidas || 0),
+                nota: Number(item.nota || 0), indicado_por: item.indicado_por || '',
+                prioridade: item.prioridade || '', observacao: item.observacao || ''
             });
             setModalMidia({ modo: 'editar', dados: item });
         } else {
             setFormMidia({
                 tipo: tipoDefault, titulo: '', autor_diretor: '', capa_url: '', ano: '', genero: '',
                 status: 'watchlist', pagina_atual: 0, paginas_total: 0, temporada_atual: 1, episodio_atual: 1,
-                nota: 0, observacao: ''
+                partidas: 0, nota: 0, indicado_por: '', prioridade: '', observacao: ''
             });
             setModalMidia({ modo: 'criar', dados: null });
         }
@@ -563,6 +946,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 const id = `mid_${agora}_${Math.floor(Math.random() * 1000)}`;
                 await CB.saveDoc('lazer_midia', id, {
                     ...formMidia, id, titulo: formMidia.titulo.trim(),
+                    partidas: Number(formMidia.partidas || 0),
                     concluido_em: concluidoEm, criado_em: agora, atualizado_em: agora
                 }, escopoPessoal);
                 mostrarToast(`"${formMidia.titulo}" adicionado!`);
@@ -570,27 +954,20 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 const orig = modalMidia.dados;
                 await CB.saveDoc('lazer_midia', orig.id, {
                     ...orig, ...formMidia, titulo: formMidia.titulo.trim(),
+                    partidas: Number(formMidia.partidas || 0),
                     concluido_em: concluidoEm, atualizado_em: agora
                 }, escopoPessoal);
-                mostrarToast('Mídia atualizada!');
+                mostrarToast('Item atualizado!');
             }
             setModalMidia(null);
-        }, 'Erro ao salvar mídia.');
+        }, 'Erro ao salvar item.');
     };
 
     const avancarMidia = async (m, patch, msg) => {
         await executar(async () => {
             await CB.saveDoc('lazer_midia', m.id, { ...m, ...patch, atualizado_em: Date.now() }, escopoPessoal);
             if (msg) mostrarToast(msg);
-        }, 'Erro ao atualizar mídia.');
-    };
-
-    const excluirMidia = async (m) => {
-        if (!confirm(`Remover "${m.titulo}"?`)) return;
-        await executar(async () => {
-            await CB.removeDoc('lazer_midia', m.id, escopoPessoal);
-            mostrarToast('Removido.');
-        }, 'Erro ao remover.');
+        }, 'Erro ao atualizar item.');
     };
 
     // ==================== AÇÕES SOCIAL ====================
@@ -660,7 +1037,8 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 faixa_preco: item.faixa_preco || '$$', endereco: item.endereco || '', link_maps: item.link_maps || '',
                 status: 'avaliado', prato_pedido: '', foto_prato: '',
                 nota_comida: 5, nota_atendimento: 5, nota_ambiente: 4, nota_custo: 4,
-                veredito: 'voltaria', dica_proxima: '', visitado_em: hojeISO(), contar_role: true
+                veredito: 'voltaria', dica_proxima: '', visitado_em: hojeISO(), contar_role: true,
+                indicado_por: item.indicado_por || '', prioridade: item.prioridade || '', observacao: item.observacao || ''
             });
             setModalRest({ modo: 'editar', dados: item });
         } else if (modo === 'editar' && item) {
@@ -671,7 +1049,8 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 nota_comida: Number(item.nota_comida || 5), nota_atendimento: Number(item.nota_atendimento || 5),
                 nota_ambiente: Number(item.nota_ambiente || 4), nota_custo: Number(item.nota_custo || 4),
                 veredito: item.veredito || 'voltaria', dica_proxima: item.dica_proxima || '',
-                visitado_em: item.visitado_em || hojeISO(), contar_role: false
+                visitado_em: item.visitado_em || hojeISO(), contar_role: false,
+                indicado_por: item.indicado_por || '', prioridade: item.prioridade || '', observacao: item.observacao || ''
             });
             setModalRest({ modo: 'editar', dados: item });
         } else {
@@ -679,7 +1058,8 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 nome: '', bairro: '', categoria: 'Hambúrguer', faixa_preco: '$$', endereco: '', link_maps: '',
                 status: modo === 'wishlist' ? 'wishlist' : 'avaliado', prato_pedido: '', foto_prato: '',
                 nota_comida: 5, nota_atendimento: 5, nota_ambiente: 4, nota_custo: 4,
-                veredito: 'voltaria', dica_proxima: '', visitado_em: hojeISO(), contar_role: modo !== 'wishlist'
+                veredito: 'voltaria', dica_proxima: '', visitado_em: hojeISO(), contar_role: modo !== 'wishlist',
+                indicado_por: '', prioridade: '', observacao: ''
             });
             setModalRest({ modo: 'criar', dados: null });
         }
@@ -726,6 +1106,9 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 veredito: formRest.veredito,
                 dica_proxima: formRest.dica_proxima.trim(),
                 visitado_em: formRest.visitado_em || hojeISO(),
+                indicado_por: formRest.indicado_por || '',
+                prioridade: formRest.prioridade || '',
+                observacao: formRest.observacao || '',
                 criado_em: modalRest.dados ? modalRest.dados.criado_em : agora,
                 atualizado_em: agora
             };
@@ -740,14 +1123,13 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                     id: roleId,
                     data: {
                         id: roleId, titulo: `Restaurante: ${payload.nome}`, categoria: 'bar_restaurante',
-                        local: localRole,
-                        data: payload.visitado_em, com_quem: '', status: 'feito', link: payload.link_maps || '',
+                        local: localRole, data: payload.visitado_em, com_quem: '', status: 'feito', link: payload.link_maps || '',
                         criado_em: agora, atualizado_em: agora
                     }
                 });
             }
             await CB.batchOps(ops, escopoPessoal);
-            mostrarToast(formRest.status === 'avaliado' ? `Review de "${payload.nome}" salvo!` : `"${payload.nome}" salvo na Wishlist!`);
+            mostrarToast(formRest.status === 'avaliado' ? `Avaliação de "${payload.nome}" salva!` : `"${payload.nome}" salvo na lista Quero!`);
             setModalRest(null);
         }, 'Erro ao salvar restaurante.');
     };
@@ -760,7 +1142,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
         try { key = (localStorage.getItem(SERPER_STORAGE_KEY) || '').trim(); } catch (err) {}
         if (!key) {
             setModalApisAberto(true);
-            mostrarToast('Configure sua chave Serper.dev em Configurações & APIs para buscar restaurantes.', 'erro');
+            mostrarToast('Configure sua chave Serper.dev em Configurações & APIs para buscar lugares.', 'erro');
             return;
         }
         setBuscandoLugarRest(true);
@@ -775,7 +1157,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
             const data = await res.json();
             setResultadosLugarRest((data.places || []).slice(0, 8));
         } catch (err) {
-            mostrarToast('Erro ao buscar restaurantes: ' + err.message, 'erro');
+            mostrarToast('Erro ao buscar lugares: ' + err.message, 'erro');
         } finally {
             setBuscandoLugarRest(false);
         }
@@ -793,7 +1175,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 prato_pedido: '', foto_prato: '', nota_comida: 0, nota_atendimento: 0, nota_ambiente: 0, nota_custo: 0, nota_media: 0,
                 veredito: 'voltaria', dica_proxima: '', visitado_em: '', criado_em: agora, atualizado_em: agora
             }, escopoPessoal);
-            mostrarToast(`"${place.title}" salvo na Wishlist de Restaurantes!`);
+            mostrarToast(`"${place.title}" guardado em Quero!`);
         }, 'Erro ao salvar restaurante.');
     };
 
@@ -813,24 +1195,6 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
         }, 'Erro ao marcar dia de gameplay.');
     };
 
-    // ==================== FILTROS DE LISTAGEM ====================
-    const midiasFiltradas = useMemo(() => {
-        return midias
-            .filter((m) => filtroMidiaTipo === 'todos' || m.tipo === filtroMidiaTipo)
-            .filter((m) => filtroMidiaStatus === 'todos' || m.status === filtroMidiaStatus)
-            .sort((a, b) => Number(b.atualizado_em || 0) - Number(a.atualizado_em || 0));
-    }, [midias, filtroMidiaTipo, filtroMidiaStatus]);
-
-    const restaurantesFiltrados = useMemo(() => {
-        const q = normalizar(buscaRest);
-        const alvoStatus = subRest === 'wishlist' ? 'wishlist' : 'avaliado';
-        return restaurantes
-            .filter((r) => r.status === alvoStatus)
-            .filter((r) => filtroRestCat === 'todas' || r.categoria === filtroRestCat)
-            .filter((r) => !q || normalizar(`${r.nome} ${r.bairro} ${r.prato_pedido}`).includes(q))
-            .sort((a, b) => Number(b.nota_media || 0) - Number(a.nota_media || 0) || Number(b.atualizado_em || 0) - Number(a.atualizado_em || 0));
-    }, [restaurantes, subRest, filtroRestCat, buscaRest]);
-
     // ==================== CALENDÁRIO GAMEPLAY ====================
     const calendarioGameplay = useMemo(() => {
         const { ano, mes } = mesGameplay;
@@ -849,6 +1213,13 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
     // ==================== RENDER ====================
     const metas = configDoc.metas || METAS_PADRAO;
 
+    const abasNav = [
+        { id: 'agora', label: 'Agora', icon: 'compass' },
+        { id: 'quero', label: 'Quero', icon: 'star', badge: itensQuero.length > 0 ? itensQuero.length : 0 },
+        { id: 'ja_fiz', label: 'Já fiz', icon: 'check-circle' },
+        { id: 'galera', label: 'Galera', icon: 'users' }
+    ];
+
     return (
         <div className="lazer-scope min-h-screen md:pl-[264px]">
             {/* Sidebar Desktop */}
@@ -856,20 +1227,25 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 <div className="space-y-5">
                     <div className="px-2 pt-1 flex items-center gap-3">
                         <div className="w-10 h-10 rounded-2xl neu-pill-lime flex items-center justify-center">
-                            <Icon name="sparkles" className="w-5 h-5" />
+                            <Icon name="compass" className="w-5 h-5" />
                         </div>
                         <div className="min-w-0">
                             <h2 className="text-base font-bold leading-tight truncate">Lazer & Social</h2>
-                            <p className="text-[10px] opacity-70 truncate">🔒 Espaço Pessoal</p>
+                            <p className="text-[11px] opacity-70 truncate">Coleção pessoal</p>
                         </div>
                     </div>
 
                     <div className="space-y-1">
-                        <DesktopNavBtn ativo={abaAtiva === 'panorama'} onClick={() => setAbaAtiva('panorama')} icon="home" label="Radar & Metas" />
-                        <DesktopNavBtn ativo={abaAtiva === 'midia'} onClick={() => setAbaAtiva('midia')} icon="film" label="Mídia & Livros" />
-                        <DesktopNavBtn ativo={abaAtiva === 'social'} onClick={() => setAbaAtiva('social')} icon="users" label="Social & Rolês" />
-                        <DesktopNavBtn ativo={abaAtiva === 'restaurantes'} onClick={() => setAbaAtiva('restaurantes')} icon="utensils" label="Restaurantes" />
-                        <DesktopNavBtn ativo={abaAtiva === 'gameplay'} onClick={() => setAbaAtiva('gameplay')} icon="gamepad-2" label="Gameplay" />
+                        {abasNav.map((a) => (
+                            <DesktopNavBtn
+                                key={a.id}
+                                ativo={abaAtiva === a.id}
+                                onClick={() => setAbaAtiva(a.id)}
+                                icon={a.icon}
+                                label={a.label}
+                                badge={a.badge}
+                            />
+                        ))}
                     </div>
                 </div>
 
@@ -877,13 +1253,13 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                     <button
                         type="button"
                         onClick={() => { setCidadeInput(configDoc.cidade || ''); setModalApisAberto(true); }}
-                        className="w-full flex items-center justify-center gap-2 py-2 rounded-xl neu-icon-btn text-xs font-bold"
+                        className="w-full min-h-[44px] flex items-center justify-center gap-2 py-2 rounded-xl neu-icon-btn text-xs font-bold"
                     >
                         <Icon name="key" className="w-3.5 h-3.5" />
                         <span>Configurações & APIs</span>
                     </button>
                     {!modoLocal && sair && (
-                        <button onClick={sair} className="w-full flex items-center justify-center gap-2 py-2 rounded-xl neu-icon-btn text-xs font-bold">
+                        <button onClick={sair} className="w-full min-h-[44px] flex items-center justify-center gap-2 py-2 rounded-xl neu-icon-btn text-xs font-bold">
                             <Icon name="log-out" className="w-3.5 h-3.5" />
                             <span>Sair</span>
                         </button>
@@ -892,47 +1268,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
             </aside>
 
             {/* Conteúdo Principal */}
-            <main className="max-w-6xl mx-auto px-4 md:px-7 pt-3 pb-24 md:pb-10 space-y-5">
-                {/* Banner Superior */}
-                <header className="lazer-banner px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                            <span className="lazer-kicker">🔒 Espaço Pessoal{cidadeUsuario ? ` • ${cidadeUsuario}` : ''}</span>
-                            {configDoc.modo_pausa_ativo && (
-                                <span className="lazer-badge px-2.5 py-0.5 text-[10px]" style={{ background: palette.secondary, color: palette.secondaryInk }}>
-                                    <Icon name="plane" className="w-3 h-3" />
-                                    Semana Corrida ON
-                                </span>
-                            )}
-                        </div>
-                        <h1 className="lazer-title text-2xl sm:text-3xl mt-1.5">Lazer, Cultura & Vida Social</h1>
-                        <p className="text-xs font-semibold opacity-80 mt-0.5">
-                            Metas individuais, reviews gastronômicos, radar de amigos e seus rolês
-                        </p>
-                    </div>
-
-                    <div className="flex items-center gap-2 flex-wrap">
-                        <button
-                            type="button"
-                            onClick={() => salvarConfigParcial({ modo_pausa_ativo: !configDoc.modo_pausa_ativo, modo_pausa_desde: !configDoc.modo_pausa_ativo ? hojeISO() : '' }, configDoc.modo_pausa_ativo ? 'Modo Semana Corrida desativado.' : 'Modo Semana Corrida ativado.')}
-                            className="lazer-btn px-3 py-2 text-xs flex items-center gap-1.5"
-                            style={{ background: configDoc.modo_pausa_ativo ? palette.secondary : palette.chipBg, color: configDoc.modo_pausa_ativo ? palette.secondaryInk : palette.chipInk }}
-                        >
-                            <Icon name="plane" className="w-3.5 h-3.5" />
-                            <span>{configDoc.modo_pausa_ativo ? 'Pausado' : 'Semana Corrida'}</span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => { setFormMetas({ ...metas }); setModalMetasAberto(true); }}
-                            className="lazer-btn px-3 py-2 text-xs flex items-center gap-1.5"
-                            style={{ background: palette.accent, color: palette.accentInk }}
-                        >
-                            <Icon name="target" className="w-3.5 h-3.5" />
-                            <span>Metas</span>
-                        </button>
-                    </div>
-                </header>
-
+            <main className="max-w-5xl mx-auto px-4 md:px-7 pt-3 pb-28 md:pb-10 space-y-5">
                 {erroNuvem && (
                     <div className="lazer-card p-4 text-xs font-bold" style={{ color: palette.danger }}>
                         {erroNuvem}
@@ -941,7 +1277,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
 
                 {loading ? (
                     <div className="lazer-card p-10 text-center text-sm font-bold opacity-75">
-                        Carregando seu painel de Lazer & Social...
+                        Carregando sua coleção de Lazer & Social…
                     </div>
                 ) : (
                     <>
@@ -960,631 +1296,815 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                 </button>
                             </div>
                         )}
-                        {/* BARRA DE METAS COMPACTA */}
-                        <section className="lazer-card p-4">
-                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                                <BarraMeta label="🎬 Filmes (mês)" atual={metricas.filmesMes} meta={metas.filmes_mes} cor={palette.accent} palette={palette} />
-                                <BarraMeta label="📺 Séries (mês)" atual={metricas.seriesMes} meta={metas.series_mes} cor={palette.secondary} palette={palette} />
-                                <BarraMeta label="📚 Livros (mês)" atual={metricas.livrosMes} meta={metas.livros_mes} cor={palette.warn} palette={palette} />
-                                <BarraMeta label="💬 Msgs (sem.)" atual={metricas.msgsSemana} meta={metas.mensagens_semana} cor={palette.ok} palette={palette} />
-                                <BarraMeta label="🍻 Rolês (mês)" atual={metricas.rolesMes} meta={metas.roles_mes} cor={palette.secondary} palette={palette} />
-                                <BarraMeta label="🎮 Games (mês)" atual={metricas.gameplayMes} meta={metas.gameplay_mes} cor={palette.accent} palette={palette} />
-                            </div>
-                        </section>
 
-                        {/* ==================== PANORAMA: RADAR, HUMOR & ROLETA ==================== */}
-                        {abaAtiva === 'panorama' && (
+                        {/* ==================== ABA 1: AGORA ==================== */}
+                        {abaAtiva === 'agora' && (
                             <div className="space-y-5">
-                                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                                    {/* Radar do Dia / FDS */}
-                                    <div className="lg:col-span-7 lazer-card p-5 space-y-4">
-                                        <div className="flex items-center justify-between">
-                                            <h2 className="lazer-title text-xl">Radar do Dia & FDS</h2>
-                                            <span className="lazer-badge px-2.5 py-0.5 text-[10px]" style={{ background: palette.chipBg, color: palette.chipInk }}>Ação rápida</span>
-                                        </div>
+                                <header className="flex flex-wrap items-end justify-between gap-3">
+                                    <div>
+                                        <p className="text-xs font-medium" style={{ color: palette.muted }}>
+                                            Lazer & Social{cidadeUsuario ? ` · ${cidadeUsuario}` : ''}
+                                            {configDoc.modo_pausa_ativo ? ' · Semana corrida ativa' : ''}
+                                        </p>
+                                        <h1 className="lazer-title text-2xl sm:text-3xl mt-0.5">O que fazer agora?</h1>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => { setCidadeInput(configDoc.cidade || ''); setModalApisAberto(true); }}
+                                            className="lazer-btn min-h-[44px] px-3 text-xs flex items-center gap-1.5 md:hidden"
+                                            style={{ background: palette.chipBg, color: palette.chipInk }}
+                                            aria-label="Configurações e APIs"
+                                        >
+                                            <Icon name="key" className="w-4 h-4" />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => salvarConfigParcial({ modo_pausa_ativo: !configDoc.modo_pausa_ativo, modo_pausa_desde: !configDoc.modo_pausa_ativo ? hojeISO() : '' }, configDoc.modo_pausa_ativo ? 'Modo Semana Corrida desativado.' : 'Modo Semana Corrida ativado.')}
+                                            className="lazer-btn min-h-[44px] px-3.5 text-xs flex items-center gap-1.5"
+                                            style={{ background: configDoc.modo_pausa_ativo ? palette.secondary : palette.chipBg, color: configDoc.modo_pausa_ativo ? palette.secondaryInk : palette.chipInk }}
+                                        >
+                                            <Icon name="plane" className="w-3.5 h-3.5" />
+                                            <span>{configDoc.modo_pausa_ativo ? 'Pausado' : 'Semana corrida'}</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => { setFormMetas({ ...metas }); setModalMetasAberto(true); }}
+                                            className="lazer-btn min-h-[44px] px-3.5 text-xs flex items-center gap-1.5"
+                                            style={{ background: palette.accent, color: palette.accentInk }}
+                                        >
+                                            <Icon name="target" className="w-3.5 h-3.5" />
+                                            <span>Metas</span>
+                                        </button>
+                                    </div>
+                                </header>
 
-                                        {/* Contatos sem mensagem */}
-                                        <div className="space-y-2">
-                                            <p className="text-[11px] font-extrabold uppercase" style={{ color: palette.muted }}>💬 Galera há mais tempo sem mensagem</p>
-                                            {contatosOrdenados.slice(0, 2).map((c) => (
-                                                <div key={c.id} className="lazer-card-alt p-3 flex items-center justify-between gap-2">
-                                                    <div>
-                                                        <p className="text-sm font-extrabold">{c.nome}</p>
-                                                        <p className="text-[11px] font-bold" style={{ color: palette.muted }}>
-                                                            Último contato: há {c.diasSemFalar} dia(s) • {c.grupo_relacao}
+                                {/* Filtro Em casa / Sair */}
+                                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl max-w-md" style={{ background: 'rgba(15,23,42,0.06)' }} role="tablist" aria-label="Onde você quer aproveitar">
+                                    <button
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={humorLivre === 'casa'}
+                                        onClick={() => setHumorLivre('casa')}
+                                        className="lazer-btn min-h-[44px] px-4 text-sm"
+                                        style={{
+                                            background: humorLivre === 'casa' ? palette.accent : 'transparent',
+                                            color: humorLivre === 'casa' ? palette.accentInk : palette.muted
+                                        }}
+                                    >
+                                        Em casa
+                                    </button>
+                                    <button
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={humorLivre === 'sair'}
+                                        onClick={() => setHumorLivre('sair')}
+                                        className="lazer-btn min-h-[44px] px-4 text-sm"
+                                        style={{
+                                            background: humorLivre === 'sair' ? palette.accent : 'transparent',
+                                            color: humorLivre === 'sair' ? palette.accentInk : palette.muted
+                                        }}
+                                    >
+                                        Sair
+                                    </button>
+                                </div>
+
+                                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                                    {/* Cartão sorteado */}
+                                    <div className="lg:col-span-6">
+                                        {itemSorteado ? (
+                                            <article
+                                                className="rounded-3xl p-5 space-y-4 shadow-md"
+                                                style={{ background: palette.ticketBg, color: palette.ticketInk }}
+                                            >
+                                                <div className="flex items-start justify-between gap-4">
+                                                    <div className="min-w-0 flex-1 space-y-1.5">
+                                                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold" style={{ background: 'rgba(255,255,255,0.14)', color: palette.ticketInk }}>
+                                                            Sorteado da sua lista
+                                                        </span>
+                                                        <p className="text-xs font-medium pt-1" style={{ color: palette.ticketMuted }}>
+                                                            {CAT_LABEL[itemSorteado.cat]} · {itemSorteado.sub}
                                                         </p>
+                                                        <h2 className="text-2xl sm:text-3xl font-bold leading-tight break-words" style={{ fontFamily: "Georgia, 'Times New Roman', serif", color: palette.ticketInk }}>
+                                                            {itemSorteado.titulo}
+                                                        </h2>
                                                     </div>
+                                                    {itemSorteado.capa_url ? (
+                                                        <img src={itemSorteado.capa_url} alt={itemSorteado.titulo} className="w-16 h-20 object-cover rounded-xl shrink-0 border border-white/20" />
+                                                    ) : (
+                                                        <MiniArte cat={itemSorteado.cat} escuro={true} tamanho="w-16 h-20" />
+                                                    )}
+                                                </div>
+
+                                                <div className="space-y-1 text-xs" style={{ color: palette.ticketMuted }}>
+                                                    <p>
+                                                        {itemSorteado.indicado_por
+                                                            ? `Indicado por ${itemSorteado.indicado_por}${itemSorteado.criado_em ? ` ${formatarTempoRelativo(itemSorteado.criado_em)}` : ''}`
+                                                            : (itemSorteado.criado_em ? `Guardado ${formatarTempoRelativo(itemSorteado.criado_em)}` : 'Na sua lista Quero')}
+                                                        {itemSorteado.prioridade ? ` · ${PRIORIDADE_LABEL[itemSorteado.prioridade]}` : ''}
+                                                    </p>
+                                                    {itemSorteado.observacao && (
+                                                        <p className="italic opacity-90">{itemSorteado.observacao}</p>
+                                                    )}
+                                                </div>
+
+                                                <div className="pt-3 border-t border-white/20 border-dashed grid grid-cols-2 gap-2.5">
                                                     <button
                                                         type="button"
-                                                        onClick={() => registrarMensagem(c)}
-                                                        className="lazer-btn px-3 py-1.5 text-xs shrink-0"
-                                                        style={{ background: palette.ok, color: palette.okInk }}
+                                                        onClick={() => aceitarSorteado(itemSorteado)}
+                                                        className="lazer-btn min-h-[46px] px-4 text-sm font-bold flex items-center justify-center gap-1.5"
+                                                        style={{ background: palette.ticketBtnBg, color: palette.ticketBtnInk }}
                                                     >
-                                                        Mandei msg
+                                                        <Icon name="check" className="w-4 h-4" />
+                                                        <span>Aceitar</span>
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={sortearOutro}
+                                                        className="lazer-btn min-h-[46px] px-4 text-sm font-semibold flex items-center justify-center gap-1.5 border border-white/35"
+                                                        style={{ background: 'transparent', color: palette.ticketInk }}
+                                                    >
+                                                        <Icon name="shuffle" className="w-4 h-4" />
+                                                        <span>Sortear outro</span>
                                                     </button>
                                                 </div>
-                                            ))}
-                                            {contatosOrdenados.length === 0 && (
-                                                <div className="lazer-card-alt p-4 space-y-2 text-center">
-                                                    <p className="text-xs font-semibold opacity-80">Adicione amigos ou família para lembrar de mandar mensagem.</p>
-                                                    <button type="button" onClick={() => { setSubSocial('contatos'); setAbaAtiva('social'); }} className="lazer-btn min-h-[44px] px-4 py-2 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>
-                                                        Adicionar contato
-                                                    </button>
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        {/* Aniversários próximos */}
-                                        {aniversariosProximos.length > 0 && (
-                                            <div className="space-y-1.5">
-                                                <p className="text-[11px] font-extrabold uppercase" style={{ color: palette.muted }}>🎂 Aniversários nos próximos 30 dias</p>
-                                                <div className="flex flex-wrap gap-2">
-                                                    {aniversariosProximos.map((a) => (
-                                                        <span key={a.id} className="lazer-badge px-3 py-1 text-xs" style={{ background: palette.warn, color: palette.warnInk }}>
-                                                            <Icon name="cake" className="w-3.5 h-3.5" />
-                                                            {a.nome} ({a.diasAniv === 0 ? 'HOJE!' : `em ${a.diasAniv}d`})
-                                                        </span>
-                                                    ))}
-                                                </div>
+                                            </article>
+                                        ) : (
+                                            <div className="lazer-card p-6 text-center space-y-3">
+                                                <h2 className="text-base font-bold">
+                                                    {humorLivre === 'casa' ? 'Nada em casa na sua lista Quero' : 'Nenhum lugar para sair na sua lista Quero'}
+                                                </h2>
+                                                <p className="text-xs" style={{ color: palette.muted }}>
+                                                    {humorLivre === 'casa'
+                                                        ? 'Adicione filmes, séries, livros ou jogos na aba Quero para sortear aqui.'
+                                                        : 'Adicione restaurantes ou passeios na aba Quero para sortear aqui.'}
+                                                </p>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => { selecionarFiltroQuero(humorLivre === 'casa' ? 'assistir' : 'comer'); setAbaAtiva('quero'); }}
+                                                    className="lazer-btn min-h-[44px] px-4 text-xs font-bold"
+                                                    style={{ background: palette.accent, color: palette.accentInk }}
+                                                >
+                                                    Ir para Quero
+                                                </button>
                                             </div>
                                         )}
                                     </div>
 
-                                    {/* Coluna Direita: Tô livre agora + Roleta + Top do Mês */}
-                                    <div className="lg:col-span-5 space-y-4">
-                                        {/* Seletor Tô livre agora */}
-                                        <div className="lazer-card p-5 space-y-3">
-                                            <h2 className="lazer-title text-xl">Tô livre agora — o que fazer?</h2>
-                                            <div className="flex gap-2">
+                                    {/* Em andamento */}
+                                    <div className="lg:col-span-6 space-y-3">
+                                        <div className="flex items-baseline justify-between px-0.5">
+                                            <h2 className="lazer-title text-lg">Em andamento</h2>
+                                            <span className="text-xs font-semibold tabular-nums" style={{ color: palette.muted }}>
+                                                {emAndamentoMidia.length + rolesAgendados.length} ativo(s)
+                                            </span>
+                                        </div>
+
+                                        {emAndamentoMidia.length === 0 && rolesAgendados.length === 0 ? (
+                                            <div className="lazer-card p-6 text-center space-y-2.5">
+                                                <p className="text-sm font-bold">Nada em andamento agora</p>
+                                                <p className="text-xs" style={{ color: palette.muted }}>
+                                                    Aceite um item sorteado ou clique em “Começar” na aba Quero.
+                                                </p>
                                                 <button
                                                     type="button"
-                                                    onClick={() => setHumorLivre('casa')}
-                                                    className="lazer-btn flex-1 py-2 text-xs"
-                                                    style={{ background: humorLivre === 'casa' ? palette.accent : palette.chipBg, color: humorLivre === 'casa' ? palette.accentInk : palette.chipInk }}
+                                                    onClick={() => setAbaAtiva('quero')}
+                                                    className="lazer-btn min-h-[44px] px-4 text-xs"
+                                                    style={{ background: palette.chipBg, color: palette.chipInk }}
                                                 >
-                                                    🛋️ Em casa / Cansado
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setHumorLivre('sair')}
-                                                    className="lazer-btn flex-1 py-2 text-xs"
-                                                    style={{ background: humorLivre === 'sair' ? palette.accent : palette.chipBg, color: humorLivre === 'sair' ? palette.accentInk : palette.chipInk }}
-                                                >
-                                                    🌆 Quero sair
+                                                    Abrir Quero
                                                 </button>
                                             </div>
+                                        ) : (
+                                            <div className="space-y-2.5">
+                                                {emAndamentoMidia.map((m) => {
+                                                    const cat = categoriaDeMidia(m.tipo);
+                                                    const pctLivro = m.tipo === 'livro' && Number(m.paginas_total) > 0
+                                                        ? Math.min(100, Math.round((Number(m.pagina_atual || 0) / Number(m.paginas_total)) * 100))
+                                                        : 0;
+                                                    return (
+                                                        <div key={m.id} className="lazer-card p-3.5 space-y-2.5">
+                                                            <div className="flex items-center gap-3">
+                                                                {m.capa_url ? (
+                                                                    <img src={m.capa_url} alt={m.titulo} className="w-12 h-14 object-cover rounded-xl shrink-0 border" style={{ borderColor: palette.stroke }} />
+                                                                ) : (
+                                                                    <MiniArte cat={cat} />
+                                                                )}
+                                                                <div className="min-w-0 flex-1 space-y-1">
+                                                                    <div className="flex items-start justify-between gap-2">
+                                                                        <h3 className="text-base font-normal leading-snug truncate" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{m.titulo}</h3>
+                                                                        <span className="text-xs font-medium shrink-0" style={{ color: palette.muted }}>{rotuloTipoMidia(m.tipo)}</span>
+                                                                    </div>
+                                                                    {m.tipo === 'livro' && (
+                                                                        <>
+                                                                            <p className="text-xs font-medium tabular-nums" style={{ color: palette.muted }}>
+                                                                                Pág. {m.pagina_atual || 0} de {m.paginas_total || '?'}
+                                                                            </p>
+                                                                            {Number(m.paginas_total) > 0 && (
+                                                                                <div className="lazer-bar-track"><div className="lazer-bar-fill" style={{ width: `${pctLivro}%`, background: palette.accent }} /></div>
+                                                                            )}
+                                                                        </>
+                                                                    )}
+                                                                    {m.tipo === 'serie' && (
+                                                                        <p className="text-xs font-medium tabular-nums" style={{ color: palette.muted }}>
+                                                                            T{m.temporada_atual || 1} ep. {m.episodio_atual || 1}
+                                                                        </p>
+                                                                    )}
+                                                                    {m.tipo === 'jogo' && (
+                                                                        <p className="text-xs font-medium tabular-nums" style={{ color: palette.muted }}>
+                                                                            {Number(m.partidas || 0)} {Number(m.partidas || 0) === 1 ? 'partida' : 'partidas'}
+                                                                        </p>
+                                                                    )}
+                                                                    {m.tipo === 'filme' && (
+                                                                        <p className="text-xs font-medium" style={{ color: palette.muted }}>
+                                                                            {[m.genero, m.ano].filter(Boolean).join(' · ') || 'Assistindo'}
+                                                                        </p>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                            <div className="flex flex-wrap items-center gap-2">
+                                                                {m.tipo === 'livro' && (
+                                                                    <button type="button" onClick={() => avancarMidia(m, { pagina_atual: Number(m.pagina_atual || 0) + 15 }, '+15 páginas!')} className="lazer-btn min-h-[44px] px-3.5 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>
+                                                                        +15 pág
+                                                                    </button>
+                                                                )}
+                                                                {m.tipo === 'serie' && (
+                                                                    <button type="button" onClick={() => avancarMidia(m, { episodio_atual: Number(m.episodio_atual || 1) + 1 }, '+1 episódio!')} className="lazer-btn min-h-[44px] px-3.5 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>
+                                                                        +1 ep
+                                                                    </button>
+                                                                )}
+                                                                {m.tipo === 'jogo' && (
+                                                                    <button type="button" onClick={() => avancarMidia(m, { partidas: Number(m.partidas || 0) + 1 }, '+1 partida!')} className="lazer-btn min-h-[44px] px-3.5 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>
+                                                                        +1 partida
+                                                                    </button>
+                                                                )}
+                                                                <button type="button" onClick={() => abrirModalMidia('editar', m)} className="lazer-btn min-h-[44px] px-3 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }} aria-label={`Editar ${m.titulo}`}>
+                                                                    <Icon name="edit" className="w-4 h-4" />
+                                                                </button>
+                                                                <button type="button" onClick={() => avancarMidia(m, { status: 'concluido', concluido_em: hojeISO(), nota: m.nota || 5 }, `"${m.titulo}" concluído!`)} className="lazer-btn min-h-[44px] flex-1 px-3.5 text-xs" style={{ background: palette.ok, color: palette.okInk }}>
+                                                                    Concluir
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })}
 
-                                            <div className="space-y-2 pt-1">
-                                                {humorLivre === 'casa' ? (
-                                                    <>
-                                                        {midias.filter((m) => m.status === 'em_andamento').slice(0, 2).map((m) => (
-                                                            <div key={m.id} className="lazer-card-alt p-2.5 text-xs flex justify-between items-center">
-                                                                <span className="font-extrabold truncate">Continuar: {m.titulo}</span>
-                                                                <button type="button" onClick={() => setAbaAtiva('midia')} className="underline text-[11px] shrink-0">Abrir</button>
+                                                {rolesAgendados.map((r) => (
+                                                    <div key={r.id} className="lazer-card p-3.5 flex items-center justify-between gap-3">
+                                                        <div className="flex items-center gap-3 min-w-0">
+                                                            <MiniArte cat="ir" />
+                                                            <div className="min-w-0">
+                                                                <h3 className="text-base font-normal leading-snug truncate" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{r.titulo}</h3>
+                                                                <p className="text-xs font-medium truncate" style={{ color: palette.muted }}>
+                                                                    Agendado {r.data ? `· ${formatarDataCurtaBR(r.data)}` : ''} {r.local ? `· ${r.local}` : ''}
+                                                                </p>
                                                             </div>
-                                                        ))}
-                                                        {midias.filter((m) => m.tipo === 'filme' && m.status === 'watchlist').slice(0, 2).map((m) => (
-                                                            <div key={m.id} className="lazer-card-alt p-2.5 text-xs flex justify-between items-center">
-                                                                <span className="font-bold truncate">🎬 Watchlist: {m.titulo}</span>
-                                                                <button type="button" onClick={() => setAbaAtiva('midia')} className="underline text-[11px] shrink-0">Ver</button>
-                                                            </div>
-                                                        ))}
+                                                        </div>
                                                         <button
                                                             type="button"
-                                                            onClick={() => toggleDiaGameplay(hojeISO())}
-                                                            className="lazer-btn w-full py-2 text-xs"
-                                                            style={{ background: palette.secondary, color: palette.secondaryInk }}
+                                                            onClick={() => executar(() => CB.saveDoc('lazer_roles', r.id, { ...r, status: 'feito', data: r.data || hojeISO(), atualizado_em: Date.now() }, escopoPessoal).then(() => mostrarToast('Rolê concluído!')), 'Erro.')}
+                                                            className="lazer-btn min-h-[44px] px-3.5 text-xs shrink-0"
+                                                            style={{ background: palette.ok, color: palette.okInk }}
                                                         >
-                                                            🎮 +1 Sessão de Gameplay Hoje
+                                                            Já fui
                                                         </button>
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        {restaurantes.filter((r) => r.status === 'wishlist').slice(0, 2).map((r) => (
-                                                            <div key={r.id} className="lazer-card-alt p-2.5 text-xs flex justify-between items-center">
-                                                                <span className="font-extrabold truncate">🍽️ {r.nome}</span>
-                                                                <button type="button" onClick={() => { setSubRest('wishlist'); setAbaAtiva('restaurantes'); }} className="underline text-[11px] shrink-0">Ver</button>
-                                                            </div>
-                                                        ))}
-                                                        {roles.filter((r) => r.status === 'wishlist').slice(0, 2).map((r) => (
-                                                            <div key={r.id} className="lazer-card-alt p-2.5 text-xs flex justify-between items-center">
-                                                                <span className="font-bold truncate">🍻 {r.titulo}</span>
-                                                                <button type="button" onClick={() => { setSubSocial('roles'); setAbaAtiva('social'); }} className="underline text-[11px] shrink-0">Ver</button>
-                                                            </div>
-                                                        ))}
-                                                    </>
-                                                )}
+                                                    </div>
+                                                ))}
                                             </div>
-                                        </div>
-
-                                        {/* Roleta Decide pra mim */}
-                                        <div className="lazer-card p-5 space-y-3">
-                                            <div className="flex items-center gap-2">
-                                                <Icon name="shuffle" className="w-4 h-4" />
-                                                <h2 className="lazer-title text-xl">Decide pra mim</h2>
-                                            </div>
-                                            <div className="grid grid-cols-3 gap-2">
-                                                <button type="button" onClick={() => sortearRoleta('filme')} className="lazer-btn py-2 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>🎬 Filme</button>
-                                                <button type="button" onClick={() => sortearRoleta('restaurante')} className="lazer-btn py-2 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>🍽️ Comer</button>
-                                                <button type="button" onClick={() => sortearRoleta('role')} className="lazer-btn py-2 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>🍻 Rolê</button>
-                                            </div>
-                                            {roletaResultado && (
-                                                <div className="lazer-card-alt p-3 space-y-1">
-                                                    <span className="lazer-badge px-2 py-0.5 text-[10px]" style={{ background: palette.ok, color: palette.okInk }}>Sorteado ({roletaResultado.tipo})</span>
-                                                    <p className="text-sm font-extrabold">{roletaResultado.titulo}</p>
-                                                    <p className="text-[11px] font-bold" style={{ color: palette.muted }}>{roletaResultado.sub}</p>
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        {/* Top do Mês */}
-                                        <div className="lazer-card p-5 space-y-3">
-                                            <div className="flex items-center gap-2">
-                                                <Icon name="trophy" className="w-4 h-4" />
-                                                <h2 className="lazer-title text-xl">Top do Mês</h2>
-                                            </div>
-                                            <div className="space-y-2 text-xs">
-                                                <div className="lazer-card-alt p-2.5 flex justify-between">
-                                                    <span className="font-bold">🎬 Melhor Filme</span>
-                                                    <span className="font-extrabold truncate max-w-[160px]">{metricas.melhorFilmeMes ? `${metricas.melhorFilmeMes.titulo} (${metricas.melhorFilmeMes.nota}★)` : 'Nenhum ainda'}</span>
-                                                </div>
-                                                <div className="lazer-card-alt p-2.5 flex justify-between items-center gap-2">
-                                                    <span className="font-bold">🍽️ Melhor Restaurante</span>
-                                                    <span className="font-extrabold truncate max-w-[160px]">{metricas.melhorRest ? `${metricas.melhorRest.nome} (${metricas.melhorRest.nota_media}★)` : 'Nenhum ainda'}</span>
-                                                </div>
-                                                <div className="lazer-card-alt p-2.5 flex justify-between">
-                                                    <span className="font-bold">🔥 Rolês + Games</span>
-                                                    <span className="font-extrabold">{metricas.rolesMes} rolê(s) • {metricas.gameplayMes} game(s)</span>
-                                                </div>
-                                            </div>
-                                        </div>
+                                        )}
                                     </div>
                                 </div>
+
+                                {/* Seção recolhível: Metas */}
+                                <section className="lazer-card overflow-hidden">
+                                    <button
+                                        type="button"
+                                        onClick={() => setMetasAbertas((v) => !v)}
+                                        aria-expanded={metasAbertas}
+                                        className="w-full min-h-[52px] px-4 flex items-center justify-between gap-3 text-left"
+                                    >
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-bold">Metas do mês e da semana</p>
+                                            <p className="text-xs truncate" style={{ color: palette.muted }}>
+                                                {metricas.filmesMes}/{metas.filmes_mes} filmes · {metricas.livrosMes}/{metas.livros_mes} livros · {metricas.msgsSemana}/{metas.mensagens_semana} msgs · {metricas.gameplayMes}/{metas.gameplay_mes} games
+                                            </p>
+                                        </div>
+                                        <Icon name={metasAbertas ? 'chevron-up' : 'chevron-down'} className="w-4 h-4 shrink-0" />
+                                    </button>
+                                    {metasAbertas && (
+                                        <div className="px-4 pb-4 pt-2 border-t border-black/10 space-y-3">
+                                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                                                <BarraMeta label="Filmes (mês)" atual={metricas.filmesMes} meta={metas.filmes_mes} cor={palette.accent} palette={palette} />
+                                                <BarraMeta label="Séries (mês)" atual={metricas.seriesMes} meta={metas.series_mes} cor={palette.secondary} palette={palette} />
+                                                <BarraMeta label="Livros (mês)" atual={metricas.livrosMes} meta={metas.livros_mes} cor={palette.warn} palette={palette} />
+                                                <BarraMeta label="Msgs (sem.)" atual={metricas.msgsSemana} meta={metas.mensagens_semana} cor={palette.ok} palette={palette} />
+                                                <BarraMeta label="Rolês (mês)" atual={metricas.rolesMes} meta={metas.roles_mes} cor={palette.secondary} palette={palette} />
+                                                <BarraMeta label="Games (mês)" atual={metricas.gameplayMes} meta={metas.gameplay_mes} cor={palette.accent} palette={palette} />
+                                            </div>
+                                        </div>
+                                    )}
+                                </section>
+
+                                {/* Seção recolhível: Gameplay & Calendário */}
+                                <section className="lazer-card overflow-hidden">
+                                    <button
+                                        type="button"
+                                        onClick={() => setGameplayAberto((v) => !v)}
+                                        aria-expanded={gameplayAberto}
+                                        className="w-full min-h-[52px] px-4 flex items-center justify-between gap-3 text-left"
+                                    >
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-bold">Gameplay e calendário</p>
+                                            <p className="text-xs truncate" style={{ color: palette.muted }}>
+                                                {configDoc.jogo_atual ? `Jogando: ${configDoc.jogo_atual}` : 'Registre sessões no calendário mensal'} · {metricas.gameplayMes} no mês
+                                            </p>
+                                        </div>
+                                        <Icon name={gameplayAberto ? 'chevron-up' : 'chevron-down'} className="w-4 h-4 shrink-0" />
+                                    </button>
+                                    {gameplayAberto && (
+                                        <div className="px-4 pb-4 pt-3 border-t border-black/10 grid grid-cols-1 lg:grid-cols-12 gap-4">
+                                            <div className="lg:col-span-5 space-y-3">
+                                                <div className="space-y-1.5">
+                                                    <label className="text-xs font-bold block">O que está jogando agora?</label>
+                                                    <div className="flex gap-2">
+                                                        <input type="text" value={jogoInput} onChange={(e) => setJogoInput(e.target.value)} placeholder="Ex.: Xadrez, Zelda…" className="flex-1 min-h-[44px] px-3 text-sm rounded-xl" />
+                                                        <button type="button" onClick={() => salvarConfigParcial({ jogo_atual: jogoInput.trim() }, 'Jogo atual salvo!')} className="lazer-btn min-h-[44px] px-4 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>
+                                                            Salvar
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                <button type="button" onClick={() => toggleDiaGameplay(hojeISO())} className="lazer-btn min-h-[44px] w-full text-xs flex items-center justify-center gap-2" style={{ background: palette.ok, color: palette.okInk }}>
+                                                    <Icon name="gamepad-2" className="w-4 h-4" />
+                                                    <span>+1 sessão de gameplay hoje</span>
+                                                </button>
+                                            </div>
+
+                                            <div className="lg:col-span-7 space-y-3">
+                                                <div className="flex items-center justify-between">
+                                                    <button type="button" onClick={() => setMesGameplay((p) => p.mes === 0 ? { ano: p.ano - 1, mes: 11 } : { ano: p.ano, mes: p.mes - 1 })} className="lazer-btn min-w-[44px] min-h-[44px] flex items-center justify-center" style={{ background: palette.chipBg, color: palette.chipInk }} aria-label="Mês anterior">
+                                                        <Icon name="chevron-left" className="w-4 h-4" />
+                                                    </button>
+                                                    <h3 className="lazer-title text-base">{MESES_PT[mesGameplay.mes]} {mesGameplay.ano}</h3>
+                                                    <button type="button" onClick={() => setMesGameplay((p) => p.mes === 11 ? { ano: p.ano + 1, mes: 0 } : { ano: p.ano, mes: p.mes + 1 })} className="lazer-btn min-w-[44px] min-h-[44px] flex items-center justify-center" style={{ background: palette.chipBg, color: palette.chipInk }} aria-label="Próximo mês">
+                                                        <Icon name="chevron-right" className="w-4 h-4" />
+                                                    </button>
+                                                </div>
+                                                <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold" style={{ color: palette.muted }}>
+                                                    {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((d) => <span key={d}>{d}</span>)}
+                                                </div>
+                                                <div className="grid grid-cols-7 gap-1">
+                                                    {calendarioGameplay.map((cel, idx) => (
+                                                        cel ? (
+                                                            <button
+                                                                key={cel.iso}
+                                                                type="button"
+                                                                onClick={() => toggleDiaGameplay(cel.iso)}
+                                                                className="lazer-btn min-h-[44px] text-xs font-bold tabular-nums"
+                                                                style={{
+                                                                    background: cel.jogado ? palette.ok : palette.chipBg,
+                                                                    color: cel.jogado ? palette.okInk : palette.chipInk,
+                                                                    outline: cel.iso === hojeISO() ? `2px solid ${palette.secondary}` : 'none'
+                                                                }}
+                                                                title={cel.jogado ? `Jogado: ${cel.jogado.jogo}` : 'Marcar dia'}
+                                                            >
+                                                                {cel.dia}
+                                                            </button>
+                                                        ) : <div key={`empty_${idx}`} />
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </section>
                             </div>
                         )}
 
-                        {/* ==================== MÍDIA (FILMES, SÉRIES, LIVROS) ==================== */}
-                        {abaAtiva === 'midia' && (
+                        {/* ==================== ABA 2: QUERO ==================== */}
+                        {abaAtiva === 'quero' && (
                             <div className="space-y-5">
-                                <div className="lazer-card p-4 flex flex-wrap items-center justify-between gap-2">
-                                    <div className="flex items-center gap-1.5 flex-wrap">
-                                        {[{ id: 'todos', l: 'Todos' }, { id: 'filme', l: '🎬 Filmes' }, { id: 'serie', l: '📺 Séries' }, { id: 'livro', l: '📚 Livros' }].map((t) => (
-                                            <button key={t.id} type="button" onClick={() => setFiltroMidiaTipo(t.id)} className="lazer-chip px-3 py-1.5 text-xs" style={{ background: filtroMidiaTipo === t.id ? palette.accent : palette.chipBg, color: filtroMidiaTipo === t.id ? palette.accentInk : palette.chipInk }}>
-                                                {t.l}
-                                            </button>
-                                        ))}
+                                <header className="flex flex-wrap items-baseline justify-between gap-2">
+                                    <div>
+                                        <p className="text-xs font-medium" style={{ color: palette.muted }}>Lazer & Social</p>
+                                        <h1 className="lazer-title text-2xl sm:text-3xl mt-0.5">Quero</h1>
                                     </div>
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                        <select value={filtroMidiaStatus} onChange={(e) => setFiltroMidiaStatus(e.target.value)} className="px-3 py-1.5 text-xs font-bold">
-                                            <option value="todos">Todos status</option>
-                                            <option value="em_andamento">Em andamento</option>
-                                            <option value="watchlist">Watchlist</option>
-                                            <option value="concluido">Concluídos</option>
-                                        </select>
-                                        <button type="button" onClick={() => abrirModalMidia('criar', null, filtroMidiaTipo === 'todos' ? 'filme' : filtroMidiaTipo)} className="lazer-btn px-3.5 py-1.5 text-xs flex items-center gap-1" style={{ background: palette.ok, color: palette.okInk }}>
-                                            <Icon name="plus" className="w-3.5 h-3.5" />
-                                            <span>Adicionar Mídia</span>
+                                    <span className="text-xs font-semibold px-3 py-1 rounded-full tabular-nums" style={{ background: palette.chipBg, color: palette.chipInk }}>
+                                        {itensQuero.length} {itensQuero.length === 1 ? 'guardado' : 'guardados'}
+                                    </span>
+                                </header>
+
+                                {/* Adição rápida só com o nome (sem chave de API) */}
+                                <form onSubmit={adicionarRapido} className="lazer-card p-3.5 space-y-3">
+                                    <div className="flex flex-col sm:flex-row gap-2">
+                                        <input
+                                            type="text"
+                                            value={rapidoNome}
+                                            onChange={(e) => setRapidoNome(e.target.value)}
+                                            placeholder="Só digite o nome para guardar…"
+                                            aria-label="Nome do item para guardar na lista Quero"
+                                            className="flex-1 min-w-0 min-h-[46px] px-3.5 text-sm rounded-xl"
+                                        />
+                                        <div className="flex gap-2">
+                                            <select
+                                                value={rapidoTipo}
+                                                onChange={(e) => setRapidoTipo(e.target.value)}
+                                                aria-label="Tipo do item"
+                                                className="min-h-[46px] px-3 text-xs font-bold rounded-xl"
+                                            >
+                                                {TIPOS_ADICAO_RAPIDA.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                                            </select>
+                                            <button
+                                                type="submit"
+                                                className="lazer-btn min-h-[46px] px-5 text-sm font-bold shrink-0"
+                                                style={{ background: palette.accent, color: palette.accentInk }}
+                                            >
+                                                Guardar
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {duplicadosDetectados.length > 0 && (
+                                        <div className="lazer-card-alt p-2.5 text-xs font-semibold" style={{ color: palette.danger }}>
+                                            Possível duplicado: {duplicadosDetectados.join(', ')}.
+                                        </div>
+                                    )}
+
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => setOpcionaisAberto((v) => !v)}
+                                            aria-expanded={opcionaisAberto}
+                                            className="min-h-[44px] px-2 text-xs font-semibold flex items-center gap-1.5"
+                                            style={{ color: palette.muted }}
+                                        >
+                                            <Icon name={opcionaisAberto ? 'chevron-up' : 'chevron-down'} className="w-3.5 h-3.5" />
+                                            <span>Opcionais (quem indicou, prioridade, obs.)</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => abrirModalMidia('criar', null, rapidoTipo === 'livro' || rapidoTipo === 'jogo' || rapidoTipo === 'serie' ? rapidoTipo : 'filme')}
+                                            className="min-h-[44px] px-2 text-xs font-semibold underline"
+                                            style={{ color: palette.muted }}
+                                        >
+                                            Buscar no Books / TMDB
                                         </button>
                                     </div>
-                                </div>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                                                    {midiasFiltradas.map((m) => {
-                                        const pctLivro = m.tipo === 'livro' && Number(m.paginas_total) > 0
-                                            ? Math.min(100, Math.round((Number(m.pagina_atual || 0) / Number(m.paginas_total)) * 100))
-                                            : 0;
+                                    {opcionaisAberto && (
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-black/10 text-xs">
+                                            <input type="text" value={rapidoIndicado} onChange={(e) => setRapidoIndicado(e.target.value)} placeholder="Quem indicou? (opcional)" className="min-h-[44px] px-3 rounded-xl" />
+                                            <select value={rapidoPrioridade} onChange={(e) => setRapidoPrioridade(e.target.value)} className="min-h-[44px] px-3 rounded-xl font-semibold">
+                                                {PRIORIDADES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+                                            </select>
+                                            {(rapidoTipo === 'restaurante' || rapidoTipo === 'role') && (
+                                                <input type="text" value={rapidoLocal} onChange={(e) => setRapidoLocal(e.target.value)} placeholder={rapidoTipo === 'restaurante' ? 'Bairro (opcional)' : 'Local / bairro (opcional)'} className="min-h-[44px] px-3 rounded-xl" />
+                                            )}
+                                            {rapidoTipo === 'restaurante' && (
+                                                <select value={rapidoCatRest} onChange={(e) => setRapidoCatRest(e.target.value)} className="min-h-[44px] px-3 rounded-xl font-semibold">
+                                                    {CATEGORIAS_RESTAURANTE.map((c) => <option key={c} value={c}>{c}</option>)}
+                                                </select>
+                                            )}
+                                            <input type="text" value={rapidoObs} onChange={(e) => setRapidoObs(e.target.value)} placeholder="Observação rápida (opcional)" className="sm:col-span-2 min-h-[44px] px-3 rounded-xl" />
+                                        </div>
+                                    )}
+                                </form>
+
+                                {/* Filtros */}
+                                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Filtrar lista Quero">
+                                    {FILTROS_CATEGORIA.map((f) => {
+                                        const ativo = filtroQuero === f.id;
                                         return (
-                                            <div key={m.id} className="lazer-card p-4 flex flex-col justify-between gap-3">
-                                                <div className="flex gap-3">
-                                                    {m.capa_url && (
-                                                        <img src={m.capa_url} alt={m.titulo} className="w-16 h-24 object-cover rounded shrink-0 border-2" style={{ borderColor: palette.stroke }} />
-                                                    )}
-                                                    <div className="min-w-0 flex-1 space-y-1.5">
-                                                        <div className="flex items-start justify-between gap-1">
-                                                            <span className="lazer-badge px-2 py-0.5 text-[10px] uppercase" style={{ background: palette.chipBg, color: palette.chipInk }}>
-                                                                {m.tipo} • {m.status === 'em_andamento' ? 'Andamento' : m.status === 'concluido' ? 'Concluído' : 'Watchlist'}
-                                                            </span>
-                                                            <div className="flex gap-1">
-                                                                <button type="button" onClick={() => abrirModalMidia('editar', m)} className="p-1 opacity-70 hover:opacity-100"><Icon name="edit" className="w-3.5 h-3.5" /></button>
-                                                                <button type="button" onClick={() => excluirMidia(m)} className="p-1 opacity-70 hover:opacity-100"><Icon name="trash-2" className="w-3.5 h-3.5" /></button>
-                                                            </div>
-                                                        </div>
-                                                        <h3 className="text-sm font-extrabold leading-snug">{m.titulo}</h3>
-                                                        <p className="text-[11px] font-bold truncate" style={{ color: palette.muted }}>
-                                                            {[m.autor_diretor, m.ano, m.genero].filter(Boolean).join(' • ') || 'Sem detalhes'}
-                                                        </p>
-                                                        {m.tipo === 'livro' && m.status === 'em_andamento' && (
-                                                            <div className="space-y-1 pt-1">
-                                                                <div className="flex justify-between text-[10px] font-extrabold">
-                                                                    <span>Pág. {m.pagina_atual || 0}/{m.paginas_total || '?'}</span>
-                                                                    <span>{pctLivro}%</span>
-                                                                </div>
-                                                                <div className="lazer-bar-track"><div className="lazer-bar-fill" style={{ width: `${pctLivro}%`, background: palette.warn }} /></div>
-                                                            </div>
-                                                        )}
-                                                        {m.tipo === 'serie' && m.status === 'em_andamento' && (
-                                                            <p className="text-xs font-extrabold" style={{ color: palette.secondary }}>
-                                                                T{String(m.temporada_atual || 1).padStart(2, '0')}E{String(m.episodio_atual || 1).padStart(2, '0')}
-                                                            </p>
-                                                        )}
-                                                        {m.status === 'concluido' && (
-                                                            <div className="flex items-center gap-2 pt-1">
-                                                                <EstrelasInput valor={m.nota} onChange={(n) => avancarMidia(m, { nota: n })} palette={palette} />
-                                                                <span className="text-[10px] font-bold" style={{ color: palette.muted }}>{formatarDataCurtaBR(m.concluido_em)}</span>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                </div>
-
-                                                <div className="flex items-center gap-2 pt-2 border-t border-black/10">
-                                                    {m.status === 'watchlist' && (
-                                                        <button type="button" onClick={() => avancarMidia(m, { status: 'em_andamento' }, `"${m.titulo}" em andamento!`)} className="lazer-btn flex-1 py-1.5 text-xs" style={{ background: palette.secondary, color: palette.secondaryInk }}>
-                                                            Começar
-                                                        </button>
-                                                    )}
-                                                    {m.tipo === 'serie' && m.status === 'em_andamento' && (
-                                                        <button type="button" onClick={() => avancarMidia(m, { episodio_atual: Number(m.episodio_atual || 1) + 1 }, '+1 episódio!')} className="lazer-btn px-3 py-1.5 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>
-                                                            +1 Ep
-                                                        </button>
-                                                    )}
-                                                    {m.tipo === 'livro' && m.status === 'em_andamento' && (
-                                                        <button type="button" onClick={() => avancarMidia(m, { pagina_atual: Number(m.pagina_atual || 0) + 15 }, '+15 páginas!')} className="lazer-btn px-3 py-1.5 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>
-                                                            +15 pág
-                                                        </button>
-                                                    )}
-                                                    {m.status !== 'concluido' && (
-                                                        <button type="button" onClick={() => avancarMidia(m, { status: 'concluido', concluido_em: hojeISO(), nota: m.nota || 5 }, `"${m.titulo}" concluído!`)} className="lazer-btn flex-1 py-1.5 text-xs" style={{ background: palette.ok, color: palette.okInk }}>
-                                                            Concluir ✓
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            </div>
+                                            <button
+                                                key={f.id}
+                                                type="button"
+                                                role="tab"
+                                                aria-selected={ativo}
+                                                onClick={() => selecionarFiltroQuero(f.id)}
+                                                className="lazer-chip min-h-[44px] px-4 text-xs whitespace-nowrap shrink-0"
+                                                style={{
+                                                    background: ativo ? palette.accent : palette.chipBg,
+                                                    color: ativo ? palette.accentInk : palette.chipInk
+                                                }}
+                                            >
+                                                {f.label}
+                                            </button>
                                         );
                                     })}
-                                    {midiasFiltradas.length === 0 && (
-                                        <div className="col-span-full lazer-card p-8 text-center space-y-3">
-                                            <p className="text-sm font-bold">Nenhuma mídia por aqui ainda.</p>
-                                            <p className="text-xs opacity-75">Guarde filmes, séries ou livros que quer acompanhar ou já terminou.</p>
-                                            <button type="button" onClick={() => abrirModalMidia('criar', null, filtroMidiaTipo === 'todos' ? 'filme' : filtroMidiaTipo)} className="lazer-btn min-h-[44px] px-4 py-2 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>
-                                                Adicionar mídia
-                                            </button>
-                                        </div>
-                                    )}
                                 </div>
-                            </div>
-                        )}
 
-                        {/* ==================== SOCIAL & ROLÊS ==================== */}
-                        {abaAtiva === 'social' && (
-                            <div className="space-y-5">
-                                <div className="lazer-card p-4 flex flex-wrap items-center justify-between gap-2">
-                                    <div className="flex gap-1.5 flex-wrap">
-                                        {[{ id: 'contatos', l: '💬 Radar Contatos' }, { id: 'roles', l: '🍻 Rolês & Bate-voltas' }, { id: 'aniversarios', l: '🎂 Aniversários' }].map((s) => (
-                                            <button key={s.id} type="button" onClick={() => setSubSocial(s.id)} className="lazer-chip px-3 py-1.5 text-xs" style={{ background: subSocial === s.id ? palette.accent : palette.chipBg, color: subSocial === s.id ? palette.accentInk : palette.chipInk }}>
-                                                {s.l}
-                                            </button>
-                                        ))}
+                                {/* Lista Quero */}
+                                {queroFiltrados.length === 0 ? (
+                                    <div className="lazer-card p-8 text-center space-y-2">
+                                        <p className="text-sm font-bold">
+                                            {filtroQuero === 'todos' ? 'Sua lista Quero está vazia' : `Nada em ${CAT_LABEL[filtroQuero]} ainda`}
+                                        </p>
+                                        <p className="text-xs" style={{ color: palette.muted }}>
+                                            Digite o nome no campo acima e toque em “Guardar” — funciona sem nenhuma chave de API.
+                                        </p>
                                     </div>
-                                    {subSocial === 'contatos' && (
-                                        <button type="button" onClick={() => { setFormContato({ nome: '', grupo_relacao: 'Amigos', ultimo_contato: hojeISO(), aniversario_mmdd: '', notas: '' }); setModalContato({ modo: 'criar' }); }} className="lazer-btn px-3.5 py-1.5 text-xs" style={{ background: palette.ok, color: palette.okInk }}>
-                                            + Novo Contato
-                                        </button>
-                                    )}
-                                    {subSocial === 'roles' && (
-                                        <button type="button" onClick={() => { setFormRole({ titulo: '', categoria: 'bar_restaurante', local: cidadeUsuario, data: '', com_quem: '', status: 'wishlist', link: '' }); setModalRole({ modo: 'criar' }); }} className="lazer-btn px-3.5 py-1.5 text-xs" style={{ background: palette.ok, color: palette.okInk }}>
-                                            + Novo Rolê
-                                        </button>
-                                    )}
-                                </div>
-
-                                {subSocial === 'contatos' && (
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                                        {contatosOrdenados.map((c) => (
-                                            <div key={c.id} className="lazer-card p-4 flex items-center justify-between gap-3">
-                                                <div className="min-w-0 space-y-1">
-                                                    <div className="flex items-center gap-2">
-                                                        <h3 className="text-sm font-extrabold truncate">{c.nome}</h3>
-                                                        <span className="lazer-badge px-2 py-0.5 text-[10px]" style={{ background: palette.chipBg, color: palette.chipInk }}>{c.grupo_relacao}</span>
+                                ) : (
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                        {queroFiltrados.map((it) => (
+                                            <article key={it.chave} className="lazer-card p-3.5 flex flex-col justify-between gap-3">
+                                                <div className="flex items-start gap-3">
+                                                    {it.capa_url ? (
+                                                        <img src={it.capa_url} alt={it.titulo} className="w-12 h-14 object-cover rounded-xl shrink-0 border" style={{ borderColor: palette.stroke }} />
+                                                    ) : (
+                                                        <MiniArte cat={it.cat} />
+                                                    )}
+                                                    <div className="min-w-0 flex-1 space-y-1">
+                                                        <div className="flex items-start justify-between gap-2">
+                                                            <h3 className="text-base font-normal leading-snug break-words" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{it.titulo}</h3>
+                                                            <span className="lazer-badge px-2.5 py-0.5 text-[11px] shrink-0" style={{ background: palette.chipBg, color: palette.chipInk }}>
+                                                                {CAT_LABEL[it.cat]}
+                                                            </span>
+                                                        </div>
+                                                        <p className="text-xs" style={{ color: palette.muted }}>{it.sub}</p>
+                                                        {(it.indicado_por || it.prioridade) && (
+                                                            <p className="text-xs font-medium" style={{ color: palette.muted }}>
+                                                                {[
+                                                                    it.indicado_por ? `Indicado por ${it.indicado_por}` : '',
+                                                                    it.prioridade ? PRIORIDADE_LABEL[it.prioridade] : ''
+                                                                ].filter(Boolean).join(' · ')}
+                                                            </p>
+                                                        )}
+                                                        {it.observacao && <p className="text-xs opacity-85">{it.observacao}</p>}
                                                     </div>
-                                                    <p className="text-xs font-bold" style={{ color: c.diasSemFalar >= 14 ? palette.danger : palette.muted }}>
-                                                        Último contato: há {c.diasSemFalar} dia(s)
-                                                        {c.aniversario_mmdd ? ` • 🎂 ${c.aniversario_mmdd.split('-').reverse().join('/')}` : ''}
-                                                    </p>
                                                 </div>
-                                                <div className="flex items-center gap-1.5 shrink-0">
-                                                    <button type="button" onClick={() => registrarMensagem(c)} className="lazer-btn px-3 py-1.5 text-xs" style={{ background: palette.ok, color: palette.okInk }}>
-                                                        Mandei msg
+
+                                                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-black/10">
+                                                    {it.origem !== 'lazer_restaurantes' && (
+                                                        <button type="button" onClick={() => comecarItemQuero(it)} className="lazer-btn min-h-[44px] px-3.5 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>
+                                                            {it.origem === 'lazer_roles' ? 'Agendar' : 'Começar'}
+                                                        </button>
+                                                    )}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            if (it.origem === 'lazer_restaurantes') abrirReviewRestaurante('avaliar_wishlist', it.raw);
+                                                            else if (it.origem === 'lazer_midia') avancarMidia(it.raw, { status: 'concluido', concluido_em: hojeISO(), nota: it.raw.nota || 5 }, `"${it.titulo}" concluído!`);
+                                                            else executar(() => CB.saveDoc('lazer_roles', it.id, { ...it.raw, status: 'feito', data: it.raw.data || hojeISO(), atualizado_em: Date.now() }, escopoPessoal).then(() => mostrarToast('Rolê concluído!')), 'Erro.');
+                                                        }}
+                                                        className="lazer-btn min-h-[44px] flex-1 px-3.5 text-xs"
+                                                        style={{ background: palette.ok, color: palette.okInk }}
+                                                    >
+                                                        Já fiz
                                                     </button>
-                                                    <button type="button" onClick={() => { setFormContato({ nome: c.nome, grupo_relacao: c.grupo_relacao || 'Amigos', ultimo_contato: c.ultimo_contato || '', aniversario_mmdd: c.aniversario_mmdd || '', notas: c.notas || '' }); setModalContato({ modo: 'editar', dados: c }); }} className="p-1.5 opacity-70 hover:opacity-100">
-                                                        <Icon name="edit" className="w-3.5 h-3.5" />
+                                                    <button type="button" onClick={() => editarItem(it)} className="lazer-btn min-h-[44px] min-w-[44px] flex items-center justify-center" style={{ background: palette.chipBg, color: palette.chipInk }} aria-label={`Editar ${it.titulo}`}>
+                                                        <Icon name="edit" className="w-4 h-4" />
                                                     </button>
-                                                    <button type="button" onClick={() => confirm(`Remover "${c.nome}"?`) && executar(() => CB.removeDoc('lazer_contatos', c.id, escopoPessoal), 'Erro.')} className="p-1.5 opacity-70 hover:opacity-100">
-                                                        <Icon name="trash-2" className="w-3.5 h-3.5" />
+                                                    <button type="button" onClick={() => removerItem(it)} className="lazer-btn min-h-[44px] min-w-[44px] flex items-center justify-center" style={{ background: palette.chipBg, color: palette.danger }} aria-label={`Remover ${it.titulo}`}>
+                                                        <Icon name="trash-2" className="w-4 h-4" />
                                                     </button>
                                                 </div>
-                                            </div>
+                                            </article>
                                         ))}
-                                        {contatosOrdenados.length === 0 && (
-                                            <div className="col-span-full lazer-card p-8 text-center space-y-3">
-                                                <p className="text-sm font-bold">Seu radar de contatos está vazio.</p>
-                                                <p className="text-xs opacity-75">Cadastre amigos ou familiares para acompanhar há quanto tempo não conversam e aniversários.</p>
-                                                <button type="button" onClick={() => { setFormContato({ nome: '', grupo_relacao: 'Amigos', ultimo_contato: hojeISO(), aniversario_mmdd: '', notas: '' }); setModalContato({ modo: 'criar' }); }} className="lazer-btn min-h-[44px] px-4 py-2 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>
-                                                    Novo contato
-                                                </button>
-                                            </div>
-                                        )}
                                     </div>
                                 )}
 
-                                {subSocial === 'roles' && (
-                                    <div className="space-y-4">
-                                        <div className="flex gap-1.5 flex-wrap">
-                                            {[{ id: 'wishlist', l: '⭐ Wishlist & Bate-voltas' }, { id: 'agendado', l: '📅 Agendados' }, { id: 'feito', l: '✅ Já fui (Histórico)' }].map((st) => (
-                                                <button key={st.id} type="button" onClick={() => setFiltroRoleStatus(st.id)} className="lazer-chip px-3 py-1 text-xs" style={{ background: filtroRoleStatus === st.id ? palette.secondary : palette.chipBg, color: filtroRoleStatus === st.id ? palette.secondaryInk : palette.chipInk }}>
-                                                    {st.l}
-                                                </button>
-                                            ))}
+                                {/* Descobrir lugares (recolhível, Serper.dev opcional) */}
+                                <section className="lazer-card overflow-hidden">
+                                    <button
+                                        type="button"
+                                        onClick={() => setDescobrirAberto((v) => !v)}
+                                        aria-expanded={descobrirAberto}
+                                        className="w-full min-h-[52px] px-4 flex items-center justify-between gap-3 text-left"
+                                    >
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-bold">{cidadeUsuario ? `Descobrir lugares em ${cidadeUsuario}` : 'Descobrir lugares'}</p>
+                                            <p className="text-xs truncate" style={{ color: palette.muted }}>Busca opcional via Serper.dev para adicionar à lista Comer</p>
                                         </div>
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                                            {roles.filter((r) => r.status === filtroRoleStatus).map((r) => (
-                                                <div key={r.id} className="lazer-card p-4 flex flex-col justify-between gap-2.5">
-                                                    <div className="flex items-start justify-between gap-2">
-                                                        <div>
-                                                            <span className="lazer-badge px-2 py-0.5 text-[10px]" style={{ background: palette.chipBg, color: palette.chipInk }}>
-                                                                {(CATEGORIAS_ROLE.find((c) => c.id === r.categoria) || {}).label || 'Rolê'}
-                                                            </span>
-                                                            <h3 className="text-sm font-extrabold mt-1">{r.titulo}</h3>
-                                                            <p className="text-[11px] font-bold" style={{ color: palette.muted }}>
-                                                                {r.local || cidadeUsuario || 'Local não informado'} {r.data ? `• ${formatarDataCurtaBR(r.data)}` : ''} {r.com_quem ? `• com ${r.com_quem}` : ''}
-                                                            </p>
+                                        <Icon name={descobrirAberto ? 'chevron-up' : 'chevron-down'} className="w-4 h-4 shrink-0" />
+                                    </button>
+                                    {descobrirAberto && (
+                                        <div className="px-4 pb-4 pt-3 border-t border-black/10 space-y-3">
+                                            <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
+                                                <span style={{ color: palette.muted }}>Cidade: <strong>{cidadeUsuario || 'Nenhuma definida'}</strong></span>
+                                                <button type="button" onClick={() => { setCidadeInput(configDoc.cidade || ''); setModalApisAberto(true); }} className="min-h-[44px] px-2 font-bold underline">
+                                                    Configurar cidade / chave
+                                                </button>
+                                            </div>
+                                            <form onSubmit={buscarRestaurantesLocal} className="flex gap-2 flex-wrap">
+                                                <input
+                                                    type="text"
+                                                    value={buscaLugarRest}
+                                                    onChange={(e) => setBuscaLugarRest(e.target.value)}
+                                                    placeholder={cidadeUsuario ? `Ex.: italiana, café em ${cidadeUsuario}…` : 'Ex.: hamburgueria, japonês, café…'}
+                                                    className="flex-1 min-w-[200px] min-h-[44px] px-3 text-sm rounded-xl"
+                                                />
+                                                <button type="submit" disabled={buscandoLugarRest} className="lazer-btn min-h-[44px] px-4 text-xs" style={{ background: palette.secondary, color: palette.secondaryInk }}>
+                                                    {buscandoLugarRest ? 'Buscando…' : 'Buscar'}
+                                                </button>
+                                            </form>
+                                            {resultadosLugarRest.length > 0 && (
+                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                                                    {resultadosLugarRest.map((p, idx) => (
+                                                        <div key={idx} className="lazer-card-alt p-3 flex items-center justify-between gap-3">
+                                                            <div className="min-w-0">
+                                                                <h4 className="text-sm font-bold truncate">{p.title}</h4>
+                                                                <p className="text-xs truncate" style={{ color: palette.muted }}>
+                                                                    {[p.rating ? `★ ${p.rating}` : '', p.category].filter(Boolean).join(' · ')}
+                                                                </p>
+                                                                <p className="text-[11px] truncate opacity-75">{p.address}</p>
+                                                            </div>
+                                                            <button type="button" onClick={() => salvarLugarNaWishlist(p)} className="lazer-btn min-h-[44px] px-3 text-xs shrink-0" style={{ background: palette.accent, color: palette.accentInk }}>
+                                                                Guardar
+                                                            </button>
                                                         </div>
-                                                        <button type="button" onClick={() => confirm(`Remover "${r.titulo}"?`) && executar(() => CB.removeDoc('lazer_roles', r.id, escopoPessoal), 'Erro.')} className="p-1 opacity-70 hover:opacity-100">
-                                                            <Icon name="trash-2" className="w-3.5 h-3.5" />
-                                                        </button>
-                                                    </div>
-                                                    {r.status !== 'feito' && (
-                                                        <button type="button" onClick={() => executar(() => CB.saveDoc('lazer_roles', r.id, { ...r, status: 'feito', data: r.data || hojeISO(), atualizado_em: Date.now() }, escopoPessoal).then(() => mostrarToast('Rolê registrado no mês!')), 'Erro.')} className="lazer-btn py-1.5 text-xs" style={{ background: palette.ok, color: palette.okInk }}>
-                                                            Marcar como Feito ✓
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            ))}
-                                            {roles.filter((r) => r.status === filtroRoleStatus).length === 0 && (
-                                                <div className="col-span-full lazer-card p-8 text-center space-y-3">
-                                                    <p className="text-sm font-bold">Nenhum rolê nesta lista ainda.</p>
-                                                    <p className="text-xs opacity-75">Guarde ideias de passeios, shows ou bate-voltas para fazer com a galera.</p>
-                                                    <button type="button" onClick={() => { setFormRole({ titulo: '', categoria: 'bar_restaurante', local: cidadeUsuario, data: '', com_quem: '', status: filtroRoleStatus, link: '' }); setModalRole({ modo: 'criar' }); }} className="lazer-btn min-h-[44px] px-4 py-2 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>
-                                                        Novo rolê
-                                                    </button>
+                                                    ))}
                                                 </div>
                                             )}
                                         </div>
-                                    </div>
-                                )}
-
-                                {subSocial === 'aniversarios' && (
-                                    <div className="lazer-card p-5 space-y-3">
-                                        <h3 className="lazer-title text-xl">Aniversários Cadastrados</h3>
-                                        {contatos.filter((c) => c.aniversario_mmdd).length === 0 ? (
-                                            <p className="text-xs font-bold opacity-75">Edite seus contatos para preencher o dia/mês de aniversário (MM-DD).</p>
-                                        ) : (
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                                {contatos
-                                                    .filter((c) => c.aniversario_mmdd)
-                                                    .map((c) => ({ ...c, diasAniv: diasParaAniversario(c.aniversario_mmdd) }))
-                                                    .sort((a, b) => (a.diasAniv ?? 999) - (b.diasAniv ?? 999))
-                                                    .map((c) => (
-                                                        <div key={c.id} className="lazer-card-alt p-3 flex items-center justify-between">
-                                                            <div>
-                                                                <p className="text-sm font-extrabold">{c.nome}</p>
-                                                                <p className="text-[11px] font-bold" style={{ color: palette.muted }}>Dia {c.aniversario_mmdd.split('-').reverse().join('/')}</p>
-                                                            </div>
-                                                            <span className="lazer-badge px-2.5 py-0.5 text-xs" style={{ background: c.diasAniv <= 30 ? palette.warn : palette.chipBg, color: c.diasAniv <= 30 ? palette.warnInk : palette.chipInk }}>
-                                                                {c.diasAniv === 0 ? 'HOJE!' : `em ${c.diasAniv}d`}
-                                                            </span>
-                                                        </div>
-                                                    ))}
-                                            </div>
-                                        )}
-                                    </div>
-                                )}
+                                    )}
+                                </section>
                             </div>
                         )}
 
-                        {/* ==================== RESTAURANTES (REVIEWS + FOTO + WISHLIST + DESCOBRIR) ==================== */}
-                        {abaAtiva === 'restaurantes' && (
-                            <div className="space-y-5">
-                                <div className="lazer-card p-4 space-y-3">
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <div className="flex gap-1.5 flex-wrap">
-                                            {[{ id: 'reviews', l: '⭐ Reviews' }, { id: 'wishlist', l: '📌 Wishlist' }, { id: 'descobrir', l: cidadeUsuario ? `🔍 Descobrir em ${cidadeUsuario}` : '🔍 Descobrir lugares' }].map((s) => (
-                                                <button key={s.id} type="button" onClick={() => setSubRest(s.id)} className="lazer-chip px-3 py-1.5 text-xs" style={{ background: subRest === s.id ? palette.accent : palette.chipBg, color: subRest === s.id ? palette.accentInk : palette.chipInk }}>
-                                                    {s.l}
-                                                </button>
-                                            ))}
-                                        </div>
-                                        <div className="flex gap-2">
-                                            <button type="button" onClick={() => abrirReviewRestaurante('wishlist')} className="lazer-btn px-3 py-1.5 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>
-                                                + Wishlist
-                                            </button>
-                                            <button type="button" onClick={() => abrirReviewRestaurante('avaliado')} className="lazer-btn px-3.5 py-1.5 text-xs" style={{ background: palette.ok, color: palette.okInk }}>
-                                                + Novo Review
-                                            </button>
-                                        </div>
+                        {/* ==================== ABA 3: JÁ FIZ (PROVISÓRIA ATÉ PARTE 3) ==================== */}
+                        {abaAtiva === 'ja_fiz' && (
+                            <div className="space-y-4">
+                                <header className="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <p className="text-xs font-medium" style={{ color: palette.muted }}>Lazer & Social</p>
+                                        <h1 className="lazer-title text-2xl sm:text-3xl mt-0.5">Já fiz</h1>
                                     </div>
-
-                                    {subRest !== 'descobrir' && (
-                                        <div className="flex flex-wrap gap-2">
-                                            <input type="text" placeholder="Buscar restaurante, bairro ou prato..." value={buscaRest} onChange={(e) => setBuscaRest(e.target.value)} className="flex-1 min-w-[180px] px-3 py-1.5 text-xs font-semibold" />
-                                            <select value={filtroRestCat} onChange={(e) => setFiltroRestCat(e.target.value)} className="px-3 py-1.5 text-xs font-bold">
-                                                <option value="todas">Todas categorias</option>
-                                                {CATEGORIAS_RESTAURANTE.map((c) => <option key={c} value={c}>{c}</option>)}
-                                            </select>
-                                        </div>
-                                    )}
-                                </div>
-
-                                {subRest === 'descobrir' ? (
-                                    <div className="lazer-card p-5 space-y-4">
-                                        <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
-                                            <span className="font-bold" style={{ color: palette.muted }}>
-                                                📍 Cidade da busca: <strong style={{ color: 'inherit' }}>{cidadeUsuario || 'Nenhuma cidade definida'}</strong>
-                                            </span>
-                                            <button type="button" onClick={() => { setCidadeInput(configDoc.cidade || ''); setModalApisAberto(true); }} className="font-extrabold underline">
-                                                Definir cidade
-                                            </button>
-                                        </div>
-                                        <form onSubmit={buscarRestaurantesLocal} className="flex gap-2 flex-wrap">
-                                            <input
-                                                type="text"
-                                                value={buscaLugarRest}
-                                                onChange={(e) => setBuscaLugarRest(e.target.value)}
-                                                placeholder={cidadeUsuario ? `Ex: hamburgueria, japonês, café em ${cidadeUsuario}...` : 'Ex: hamburgueria, japonês, café...'}
-                                                className="flex-1 min-w-[220px] px-3 py-2 text-sm font-semibold"
-                                            />
-                                            <button type="submit" disabled={buscandoLugarRest} className="lazer-btn px-4 py-2 text-xs" style={{ background: palette.secondary, color: palette.secondaryInk }}>
-                                                {buscandoLugarRest ? 'Buscando...' : (cidadeUsuario ? `Buscar em ${cidadeUsuario}` : 'Buscar lugares')}
-                                            </button>
-                                        </form>
-
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                            {resultadosLugarRest.map((p, idx) => (
-                                                <div key={idx} className="lazer-card-alt p-3.5 flex items-center justify-between gap-3">
-                                                    <div className="min-w-0">
-                                                        <h4 className="text-sm font-extrabold truncate">{p.title}</h4>
-                                                        <p className="text-[11px] font-bold truncate" style={{ color: palette.muted }}>
-                                                            {p.rating ? `★ ${p.rating}` : ''} {p.category ? `• ${p.category}` : ''}
-                                                        </p>
-                                                        <p className="text-[10px] truncate opacity-75">{p.address}</p>
-                                                    </div>
-                                                    <button type="button" onClick={() => salvarLugarNaWishlist(p)} className="lazer-btn px-3 py-1.5 text-xs shrink-0" style={{ background: palette.warn, color: palette.warnInk }}>
-                                                        ⭐ Quero ir
-                                                    </button>
-                                                </div>
-                                            ))}
-                                        </div>
+                                    <button type="button" onClick={() => abrirReviewRestaurante('avaliado')} className="lazer-btn min-h-[44px] px-4 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>
+                                        + Avaliar restaurante
+                                    </button>
+                                </header>
+                                {itensJaFiz.length === 0 ? (
+                                    <div className="lazer-card p-8 text-center space-y-2">
+                                        <p className="text-sm font-bold">Nenhum item concluído ainda</p>
+                                        <p className="text-xs" style={{ color: palette.muted }}>Quando terminar algo em Agora ou Quero, ele aparece aqui.</p>
                                     </div>
                                 ) : (
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        {restaurantesFiltrados.map((r) => (
-                                            <div key={r.id} className="lazer-card p-4 flex flex-col justify-between gap-3">
-                                                <div className="space-y-2.5">
-                                                    <div className="flex items-start justify-between gap-2">
-                                                        <div className="flex items-center gap-1.5 flex-wrap">
-                                                            <span className="lazer-badge px-2 py-0.5 text-[10px]" style={{ background: palette.chipBg, color: palette.chipInk }}>{r.categoria}</span>
-                                                            {r.faixa_preco && <span className="lazer-badge px-2 py-0.5 text-[10px]" style={{ background: palette.chipBg, color: palette.chipInk }}>{r.faixa_preco}</span>}
-                                                            {r.status === 'avaliado' && (
-                                                                <span className="lazer-badge px-2.5 py-0.5 text-xs" style={{ background: palette.warn, color: palette.warnInk }}>★ {Number(r.nota_media || 0).toFixed(1)}</span>
-                                                            )}
-                                                        </div>
-                                                        <div className="flex gap-1">
-                                                            <button type="button" onClick={() => abrirReviewRestaurante('editar', r)} className="p-1 opacity-70 hover:opacity-100"><Icon name="edit" className="w-3.5 h-3.5" /></button>
-                                                            <button type="button" onClick={() => confirm(`Remover "${r.nome}"?`) && executar(() => CB.removeDoc('lazer_restaurantes', r.id, escopoPessoal), 'Erro.')} className="p-1 opacity-70 hover:opacity-100"><Icon name="trash-2" className="w-3.5 h-3.5" /></button>
-                                                        </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                        {itensJaFiz.map((it) => (
+                                            <article key={it.chave} className="lazer-card p-4 space-y-2">
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <div className="min-w-0">
+                                                        <span className="lazer-badge px-2 py-0.5 text-[11px]" style={{ background: palette.chipBg, color: palette.chipInk }}>{CAT_LABEL[it.cat]}</span>
+                                                        <h3 className="text-base font-normal mt-1" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{it.titulo}</h3>
+                                                        <p className="text-xs" style={{ color: palette.muted }}>{it.sub}{it.data ? ` · ${formatarDataCurtaBR(it.data)}` : ''}</p>
                                                     </div>
-
-                                                    <div className="flex gap-3">
-                                                        {r.foto_prato && (
-                                                            <img src={r.foto_prato} alt={r.prato_pedido || r.nome} className="w-24 h-24 object-cover rounded shrink-0 border-2" style={{ borderColor: palette.stroke }} />
-                                                        )}
-                                                        <div className="min-w-0 flex-1 space-y-1">
-                                                            <h3 className="text-base font-extrabold leading-snug">{r.nome}</h3>
-                                                            <p className="text-[11px] font-bold" style={{ color: palette.muted }}>
-                                                                {r.bairro || cidadeUsuario || 'Sem bairro'} {r.visitado_em && r.status === 'avaliado' ? `• ${formatarDataCurtaBR(r.visitado_em)}` : ''}
-                                                            </p>
-                                                            {r.prato_pedido && <p className="text-xs font-bold">🍽️ Prato: {r.prato_pedido}</p>}
-                                                            {r.dica_proxima && <p className="text-[11px] italic opacity-85">"{r.dica_proxima}"</p>}
-                                                        </div>
-                                                    </div>
-
-                                                    {r.status === 'avaliado' && (
-                                                        <div className="lazer-card-alt p-2.5 grid grid-cols-2 gap-1.5 text-[11px] font-bold">
-                                                            <span>Comida: {r.nota_comida}★</span>
-                                                            <span>Atend.: {r.nota_atendimento}★</span>
-                                                            <span>Ambiente: {r.nota_ambiente}★</span>
-                                                            <span>Custo-ben.: {r.nota_custo}★</span>
-                                                        </div>
+                                                    {it.nota > 0 && (
+                                                        <span className="lazer-badge px-2.5 py-1 text-xs tabular-nums" style={{ background: palette.warn, color: '#141B2D' }}>
+                                                            {Number(it.nota).toFixed(1).replace('.', ',')} ★
+                                                        </span>
                                                     )}
                                                 </div>
-
-                                                {r.status === 'wishlist' && (
-                                                    <button type="button" onClick={() => abrirReviewRestaurante('avaliar_wishlist', r)} className="lazer-btn py-2 text-xs" style={{ background: palette.ok, color: palette.okInk }}>
-                                                        Já fui → Avaliar & Foto
-                                                    </button>
-                                                )}
-                                            </div>
+                                                {it.comentario && <p className="text-xs opacity-85">{it.comentario}</p>}
+                                                <div className="flex gap-2 pt-2 border-t border-black/10">
+                                                    <button type="button" onClick={() => editarItem(it)} className="lazer-btn min-h-[44px] px-3.5 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>Editar</button>
+                                                    <button type="button" onClick={() => removerItem(it)} className="lazer-btn min-h-[44px] px-3.5 text-xs" style={{ background: palette.chipBg, color: palette.danger }}>Remover</button>
+                                                </div>
+                                            </article>
                                         ))}
-                                        {restaurantesFiltrados.length === 0 && (
-                                            <div className="col-span-full lazer-card p-8 text-center space-y-3">
-                                                <p className="text-sm font-bold">{subRest === 'wishlist' ? 'Nenhum lugar na lista para conhecer.' : 'Nenhuma avaliação registrada ainda.'}</p>
-                                                <p className="text-xs opacity-75">Adicione um restaurante manualmente ou use a aba Descobrir.</p>
-                                                <button type="button" onClick={() => abrirReviewRestaurante(subRest === 'wishlist' ? 'wishlist' : 'avaliado')} className="lazer-btn min-h-[44px] px-4 py-2 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>
-                                                    {subRest === 'wishlist' ? 'Adicionar à lista' : 'Registrar avaliação'}
-                                                </button>
-                                            </div>
-                                        )}
                                     </div>
                                 )}
                             </div>
                         )}
 
-                        {/* ==================== GAMEPLAY ==================== */}
-                        {abaAtiva === 'gameplay' && (
-                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                                <div className="lg:col-span-5 lazer-card p-5 space-y-4">
-                                    <h2 className="lazer-title text-xl">Jogo Atual & Sessão</h2>
-                                    <div className="space-y-2">
-                                        <label className="text-[11px] font-extrabold uppercase block">O que está jogando agora?</label>
-                                        <div className="flex gap-2">
-                                            <input type="text" value={jogoInput} onChange={(e) => setJogoInput(e.target.value)} placeholder="Ex: Borderlands 3, Zelda..." className="flex-1 px-3 py-2 text-sm font-bold" />
-                                            <button type="button" onClick={() => salvarConfigParcial({ jogo_atual: jogoInput.trim() }, 'Jogo atual salvo!')} className="lazer-btn px-3 py-2 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>
-                                                Salvar
+                        {/* ==================== ABA 4: GALERA ==================== */}
+                        {abaAtiva === 'galera' && (
+                            <div className="space-y-5">
+                                <header className="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <p className="text-xs font-medium" style={{ color: palette.muted }}>Lazer & Social</p>
+                                        <h1 className="lazer-title text-2xl sm:text-3xl mt-0.5">Galera</h1>
+                                    </div>
+                                    <div className="flex gap-2">
+                                        <button type="button" onClick={() => { setFormContato({ nome: '', grupo_relacao: 'Amigos', ultimo_contato: hojeISO(), aniversario_mmdd: '', notas: '' }); setModalContato({ modo: 'criar' }); }} className="lazer-btn min-h-[44px] px-3.5 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>
+                                            + Contato
+                                        </button>
+                                        <button type="button" onClick={() => { setFormRole({ titulo: '', categoria: 'bar_restaurante', local: cidadeUsuario, data: '', com_quem: '', status: 'agendado', link: '', indicado_por: '', prioridade: '', observacao: '' }); setModalRole({ modo: 'criar' }); }} className="lazer-btn min-h-[44px] px-3.5 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>
+                                            + Rolê
+                                        </button>
+                                    </div>
+                                </header>
+
+                                {/* Aniversários próximos */}
+                                {aniversariosProximos.length > 0 && (
+                                    <section className="lazer-card p-4 space-y-2.5">
+                                        <h2 className="text-sm font-bold">Aniversários nos próximos 30 dias</h2>
+                                        <div className="flex flex-wrap gap-2">
+                                            {aniversariosProximos.map((a) => (
+                                                <span key={a.id} className="lazer-badge px-3 py-1.5 text-xs" style={{ background: palette.warn, color: '#141B2D' }}>
+                                                    <Icon name="cake" className="w-3.5 h-3.5" />
+                                                    <span>{a.nome} ({a.diasAniv === 0 ? 'Hoje!' : `em ${a.diasAniv}d`})</span>
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </section>
+                                )}
+
+                                {/* Radar de Contatos & Mensagens */}
+                                <section className="space-y-3">
+                                    <div className="flex items-baseline justify-between px-0.5">
+                                        <h2 className="lazer-title text-lg">Contatos e mensagens</h2>
+                                        <span className="text-xs font-medium tabular-nums" style={{ color: palette.muted }}>
+                                            {metricas.msgsSemana}/{metas.mensagens_semana} msgs na semana
+                                        </span>
+                                    </div>
+                                    {contatosOrdenados.length === 0 ? (
+                                        <div className="lazer-card p-8 text-center space-y-3">
+                                            <p className="text-sm font-bold">Nenhum contato cadastrado ainda</p>
+                                            <p className="text-xs" style={{ color: palette.muted }}>Adicione amigos e família para acompanhar quem faz tempo que você não chama e lembrar aniversários.</p>
+                                            <button type="button" onClick={() => { setFormContato({ nome: '', grupo_relacao: 'Amigos', ultimo_contato: hojeISO(), aniversario_mmdd: '', notas: '' }); setModalContato({ modo: 'criar' }); }} className="lazer-btn min-h-[44px] px-4 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>
+                                                Adicionar contato
                                             </button>
                                         </div>
-                                    </div>
-                                    <button type="button" onClick={() => toggleDiaGameplay(hojeISO())} className="lazer-btn w-full py-3 text-sm flex items-center justify-center gap-2" style={{ background: palette.ok, color: palette.okInk }}>
-                                        <Icon name="gamepad-2" className="w-5 h-5" />
-                                        <span>+1 Sessão de Gameplay Hoje</span>
-                                    </button>
-                                    <p className="text-xs font-bold" style={{ color: palette.muted }}>
-                                        Clique em qualquer dia no calendário ao lado para marcar ou desmarcar sessões.
-                                    </p>
-                                </div>
+                                    ) : (
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                            {contatosOrdenados.map((c) => (
+                                                <div key={c.id} className="lazer-card p-4 flex items-center justify-between gap-3">
+                                                    <div className="min-w-0 space-y-1">
+                                                        <div className="flex items-center gap-2 flex-wrap">
+                                                            <h3 className="text-sm font-bold truncate">{c.nome}</h3>
+                                                            <span className="lazer-badge px-2 py-0.5 text-[11px]" style={{ background: palette.chipBg, color: palette.chipInk }}>{c.grupo_relacao}</span>
+                                                        </div>
+                                                        <p className="text-xs font-medium" style={{ color: c.diasSemFalar >= 14 ? palette.danger : palette.muted }}>
+                                                            Último contato: há {c.diasSemFalar} dia(s)
+                                                            {c.aniversario_mmdd ? ` · Aniv. ${c.aniversario_mmdd.split('-').reverse().join('/')}` : ''}
+                                                        </p>
+                                                        {c.notas && <p className="text-xs opacity-80 truncate">{c.notas}</p>}
+                                                    </div>
+                                                    <div className="flex items-center gap-1.5 shrink-0">
+                                                        <button type="button" onClick={() => registrarMensagem(c)} className="lazer-btn min-h-[44px] px-3 text-xs" style={{ background: palette.ok, color: palette.okInk }}>
+                                                            Mandei msg
+                                                        </button>
+                                                        <button type="button" onClick={() => { setFormContato({ nome: c.nome, grupo_relacao: c.grupo_relacao || 'Amigos', ultimo_contato: c.ultimo_contato || '', aniversario_mmdd: c.aniversario_mmdd || '', notas: c.notas || '' }); setModalContato({ modo: 'editar', dados: c }); }} className="lazer-btn min-h-[44px] min-w-[44px] flex items-center justify-center" style={{ background: palette.chipBg, color: palette.chipInk }} aria-label={`Editar ${c.nome}`}>
+                                                            <Icon name="edit" className="w-4 h-4" />
+                                                        </button>
+                                                        <button type="button" onClick={() => confirm(`Remover "${c.nome}"?`) && executar(() => CB.removeDoc('lazer_contatos', c.id, escopoPessoal), 'Erro.')} className="lazer-btn min-h-[44px] min-w-[44px] flex items-center justify-center" style={{ background: palette.chipBg, color: palette.danger }} aria-label={`Remover ${c.nome}`}>
+                                                            <Icon name="trash-2" className="w-4 h-4" />
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </section>
 
-                                <div className="lg:col-span-7 lazer-card p-5 space-y-4">
-                                    <div className="flex items-center justify-between">
-                                        <button type="button" onClick={() => setMesGameplay((p) => p.mes === 0 ? { ano: p.ano - 1, mes: 11 } : { ano: p.ano, mes: p.mes - 1 })} className="lazer-btn p-1.5" style={{ background: palette.chipBg, color: palette.chipInk }}>
-                                            <Icon name="chevron-left" className="w-4 h-4" />
-                                        </button>
-                                        <h3 className="lazer-title text-xl">{MESES_PT[mesGameplay.mes]} {mesGameplay.ano}</h3>
-                                        <button type="button" onClick={() => setMesGameplay((p) => p.mes === 11 ? { ano: p.ano + 1, mes: 0 } : { ano: p.ano, mes: p.mes + 1 })} className="lazer-btn p-1.5" style={{ background: palette.chipBg, color: palette.chipInk }}>
-                                            <Icon name="chevron-right" className="w-4 h-4" />
-                                        </button>
-                                    </div>
-                                    <div className="grid grid-cols-7 gap-1.5 text-center text-[10px] font-extrabold uppercase opacity-70">
-                                        {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((d) => <span key={d}>{d}</span>)}
-                                    </div>
-                                    <div className="grid grid-cols-7 gap-1.5">
-                                        {calendarioGameplay.map((cel, idx) => (
-                                            cel ? (
-                                                <button
-                                                    key={cel.iso}
-                                                    type="button"
-                                                    onClick={() => toggleDiaGameplay(cel.iso)}
-                                                    className="lazer-btn py-2 text-xs font-extrabold"
-                                                    style={{
-                                                        background: cel.jogado ? palette.ok : palette.chipBg,
-                                                        color: cel.jogado ? palette.okInk : palette.chipInk,
-                                                        outline: cel.iso === hojeISO() ? `2.5px solid ${palette.secondary}` : 'none'
-                                                    }}
-                                                    title={cel.jogado ? `Jogado: ${cel.jogado.jogo}` : 'Marcar dia'}
-                                                >
-                                                    {cel.dia}
-                                                </button>
-                                            ) : <div key={`empty_${idx}`} />
-                                        ))}
-                                    </div>
-                                </div>
+                                {/* Rolês agendados */}
+                                <section className="space-y-3">
+                                    <h2 className="lazer-title text-lg px-0.5">Rolês agendados</h2>
+                                    {rolesAgendados.length === 0 ? (
+                                        <div className="lazer-card p-6 text-center space-y-2">
+                                            <p className="text-sm font-bold">Nenhum rolê agendado</p>
+                                            <p className="text-xs" style={{ color: palette.muted }}>Ideias para fazer ficam em Quero. Quando marcar data, aparecem aqui.</p>
+                                        </div>
+                                    ) : (
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                            {rolesAgendados.map((r) => (
+                                                <div key={r.id} className="lazer-card p-4 space-y-2.5">
+                                                    <div className="flex items-start justify-between gap-2">
+                                                        <div>
+                                                            <span className="lazer-badge px-2 py-0.5 text-[11px]" style={{ background: palette.chipBg, color: palette.chipInk }}>
+                                                                {(CATEGORIAS_ROLE.find((c) => c.id === r.categoria) || {}).label || 'Rolê'}
+                                                            </span>
+                                                            <h3 className="text-base font-normal mt-1" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{r.titulo}</h3>
+                                                            <p className="text-xs" style={{ color: palette.muted }}>
+                                                                {[r.local || cidadeUsuario || 'Local não informado', r.data ? formatarDataCurtaBR(r.data) : '', r.com_quem ? `com ${r.com_quem}` : ''].filter(Boolean).join(' · ')}
+                                                            </p>
+                                                        </div>
+                                                        <button type="button" onClick={() => confirm(`Remover "${r.titulo}"?`) && executar(() => CB.removeDoc('lazer_roles', r.id, escopoPessoal), 'Erro.')} className="lazer-btn min-h-[44px] min-w-[44px] flex items-center justify-center" style={{ background: palette.chipBg, color: palette.danger }} aria-label={`Remover ${r.titulo}`}>
+                                                            <Icon name="trash-2" className="w-4 h-4" />
+                                                        </button>
+                                                    </div>
+                                                    <button type="button" onClick={() => executar(() => CB.saveDoc('lazer_roles', r.id, { ...r, status: 'feito', data: r.data || hojeISO(), atualizado_em: Date.now() }, escopoPessoal).then(() => mostrarToast('Rolê concluído!')), 'Erro.')} className="lazer-btn min-h-[44px] w-full text-xs" style={{ background: palette.ok, color: palette.okInk }}>
+                                                        Marcar como feito
+                                                    </button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </section>
+
+                                {/* Aniversários cadastrados */}
+                                <section className="lazer-card p-4 space-y-3">
+                                    <h2 className="text-sm font-bold">Todos os aniversários</h2>
+                                    {contatos.filter((c) => c.aniversario_mmdd).length === 0 ? (
+                                        <p className="text-xs" style={{ color: palette.muted }}>Edite um contato para informar o aniversário (formato MM-DD).</p>
+                                    ) : (
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                            {contatos
+                                                .filter((c) => c.aniversario_mmdd)
+                                                .map((c) => ({ ...c, diasAniv: diasParaAniversario(c.aniversario_mmdd) }))
+                                                .sort((a, b) => (a.diasAniv ?? 999) - (b.diasAniv ?? 999))
+                                                .map((c) => (
+                                                    <div key={c.id} className="lazer-card-alt p-3 flex items-center justify-between gap-2">
+                                                        <div>
+                                                            <p className="text-sm font-bold">{c.nome}</p>
+                                                            <p className="text-xs" style={{ color: palette.muted }}>Dia {c.aniversario_mmdd.split('-').reverse().join('/')}</p>
+                                                        </div>
+                                                        <span className="lazer-badge px-2.5 py-0.5 text-xs" style={{ background: c.diasAniv <= 30 ? palette.warn : palette.chipBg, color: c.diasAniv <= 30 ? '#141B2D' : palette.chipInk }}>
+                                                            {c.diasAniv === 0 ? 'Hoje!' : `em ${c.diasAniv}d`}
+                                                        </span>
+                                                    </div>
+                                                ))}
+                                        </div>
+                                    )}
+                                </section>
                             </div>
                         )}
                     </>
@@ -1592,13 +2112,22 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
             </main>
 
             {/* Mobile Bottom Nav */}
-            <nav className="fixed bottom-3 left-3 right-3 neu-mobile-nav rounded-[26px] py-2 px-1 z-30 md:hidden overflow-x-auto no-scrollbar">
-                <div className="flex justify-around items-center min-w-max px-2 space-x-1">
-                    <NavBtn ativo={abaAtiva === 'panorama'} onClick={() => setAbaAtiva('panorama')} icon="home" label="Radar" />
-                    <NavBtn ativo={abaAtiva === 'midia'} onClick={() => setAbaAtiva('midia')} icon="film" label="Mídia" />
-                    <NavBtn ativo={abaAtiva === 'social'} onClick={() => setAbaAtiva('social')} icon="users" label="Social" />
-                    <NavBtn ativo={abaAtiva === 'restaurantes'} onClick={() => setAbaAtiva('restaurantes')} icon="utensils" label="Comer" />
-                    <NavBtn ativo={abaAtiva === 'gameplay'} onClick={() => setAbaAtiva('gameplay')} icon="gamepad-2" label="Games" />
+            <nav className="fixed bottom-3 left-3 right-3 neu-mobile-nav rounded-[24px] py-1.5 px-2 z-30 md:hidden" aria-label="Navegação Lazer e Social">
+                <div className="grid grid-cols-4 gap-1">
+                    {abasNav.map((a) => (
+                        <button
+                            key={a.id}
+                            type="button"
+                            onClick={() => setAbaAtiva(a.id)}
+                            className={`min-h-[48px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-xs font-semibold relative transition ${
+                                abaAtiva === a.id ? 'neu-nav-active font-bold' : 'text-slate-600'
+                            }`}
+                            aria-current={abaAtiva === a.id ? 'page' : undefined}
+                        >
+                            <Icon name={a.icon} className="w-5 h-5" />
+                            <span>{a.label}</span>
+                        </button>
+                    ))}
                 </div>
             </nav>
 
@@ -1608,7 +2137,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                     <form onSubmit={salvarMetas} onClick={(e) => e.stopPropagation()} className="lazer-modal w-full max-w-md p-5 space-y-4">
                         <div className="flex items-center justify-between">
                             <h3 className="lazer-title text-xl">Configurar Metas</h3>
-                            <button type="button" onClick={() => setModalMetasAberto(false)}><Icon name="x" className="w-4 h-4" /></button>
+                            <button type="button" onClick={() => setModalMetasAberto(false)} className="min-w-[44px] min-h-[44px] flex items-center justify-center" aria-label="Fechar"><Icon name="x" className="w-4 h-4" /></button>
                         </div>
                         <div className="grid grid-cols-2 gap-3 text-xs font-bold">
                             {[
@@ -1617,14 +2146,14 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                 ['roles_mes', 'Rolês / mês'], ['gameplay_mes', 'Dias gameplay / mês']
                             ].map(([k, lbl]) => (
                                 <div key={k}>
-                                    <label className="block mb-1 uppercase text-[10px]">{lbl}</label>
-                                    <input type="number" min="1" value={formMetas[k]} onChange={(e) => setFormMetas((p) => ({ ...p, [k]: e.target.value }))} className="w-full px-3 py-2 text-sm font-bold" />
+                                    <label className="block mb-1 text-[11px]">{lbl}</label>
+                                    <input type="number" min="1" value={formMetas[k]} onChange={(e) => setFormMetas((p) => ({ ...p, [k]: e.target.value }))} className="w-full min-h-[44px] px-3 text-sm font-bold rounded-xl" />
                                 </div>
                             ))}
                         </div>
                         <div className="flex justify-end gap-2">
-                            <button type="button" onClick={() => setModalMetasAberto(false)} className="lazer-btn px-4 py-2 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>Cancelar</button>
-                            <button type="submit" className="lazer-btn px-4 py-2 text-xs" style={{ background: palette.ok, color: palette.okInk }}>Salvar Metas</button>
+                            <button type="button" onClick={() => setModalMetasAberto(false)} className="lazer-btn min-h-[44px] px-4 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>Cancelar</button>
+                            <button type="submit" className="lazer-btn min-h-[44px] px-4 text-xs" style={{ background: palette.ok, color: palette.okInk }}>Salvar metas</button>
                         </div>
                     </form>
                 </div>
@@ -1635,27 +2164,26 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                     <form onSubmit={salvarApisLocais} onClick={(e) => e.stopPropagation()} className="lazer-modal w-full max-w-md p-5 space-y-4">
                         <div className="flex items-center justify-between">
                             <h3 className="lazer-title text-xl">Configurações & APIs</h3>
-                            <button type="button" onClick={() => setModalApisAberto(false)}><Icon name="x" className="w-4 h-4" /></button>
+                            <button type="button" onClick={() => setModalApisAberto(false)} className="min-w-[44px] min-h-[44px] flex items-center justify-center" aria-label="Fechar"><Icon name="x" className="w-4 h-4" /></button>
                         </div>
                         <div className="space-y-3">
                             <div>
-                                <label className="text-[11px] font-extrabold uppercase block mb-1">Sua cidade (opcional — para busca de restaurantes)</label>
-                                <input type="text" value={cidadeInput} onChange={(e) => setCidadeInput(e.target.value)} placeholder="Ex: São Paulo - SP, Curitiba - PR..." className="w-full px-3 py-2 text-xs font-semibold" />
-                                <p className="text-[10px] opacity-70 mt-1">Salva no seu perfil para personalizar as buscas.</p>
+                                <label className="text-xs font-bold block mb-1">Sua cidade (opcional — busca de restaurantes)</label>
+                                <input type="text" value={cidadeInput} onChange={(e) => setCidadeInput(e.target.value)} placeholder="Ex.: São Paulo - SP" className="w-full min-h-[44px] px-3 text-xs font-semibold rounded-xl" />
                             </div>
-                            <p className="text-xs font-semibold opacity-80 pt-1">As chaves abaixo ficam salvas apenas no <code>localStorage</code> deste aparelho (nunca no Firestore).</p>
+                            <p className="text-xs opacity-80">As chaves abaixo ficam salvas apenas no <code>localStorage</code> deste aparelho.</p>
                             <div>
-                                <label className="text-[11px] font-extrabold uppercase block mb-1">Serper.dev API Key (Busca de Restaurantes)</label>
-                                <input type="password" value={serperInput} onChange={(e) => setSerperInput(e.target.value)} placeholder="SERPER_API_KEY..." className="w-full px-3 py-2 text-xs font-mono" />
+                                <label className="text-xs font-bold block mb-1">Serper.dev API Key (opcional)</label>
+                                <input type="password" value={serperInput} onChange={(e) => setSerperInput(e.target.value)} placeholder="SERPER_API_KEY…" className="w-full min-h-[44px] px-3 text-xs font-mono rounded-xl" />
                             </div>
                             <div>
-                                <label className="text-[11px] font-extrabold uppercase block mb-1">TMDB API Key (Opcional — Filmes & Séries)</label>
-                                <input type="password" value={tmdbInput} onChange={(e) => setTmdbInput(e.target.value)} placeholder="TMDB_API_KEY..." className="w-full px-3 py-2 text-xs font-mono" />
+                                <label className="text-xs font-bold block mb-1">TMDB API Key (opcional)</label>
+                                <input type="password" value={tmdbInput} onChange={(e) => setTmdbInput(e.target.value)} placeholder="TMDB_API_KEY…" className="w-full min-h-[44px] px-3 text-xs font-mono rounded-xl" />
                             </div>
                         </div>
                         <div className="flex justify-end gap-2">
-                            <button type="button" onClick={() => setModalApisAberto(false)} className="lazer-btn px-4 py-2 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>Fechar</button>
-                            <button type="submit" className="lazer-btn px-4 py-2 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>Salvar</button>
+                            <button type="button" onClick={() => setModalApisAberto(false)} className="lazer-btn min-h-[44px] px-4 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>Fechar</button>
+                            <button type="submit" className="lazer-btn min-h-[44px] px-4 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>Salvar</button>
                         </div>
                     </form>
                 </div>
@@ -1665,87 +2193,109 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto" onClick={() => setModalMidia(null)}>
                     <form onSubmit={salvarModalMidia} onClick={(e) => e.stopPropagation()} className="lazer-modal w-full max-w-lg p-5 space-y-4 my-auto">
                         <div className="flex items-center justify-between">
-                            <h3 className="lazer-title text-xl">{modalMidia.modo === 'criar' ? 'Adicionar Mídia' : 'Editar Mídia'}</h3>
-                            <button type="button" onClick={() => setModalMidia(null)}><Icon name="x" className="w-4 h-4" /></button>
+                            <h3 className="lazer-title text-xl">{modalMidia.modo === 'criar' ? 'Adicionar mídia ou jogo' : 'Editar item'}</h3>
+                            <button type="button" onClick={() => setModalMidia(null)} className="min-w-[44px] min-h-[44px] flex items-center justify-center" aria-label="Fechar"><Icon name="x" className="w-4 h-4" /></button>
                         </div>
 
-                        {/* Busca Google Books / TMDB */}
-                        <div className="lazer-card-alt p-3 space-y-2">
-                            <div className="flex gap-2">
-                                <input type="text" value={buscaApiMidia} onChange={(e) => setBuscaApiMidia(e.target.value)} placeholder={formMidia.tipo === 'livro' ? 'Buscar no Google Books (grátis)...' : 'Buscar no TMDB (opcional)...'} className="flex-1 px-2.5 py-1.5 text-xs font-semibold" />
-                                {formMidia.tipo === 'livro' ? (
-                                    <button type="button" onClick={buscarGoogleBooks} disabled={buscandoApiMidia} className="lazer-btn px-3 py-1.5 text-xs" style={{ background: palette.secondary, color: palette.secondaryInk }}>
-                                        {buscandoApiMidia ? '...' : 'Google Books'}
-                                    </button>
-                                ) : (
-                                    <>
-                                        <button type="button" onClick={() => buscarTMDB(false)} disabled={buscandoApiMidia} className="lazer-btn px-2.5 py-1.5 text-xs" style={{ background: palette.secondary, color: palette.secondaryInk }}>Buscar</button>
-                                        <button type="button" onClick={() => buscarTMDB(true)} disabled={buscandoApiMidia} className="lazer-btn px-2.5 py-1.5 text-xs" style={{ background: palette.warn, color: palette.warnInk }}>Em alta</button>
-                                    </>
+                        {formMidia.tipo !== 'jogo' && (
+                            <div className="lazer-card-alt p-3 space-y-2">
+                                <div className="flex gap-2 flex-wrap">
+                                    <input type="text" value={buscaApiMidia} onChange={(e) => setBuscaApiMidia(e.target.value)} placeholder={formMidia.tipo === 'livro' ? 'Buscar no Google Books (grátis)…' : 'Buscar no TMDB (opcional)…'} className="flex-1 min-w-[160px] min-h-[44px] px-3 text-xs font-semibold rounded-xl" />
+                                    {formMidia.tipo === 'livro' ? (
+                                        <button type="button" onClick={buscarGoogleBooks} disabled={buscandoApiMidia} className="lazer-btn min-h-[44px] px-3 text-xs" style={{ background: palette.secondary, color: palette.secondaryInk }}>
+                                            {buscandoApiMidia ? '…' : 'Google Books'}
+                                        </button>
+                                    ) : (
+                                        <>
+                                            <button type="button" onClick={() => buscarTMDB(false)} disabled={buscandoApiMidia} className="lazer-btn min-h-[44px] px-3 text-xs" style={{ background: palette.secondary, color: palette.secondaryInk }}>Buscar</button>
+                                            <button type="button" onClick={() => buscarTMDB(true)} disabled={buscandoApiMidia} className="lazer-btn min-h-[44px] px-3 text-xs" style={{ background: palette.warn, color: '#141B2D' }}>Em alta</button>
+                                        </>
+                                    )}
+                                </div>
+                                {resultadosApiMidia.length > 0 && (
+                                    <div className="max-h-36 overflow-y-auto space-y-1">
+                                        {resultadosApiMidia.map((r, i) => (
+                                            <button key={i} type="button" onClick={() => { setFormMidia((p) => ({ ...p, ...r })); setResultadosApiMidia([]); }} className="w-full min-h-[44px] text-left p-2 rounded text-xs font-bold hover:bg-black/10 flex items-center gap-2">
+                                                {r.capa_url && <img src={r.capa_url} alt="" className="w-6 h-8 object-cover rounded" />}
+                                                <span className="truncate flex-1">{r.titulo} ({r.ano || '?'})</span>
+                                            </button>
+                                        ))}
+                                    </div>
                                 )}
                             </div>
-                            {resultadosApiMidia.length > 0 && (
-                                <div className="max-h-36 overflow-y-auto space-y-1">
-                                    {resultadosApiMidia.map((r, i) => (
-                                        <button key={i} type="button" onClick={() => { setFormMidia((p) => ({ ...p, ...r })); setResultadosApiMidia([]); }} className="w-full text-left p-1.5 rounded text-xs font-bold hover:bg-black/10 flex items-center gap-2">
-                                            {r.capa_url && <img src={r.capa_url} alt="" className="w-6 h-8 object-cover rounded" />}
-                                            <span className="truncate flex-1">{r.titulo} ({r.ano || '?'})</span>
-                                        </button>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
+                        )}
 
                         <div className="grid grid-cols-2 gap-3 text-xs">
                             <div>
-                                <label className="font-extrabold uppercase text-[10px] block mb-1">Tipo</label>
-                                <select value={formMidia.tipo} onChange={(e) => setFormMidia((p) => ({ ...p, tipo: e.target.value }))} className="w-full px-3 py-2 font-bold">
+                                <label className="font-bold text-[11px] block mb-1">Tipo</label>
+                                <select value={formMidia.tipo} onChange={(e) => setFormMidia((p) => ({ ...p, tipo: e.target.value }))} className="w-full min-h-[44px] px-3 font-bold rounded-xl">
                                     <option value="filme">Filme</option>
                                     <option value="serie">Série</option>
                                     <option value="livro">Livro</option>
+                                    <option value="jogo">Jogo</option>
                                 </select>
                             </div>
                             <div>
-                                <label className="font-extrabold uppercase text-[10px] block mb-1">Status</label>
-                                <select value={formMidia.status} onChange={(e) => setFormMidia((p) => ({ ...p, status: e.target.value }))} className="w-full px-3 py-2 font-bold">
-                                    <option value="watchlist">Watchlist</option>
+                                <label className="font-bold text-[11px] block mb-1">Status</label>
+                                <select value={formMidia.status} onChange={(e) => setFormMidia((p) => ({ ...p, status: e.target.value }))} className="w-full min-h-[44px] px-3 font-bold rounded-xl">
+                                    <option value="watchlist">Quero</option>
                                     <option value="em_andamento">Em andamento</option>
-                                    <option value="concluido">Concluído</option>
+                                    <option value="concluido">Já fiz</option>
                                 </select>
                             </div>
                             <div className="col-span-2">
-                                <label className="font-extrabold uppercase text-[10px] block mb-1">Título</label>
-                                <input type="text" required value={formMidia.titulo} onChange={(e) => setFormMidia((p) => ({ ...p, titulo: e.target.value }))} className="w-full px-3 py-2 font-bold" />
+                                <label className="font-bold text-[11px] block mb-1">Título</label>
+                                <input type="text" required value={formMidia.titulo} onChange={(e) => setFormMidia((p) => ({ ...p, titulo: e.target.value }))} className="w-full min-h-[44px] px-3 font-bold rounded-xl" />
                             </div>
                             {formMidia.tipo === 'livro' && (
                                 <>
                                     <div>
-                                        <label className="font-extrabold uppercase text-[10px] block mb-1">Pág. Atual</label>
-                                        <input type="number" min="0" value={formMidia.pagina_atual} onChange={(e) => setFormMidia((p) => ({ ...p, pagina_atual: e.target.value }))} className="w-full px-3 py-2 font-bold" />
+                                        <label className="font-bold text-[11px] block mb-1">Pág. atual</label>
+                                        <input type="number" min="0" value={formMidia.pagina_atual} onChange={(e) => setFormMidia((p) => ({ ...p, pagina_atual: e.target.value }))} className="w-full min-h-[44px] px-3 font-bold rounded-xl" />
                                     </div>
                                     <div>
-                                        <label className="font-extrabold uppercase text-[10px] block mb-1">Total Páginas</label>
-                                        <input type="number" min="0" value={formMidia.paginas_total} onChange={(e) => setFormMidia((p) => ({ ...p, paginas_total: e.target.value }))} className="w-full px-3 py-2 font-bold" />
+                                        <label className="font-bold text-[11px] block mb-1">Total páginas</label>
+                                        <input type="number" min="0" value={formMidia.paginas_total} onChange={(e) => setFormMidia((p) => ({ ...p, paginas_total: e.target.value }))} className="w-full min-h-[44px] px-3 font-bold rounded-xl" />
                                     </div>
                                 </>
                             )}
                             {formMidia.tipo === 'serie' && (
                                 <>
                                     <div>
-                                        <label className="font-extrabold uppercase text-[10px] block mb-1">Temporada</label>
-                                        <input type="number" min="1" value={formMidia.temporada_atual} onChange={(e) => setFormMidia((p) => ({ ...p, temporada_atual: e.target.value }))} className="w-full px-3 py-2 font-bold" />
+                                        <label className="font-bold text-[11px] block mb-1">Temporada</label>
+                                        <input type="number" min="1" value={formMidia.temporada_atual} onChange={(e) => setFormMidia((p) => ({ ...p, temporada_atual: e.target.value }))} className="w-full min-h-[44px] px-3 font-bold rounded-xl" />
                                     </div>
                                     <div>
-                                        <label className="font-extrabold uppercase text-[10px] block mb-1">Episódio</label>
-                                        <input type="number" min="1" value={formMidia.episodio_atual} onChange={(e) => setFormMidia((p) => ({ ...p, episodio_atual: e.target.value }))} className="w-full px-3 py-2 font-bold" />
+                                        <label className="font-bold text-[11px] block mb-1">Episódio</label>
+                                        <input type="number" min="1" value={formMidia.episodio_atual} onChange={(e) => setFormMidia((p) => ({ ...p, episodio_atual: e.target.value }))} className="w-full min-h-[44px] px-3 font-bold rounded-xl" />
                                     </div>
                                 </>
                             )}
+                            {formMidia.tipo === 'jogo' && (
+                                <div className="col-span-2">
+                                    <label className="font-bold text-[11px] block mb-1">Partidas registradas</label>
+                                    <input type="number" min="0" value={formMidia.partidas} onChange={(e) => setFormMidia((p) => ({ ...p, partidas: e.target.value }))} className="w-full min-h-[44px] px-3 font-bold rounded-xl" />
+                                </div>
+                            )}
+                            <div>
+                                <label className="font-bold text-[11px] block mb-1">Quem indicou (opcional)</label>
+                                <input type="text" value={formMidia.indicado_por} onChange={(e) => setFormMidia((p) => ({ ...p, indicado_por: e.target.value }))} className="w-full min-h-[44px] px-3 rounded-xl" />
+                            </div>
+                            <div>
+                                <label className="font-bold text-[11px] block mb-1">Prioridade (opcional)</label>
+                                <select value={formMidia.prioridade} onChange={(e) => setFormMidia((p) => ({ ...p, prioridade: e.target.value }))} className="w-full min-h-[44px] px-3 font-semibold rounded-xl">
+                                    {PRIORIDADES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+                                </select>
+                            </div>
+                            <div className="col-span-2">
+                                <label className="font-bold text-[11px] block mb-1">Observação (opcional)</label>
+                                <input type="text" value={formMidia.observacao} onChange={(e) => setFormMidia((p) => ({ ...p, observacao: e.target.value }))} className="w-full min-h-[44px] px-3 rounded-xl" />
+                            </div>
                         </div>
 
                         <div className="flex justify-end gap-2">
-                            <button type="button" onClick={() => setModalMidia(null)} className="lazer-btn px-4 py-2 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>Cancelar</button>
-                            <button type="submit" className="lazer-btn px-4 py-2 text-xs" style={{ background: palette.ok, color: palette.okInk }}>Salvar</button>
+                            <button type="button" onClick={() => setModalMidia(null)} className="lazer-btn min-h-[44px] px-4 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>Cancelar</button>
+                            <button type="submit" className="lazer-btn min-h-[44px] px-4 text-xs" style={{ background: palette.ok, color: palette.okInk }}>Salvar</button>
                         </div>
                     </form>
                 </div>
@@ -1755,21 +2305,22 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setModalContato(null)}>
                     <form onSubmit={salvarContato} onClick={(e) => e.stopPropagation()} className="lazer-modal w-full max-w-md p-5 space-y-3">
                         <div className="flex items-center justify-between">
-                            <h3 className="lazer-title text-xl">{modalContato.modo === 'criar' ? 'Novo Contato' : 'Editar Contato'}</h3>
-                            <button type="button" onClick={() => setModalContato(null)}><Icon name="x" className="w-4 h-4" /></button>
+                            <h3 className="lazer-title text-xl">{modalContato.modo === 'criar' ? 'Novo contato' : 'Editar contato'}</h3>
+                            <button type="button" onClick={() => setModalContato(null)} className="min-w-[44px] min-h-[44px] flex items-center justify-center" aria-label="Fechar"><Icon name="x" className="w-4 h-4" /></button>
                         </div>
-                        <input type="text" required placeholder="Nome / Grupo" value={formContato.nome} onChange={(e) => setFormContato((p) => ({ ...p, nome: e.target.value }))} className="w-full px-3 py-2 text-sm font-bold" />
+                        <input type="text" required placeholder="Nome ou grupo" value={formContato.nome} onChange={(e) => setFormContato((p) => ({ ...p, nome: e.target.value }))} className="w-full min-h-[44px] px-3 text-sm font-bold rounded-xl" />
                         <div className="grid grid-cols-2 gap-2">
-                            <input type="text" placeholder="Relação (Amigos, Família)" value={formContato.grupo_relacao} onChange={(e) => setFormContato((p) => ({ ...p, grupo_relacao: e.target.value }))} className="px-3 py-2 text-xs font-bold" />
-                            <input type="text" placeholder="Aniversário (MM-DD)" value={formContato.aniversario_mmdd} onChange={(e) => setFormContato((p) => ({ ...p, aniversario_mmdd: e.target.value }))} className="px-3 py-2 text-xs font-bold" />
+                            <input type="text" placeholder="Relação (Amigos, Família)" value={formContato.grupo_relacao} onChange={(e) => setFormContato((p) => ({ ...p, grupo_relacao: e.target.value }))} className="min-h-[44px] px-3 text-xs font-bold rounded-xl" />
+                            <input type="text" placeholder="Aniversário (MM-DD)" value={formContato.aniversario_mmdd} onChange={(e) => setFormContato((p) => ({ ...p, aniversario_mmdd: e.target.value }))} className="min-h-[44px] px-3 text-xs font-bold rounded-xl" />
                         </div>
                         <div>
-                            <label className="text-[10px] font-extrabold uppercase block mb-1">Último contato</label>
-                            <input type="date" value={formContato.ultimo_contato} onChange={(e) => setFormContato((p) => ({ ...p, ultimo_contato: e.target.value }))} className="w-full px-3 py-2 text-xs font-bold" />
+                            <label className="text-[11px] font-bold block mb-1">Último contato</label>
+                            <input type="date" value={formContato.ultimo_contato} onChange={(e) => setFormContato((p) => ({ ...p, ultimo_contato: e.target.value }))} className="w-full min-h-[44px] px-3 text-xs font-bold rounded-xl" />
                         </div>
+                        <input type="text" placeholder="Notas (opcional)" value={formContato.notas} onChange={(e) => setFormContato((p) => ({ ...p, notas: e.target.value }))} className="w-full min-h-[44px] px-3 text-xs rounded-xl" />
                         <div className="flex justify-end gap-2 pt-2">
-                            <button type="button" onClick={() => setModalContato(null)} className="lazer-btn px-4 py-2 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>Cancelar</button>
-                            <button type="submit" className="lazer-btn px-4 py-2 text-xs" style={{ background: palette.ok, color: palette.okInk }}>Salvar</button>
+                            <button type="button" onClick={() => setModalContato(null)} className="lazer-btn min-h-[44px] px-4 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>Cancelar</button>
+                            <button type="submit" className="lazer-btn min-h-[44px] px-4 text-xs" style={{ background: palette.ok, color: palette.okInk }}>Salvar</button>
                         </div>
                     </form>
                 </div>
@@ -1779,28 +2330,34 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setModalRole(null)}>
                     <form onSubmit={salvarRole} onClick={(e) => e.stopPropagation()} className="lazer-modal w-full max-w-md p-5 space-y-3">
                         <div className="flex items-center justify-between">
-                            <h3 className="lazer-title text-xl">Rolê / Bate-volta</h3>
-                            <button type="button" onClick={() => setModalRole(null)}><Icon name="x" className="w-4 h-4" /></button>
+                            <h3 className="lazer-title text-xl">Rolê ou passeio</h3>
+                            <button type="button" onClick={() => setModalRole(null)} className="min-w-[44px] min-h-[44px] flex items-center justify-center" aria-label="Fechar"><Icon name="x" className="w-4 h-4" /></button>
                         </div>
-                        <input type="text" required placeholder="O que / Onde?" value={formRole.titulo} onChange={(e) => setFormRole((p) => ({ ...p, titulo: e.target.value }))} className="w-full px-3 py-2 text-sm font-bold" />
+                        <input type="text" required placeholder="O que / onde?" value={formRole.titulo} onChange={(e) => setFormRole((p) => ({ ...p, titulo: e.target.value }))} className="w-full min-h-[44px] px-3 text-sm font-bold rounded-xl" />
                         <div className="grid grid-cols-2 gap-2 text-xs">
-                            <select value={formRole.categoria} onChange={(e) => setFormRole((p) => ({ ...p, categoria: e.target.value }))} className="px-3 py-2 font-bold">
+                            <select value={formRole.categoria} onChange={(e) => setFormRole((p) => ({ ...p, categoria: e.target.value }))} className="min-h-[44px] px-3 font-bold rounded-xl">
                                 {CATEGORIAS_ROLE.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
                             </select>
-                            <select value={formRole.status} onChange={(e) => setFormRole((p) => ({ ...p, status: e.target.value }))} className="px-3 py-2 font-bold">
-                                <option value="wishlist">Wishlist</option>
+                            <select value={formRole.status} onChange={(e) => setFormRole((p) => ({ ...p, status: e.target.value }))} className="min-h-[44px] px-3 font-bold rounded-xl">
+                                <option value="wishlist">Quero ir</option>
                                 <option value="agendado">Agendado</option>
                                 <option value="feito">Já fui</option>
                             </select>
                         </div>
                         <div className="grid grid-cols-2 gap-2">
-                            <input type="text" placeholder="Local / Bairro" value={formRole.local} onChange={(e) => setFormRole((p) => ({ ...p, local: e.target.value }))} className="px-3 py-2 text-xs font-bold" />
-                            <input type="date" value={formRole.data} onChange={(e) => setFormRole((p) => ({ ...p, data: e.target.value }))} className="px-3 py-2 text-xs font-bold" />
+                            <input type="text" placeholder="Local / bairro" value={formRole.local} onChange={(e) => setFormRole((p) => ({ ...p, local: e.target.value }))} className="min-h-[44px] px-3 text-xs font-bold rounded-xl" />
+                            <input type="date" value={formRole.data} onChange={(e) => setFormRole((p) => ({ ...p, data: e.target.value }))} className="min-h-[44px] px-3 text-xs font-bold rounded-xl" />
                         </div>
-                        <input type="text" placeholder="Com quem?" value={formRole.com_quem} onChange={(e) => setFormRole((p) => ({ ...p, com_quem: e.target.value }))} className="w-full px-3 py-2 text-xs font-bold" />
+                        <input type="text" placeholder="Com quem?" value={formRole.com_quem} onChange={(e) => setFormRole((p) => ({ ...p, com_quem: e.target.value }))} className="w-full min-h-[44px] px-3 text-xs font-bold rounded-xl" />
+                        <div className="grid grid-cols-2 gap-2 text-xs">
+                            <input type="text" placeholder="Quem indicou?" value={formRole.indicado_por} onChange={(e) => setFormRole((p) => ({ ...p, indicado_por: e.target.value }))} className="min-h-[44px] px-3 rounded-xl" />
+                            <select value={formRole.prioridade} onChange={(e) => setFormRole((p) => ({ ...p, prioridade: e.target.value }))} className="min-h-[44px] px-3 font-semibold rounded-xl">
+                                {PRIORIDADES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+                            </select>
+                        </div>
                         <div className="flex justify-end gap-2 pt-2">
-                            <button type="button" onClick={() => setModalRole(null)} className="lazer-btn px-4 py-2 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>Cancelar</button>
-                            <button type="submit" className="lazer-btn px-4 py-2 text-xs" style={{ background: palette.ok, color: palette.okInk }}>Salvar</button>
+                            <button type="button" onClick={() => setModalRole(null)} className="lazer-btn min-h-[44px] px-4 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>Cancelar</button>
+                            <button type="submit" className="lazer-btn min-h-[44px] px-4 text-xs" style={{ background: palette.ok, color: palette.okInk }}>Salvar</button>
                         </div>
                     </form>
                 </div>
@@ -1810,57 +2367,51 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto" onClick={() => setModalRest(null)}>
                     <form onSubmit={salvarModalRest} onClick={(e) => e.stopPropagation()} className="lazer-modal w-full max-w-lg p-5 space-y-3 my-auto">
                         <div className="flex items-center justify-between">
-                            <h3 className="lazer-title text-xl">{formRest.status === 'wishlist' ? 'Wishlist de Restaurante' : 'Review de Restaurante'}</h3>
-                            <button type="button" onClick={() => setModalRest(null)}><Icon name="x" className="w-4 h-4" /></button>
+                            <h3 className="lazer-title text-xl">{formRest.status === 'wishlist' ? 'Restaurante (Quero ir)' : 'Avaliar restaurante'}</h3>
+                            <button type="button" onClick={() => setModalRest(null)} className="min-w-[44px] min-h-[44px] flex items-center justify-center" aria-label="Fechar"><Icon name="x" className="w-4 h-4" /></button>
                         </div>
 
                         <div className="grid grid-cols-2 gap-2.5 text-xs">
-                            <input type="text" required placeholder="Nome do restaurante" value={formRest.nome} onChange={(e) => setFormRest((p) => ({ ...p, nome: e.target.value }))} className="col-span-2 px-3 py-2 text-sm font-bold" />
-                            <input type="text" placeholder="Bairro (ex: Centro, Zona Sul)" value={formRest.bairro} onChange={(e) => setFormRest((p) => ({ ...p, bairro: e.target.value }))} className="px-3 py-2 font-bold" />
-                            <select value={formRest.categoria} onChange={(e) => setFormRest((p) => ({ ...p, categoria: e.target.value }))} className="px-3 py-2 font-bold">
+                            <input type="text" required placeholder="Nome do restaurante" value={formRest.nome} onChange={(e) => setFormRest((p) => ({ ...p, nome: e.target.value }))} className="col-span-2 min-h-[44px] px-3 text-sm font-bold rounded-xl" />
+                            <input type="text" placeholder="Bairro" value={formRest.bairro} onChange={(e) => setFormRest((p) => ({ ...p, bairro: e.target.value }))} className="min-h-[44px] px-3 font-bold rounded-xl" />
+                            <select value={formRest.categoria} onChange={(e) => setFormRest((p) => ({ ...p, categoria: e.target.value }))} className="min-h-[44px] px-3 font-bold rounded-xl">
                                 {CATEGORIAS_RESTAURANTE.map((c) => <option key={c} value={c}>{c}</option>)}
                             </select>
-                            <select value={formRest.faixa_preco} onChange={(e) => setFormRest((p) => ({ ...p, faixa_preco: e.target.value }))} className="px-3 py-2 font-bold">
+                            <select value={formRest.faixa_preco} onChange={(e) => setFormRest((p) => ({ ...p, faixa_preco: e.target.value }))} className="min-h-[44px] px-3 font-bold rounded-xl">
                                 <option value="$">$ (Econômico)</option>
                                 <option value="$$">$$ (Médio)</option>
                                 <option value="$$$">$$$ (Especial)</option>
                             </select>
-                            <select value={formRest.status} onChange={(e) => setFormRest((p) => ({ ...p, status: e.target.value }))} className="px-3 py-2 font-bold">
-                                <option value="avaliado">Avaliado (Já fui)</option>
-                                <option value="wishlist">Wishlist (Quero ir)</option>
+                            <select value={formRest.status} onChange={(e) => setFormRest((p) => ({ ...p, status: e.target.value }))} className="min-h-[44px] px-3 font-bold rounded-xl">
+                                <option value="avaliado">Já fui (Avaliado)</option>
+                                <option value="wishlist">Quero ir</option>
                             </select>
                         </div>
 
                         {formRest.status === 'avaliado' && (
                             <div className="space-y-3 pt-1">
-                                <input type="text" placeholder="Prato pedido (ex: Burger da casa + batata)" value={formRest.prato_pedido} onChange={(e) => setFormRest((p) => ({ ...p, prato_pedido: e.target.value }))} className="w-full px-3 py-2 text-xs font-bold" />
-
+                                <input type="text" placeholder="Prato pedido" value={formRest.prato_pedido} onChange={(e) => setFormRest((p) => ({ ...p, prato_pedido: e.target.value }))} className="w-full min-h-[44px] px-3 text-xs font-bold rounded-xl" />
                                 <div className="lazer-card-alt p-3 grid grid-cols-2 gap-2.5 text-xs font-bold">
                                     <div className="flex items-center justify-between"><span>Comida</span><EstrelasInput valor={formRest.nota_comida} onChange={(v) => setFormRest((p) => ({ ...p, nota_comida: v }))} palette={palette} /></div>
                                     <div className="flex items-center justify-between"><span>Atend.</span><EstrelasInput valor={formRest.nota_atendimento} onChange={(v) => setFormRest((p) => ({ ...p, nota_atendimento: v }))} palette={palette} /></div>
                                     <div className="flex items-center justify-between"><span>Ambiente</span><EstrelasInput valor={formRest.nota_ambiente} onChange={(v) => setFormRest((p) => ({ ...p, nota_ambiente: v }))} palette={palette} /></div>
                                     <div className="flex items-center justify-between"><span>Custo</span><EstrelasInput valor={formRest.nota_custo} onChange={(v) => setFormRest((p) => ({ ...p, nota_custo: v }))} palette={palette} /></div>
                                 </div>
-
                                 <div className="flex items-center gap-3 flex-wrap">
-                                    <label className="lazer-btn px-3 py-2 text-xs cursor-pointer flex items-center gap-1.5" style={{ background: palette.secondary, color: palette.secondaryInk }}>
+                                    <label className="lazer-btn min-h-[44px] px-3 text-xs cursor-pointer flex items-center gap-1.5" style={{ background: palette.secondary, color: palette.secondaryInk }}>
                                         <Icon name="camera" className="w-4 h-4" />
-                                        <span>{formRest.foto_prato ? 'Trocar Foto do Prato' : 'Foto do Prato'}</span>
+                                        <span>{formRest.foto_prato ? 'Trocar foto' : 'Foto do prato'}</span>
                                         <input type="file" accept="image/*" onChange={handleUploadFotoPrato} className="hidden" />
                                     </label>
-                                    {formRest.foto_prato && (
-                                        <img src={formRest.foto_prato} alt="Preview" className="w-12 h-12 object-cover rounded border-2" style={{ borderColor: palette.stroke }} />
-                                    )}
-                                    <select value={formRest.veredito} onChange={(e) => setFormRest((p) => ({ ...p, veredito: e.target.value }))} className="px-3 py-2 text-xs font-bold flex-1">
+                                    {formRest.foto_prato && <img src={formRest.foto_prato} alt="Preview" className="w-12 h-12 object-cover rounded border" style={{ borderColor: palette.stroke }} />}
+                                    <select value={formRest.veredito} onChange={(e) => setFormRest((p) => ({ ...p, veredito: e.target.value }))} className="min-h-[44px] px-3 text-xs font-bold flex-1 rounded-xl">
                                         <option value="voltaria">Voltaria com certeza</option>
                                         <option value="talvez">Talvez voltaria</option>
                                         <option value="nao_voltaria">Não voltaria</option>
                                     </select>
                                 </div>
-
-                                <input type="text" placeholder="Dica para a próxima vez (opcional)" value={formRest.dica_proxima} onChange={(e) => setFormRest((p) => ({ ...p, dica_proxima: e.target.value }))} className="w-full px-3 py-2 text-xs font-semibold" />
-
-                                <label className="flex items-center gap-2 text-xs font-bold cursor-pointer">
+                                <input type="text" placeholder="Comentário / dica (opcional)" value={formRest.dica_proxima} onChange={(e) => setFormRest((p) => ({ ...p, dica_proxima: e.target.value }))} className="w-full min-h-[44px] px-3 text-xs font-semibold rounded-xl" />
+                                <label className="flex items-center gap-2 text-xs font-bold cursor-pointer min-h-[44px]">
                                     <input type="checkbox" checked={formRest.contar_role} onChange={(e) => setFormRest((p) => ({ ...p, contar_role: e.target.checked }))} className="w-4 h-4" />
                                     <span>Contar +1 na meta de rolês do mês</span>
                                 </label>
@@ -1868,8 +2419,8 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                         )}
 
                         <div className="flex justify-end gap-2 pt-2">
-                            <button type="button" onClick={() => setModalRest(null)} className="lazer-btn px-4 py-2 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>Cancelar</button>
-                            <button type="submit" className="lazer-btn px-4 py-2 text-xs" style={{ background: palette.ok, color: palette.okInk }}>Salvar</button>
+                            <button type="button" onClick={() => setModalRest(null)} className="lazer-btn min-h-[44px] px-4 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>Cancelar</button>
+                            <button type="submit" className="lazer-btn min-h-[44px] px-4 text-xs" style={{ background: palette.ok, color: palette.okInk }}>Salvar</button>
                         </div>
                     </form>
                 </div>
