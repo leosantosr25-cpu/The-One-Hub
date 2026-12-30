@@ -294,6 +294,74 @@ function MiniArte({ cat, escuro = false, tamanho = 'w-12 h-14' }) {
     );
 }
 
+function formatarNotaBR(v) {
+    return Number(v || 0).toFixed(1).replace('.', ',');
+}
+
+function obterNotaUnificada(origem, doc) {
+    if (!doc) return 0;
+    if (origem === 'lazer_restaurantes') {
+        const n = Number(doc.nota || 0);
+        return n > 0 ? n : Number(doc.nota_media || 0);
+    }
+    return Number(doc.nota || 0);
+}
+
+function rotuloVeredito(veredito, cat) {
+    const lugar = cat === 'comer' || cat === 'ir';
+    if (veredito === 'voltaria') return lugar ? 'Voltaria' : 'Faria de novo';
+    if (veredito === 'talvez') return 'Talvez';
+    if (veredito === 'nao_voltaria') return lugar ? 'Não voltaria' : 'Não faria de novo';
+    return '';
+}
+
+function EstrelasMeiaInput({ valor, onChange, palette, idPrefix = 'star' }) {
+    const atual = Number(valor || 0);
+    const pathD = 'M12 2.4l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.3l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.4z';
+    return (
+        <div className="flex items-center justify-between gap-1" role="group" aria-label="Nota de 0,5 a 5 estrelas em passos de meia estrela">
+            {[1, 2, 3, 4, 5].map((i) => {
+                const cheia = atual >= i;
+                const meia = !cheia && atual >= i - 0.5;
+                const gradId = `${idPrefix}_half_${i}`;
+                return (
+                    <div key={i} className="relative w-12 h-12 min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0">
+                        <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true">
+                            {meia && (
+                                <defs>
+                                    <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="0">
+                                        <stop offset="50%" stopColor={palette.warn} />
+                                        <stop offset="50%" stopColor="rgba(148,163,184,0.28)" />
+                                    </linearGradient>
+                                </defs>
+                            )}
+                            <path
+                                d={pathD}
+                                fill={cheia ? palette.warn : (meia ? `url(#${gradId})` : 'rgba(148,163,184,0.25)')}
+                                stroke={cheia || meia ? palette.warn : 'rgba(100,116,139,0.5)'}
+                                strokeWidth="1.4"
+                                strokeLinejoin="round"
+                            />
+                        </svg>
+                        <button
+                            type="button"
+                            onClick={() => onChange && onChange(i - 0.5)}
+                            className="absolute inset-y-0 left-0 w-1/2 bg-transparent cursor-pointer"
+                            aria-label={`Dar nota ${formatarNotaBR(i - 0.5)}`}
+                        />
+                        <button
+                            type="button"
+                            onClick={() => onChange && onChange(i)}
+                            className="absolute inset-y-0 right-0 w-1/2 bg-transparent cursor-pointer"
+                            aria-label={`Dar nota ${formatarNotaBR(i)}`}
+                        />
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
 function EstrelasInput({ valor, onChange, palette, tamanho = 'w-4 h-4' }) {
     return (
         <div className="inline-flex items-center gap-0.5">
@@ -425,6 +493,28 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
     const [buscaLugarRest, setBuscaLugarRest] = useState('');
     const [resultadosLugarRest, setResultadosLugarRest] = useState([]);
     const [buscandoLugarRest, setBuscandoLugarRest] = useState(false);
+
+    // Já fiz: filtro, busca & ordenação
+    const [filtroJaFiz, setFiltroJaFiz] = useState('todos');
+    const [buscaJaFiz, setBuscaJaFiz] = useState('');
+    const [ordemJaFiz, setOrdemJaFiz] = useState('data'); // 'data' | 'nota'
+
+    // Modal unificado de Avaliação (meia estrela 0,5 a 5)
+    const [modalAvaliar, setModalAvaliar] = useState(null); // { origem, doc, novo: bool }
+    const [detalhesAvaliarAberto, setDetalhesAvaliarAberto] = useState(false);
+    const [erroAvaliar, setErroAvaliar] = useState('');
+    const [formAvaliar, setFormAvaliar] = useState({
+        nota: 0, veredito: '', comentario: '', data: hojeISO(),
+        // restaurante
+        nome: '', bairro: '', categoria: 'Outro', faixa_preco: '$$',
+        prato_pedido: '', foto_prato: '',
+        nota_comida: 5, nota_atendimento: 5, nota_ambiente: 4, nota_custo: 4,
+        contar_role: false,
+        // mídia / jogo
+        autor_diretor: '', ano: '', genero: '', partidas: 0,
+        // rolê
+        local: '', com_quem: '', categoria_role: 'bar_restaurante'
+    });
 
     // Gameplay estados
     const [mesGameplay, setMesGameplay] = useState(() => {
@@ -662,8 +752,12 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 chave: `lazer_midia:${x.id}`, origem: 'lazer_midia', id: x.id,
                 cat: categoriaDeMidia(x.tipo), titulo: x.titulo || '',
                 sub: [rotuloTipoMidia(x.tipo), x.genero, x.ano].filter(Boolean).join(' · '),
-                nota: Number(x.nota || 0), data: x.concluido_em || '',
-                comentario: x.observacao || '', raw: x
+                nota: obterNotaUnificada('lazer_midia', x),
+                veredito: x.veredito || '',
+                data: x.concluido_em || '',
+                comentario: x.observacao || '',
+                capa_url: x.capa_url || '',
+                raw: x
             }));
         const r = restaurantes
             .filter((x) => x.status === 'avaliado')
@@ -671,8 +765,12 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 chave: `lazer_restaurantes:${x.id}`, origem: 'lazer_restaurantes', id: x.id,
                 cat: 'comer', titulo: x.nome || '',
                 sub: [x.categoria, x.bairro || cidadeUsuario].filter(Boolean).join(', ') || 'Restaurante',
-                nota: Number(x.nota || x.nota_media || 0), data: x.visitado_em || '',
-                comentario: x.dica_proxima || '', raw: x
+                nota: obterNotaUnificada('lazer_restaurantes', x),
+                veredito: x.veredito || '',
+                data: x.visitado_em || '',
+                comentario: x.dica_proxima || x.observacao || '',
+                capa_url: x.foto_prato || '',
+                raw: x
             }));
         const rl = roles
             .filter((x) => x.status === 'feito')
@@ -680,11 +778,47 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 chave: `lazer_roles:${x.id}`, origem: 'lazer_roles', id: x.id,
                 cat: 'ir', titulo: x.titulo || '',
                 sub: [x.local, x.com_quem ? `com ${x.com_quem}` : ''].filter(Boolean).join(' · ') || 'Passeio',
-                nota: Number(x.nota || 0), data: x.data || '',
-                comentario: x.observacao || '', raw: x
+                nota: obterNotaUnificada('lazer_roles', x),
+                veredito: x.veredito || '',
+                data: x.data || '',
+                comentario: x.observacao || '',
+                capa_url: '',
+                raw: x
             }));
         return [...m, ...r, ...rl].sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
     }, [midias, restaurantes, roles, cidadeUsuario]);
+
+    const jaFizFiltrados = useMemo(() => {
+        const q = normalizar(buscaJaFiz);
+        const lista = itensJaFiz
+            .filter((it) => filtroJaFiz === 'todos' || it.cat === filtroJaFiz)
+            .filter((it) => {
+                if (!q) return true;
+                const extra = it.raw && it.raw.prato_pedido ? ` ${it.raw.prato_pedido}` : '';
+                return normalizar(`${it.titulo} ${it.sub} ${it.comentario}${extra}`).includes(q);
+            });
+        if (ordemJaFiz === 'nota') {
+            return [...lista].sort((a, b) => (b.nota - a.nota) || String(b.data || '').localeCompare(String(a.data || '')));
+        }
+        return [...lista].sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
+    }, [itensJaFiz, filtroJaFiz, buscaJaFiz, ordemJaFiz]);
+
+    const resumoMesJaFiz = useMemo(() => {
+        const doMes = itensJaFiz.filter((it) => String(it.data || '').startsWith(mesAtualChave));
+        const comNota = doMes.filter((it) => it.nota > 0);
+        const media = comNota.length > 0
+            ? comNota.reduce((s, it) => s + it.nota, 0) / comNota.length
+            : 0;
+        const porCat = { assistir: 0, ler: 0, comer: 0, ir: 0, jogar: 0 };
+        doMes.forEach((it) => { if (porCat[it.cat] !== undefined) porCat[it.cat] += 1; });
+        const melhorObra = midias
+            .filter((m) => m.status === 'concluido' && String(m.concluido_em || '').startsWith(mesAtualChave) && Number(m.nota || 0) > 0)
+            .sort((a, b) => Number(b.nota || 0) - Number(a.nota || 0))[0] || null;
+        const melhorRest = restaurantes
+            .filter((r) => r.status === 'avaliado' && obterNotaUnificada('lazer_restaurantes', r) > 0)
+            .sort((a, b) => obterNotaUnificada('lazer_restaurantes', b) - obterNotaUnificada('lazer_restaurantes', a))[0] || null;
+        return { total: doMes.length, media, porCat, melhorObra, melhorRest };
+    }, [itensJaFiz, mesAtualChave, midias, restaurantes]);
 
     // ==================== AÇÕES CONFIG & METAS ====================
     const salvarConfigParcial = async (patch, msg) => {
@@ -736,6 +870,160 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
         setSorteadoChave(escolhido.chave);
     };
 
+    // ==================== MODAL UNIFICADO DE AVALIAÇÃO ====================
+    const abrirAvaliar = (origem, doc = null) => {
+        setErroAvaliar('');
+        setDetalhesAvaliarAberto(false);
+        const novo = !doc;
+        const jaAvaliado = doc && ['concluido', 'avaliado', 'feito'].includes(doc.status);
+        const notaExistente = doc ? obterNotaUnificada(origem, doc) : 0;
+        const dataExistente = origem === 'lazer_restaurantes'
+            ? (doc && doc.visitado_em)
+            : origem === 'lazer_midia'
+                ? (doc && doc.concluido_em)
+                : (doc && doc.data);
+        setFormAvaliar({
+            nota: notaExistente,
+            veredito: (doc && doc.veredito) || '',
+            comentario: origem === 'lazer_restaurantes'
+                ? ((doc && (doc.dica_proxima || doc.observacao)) || '')
+                : ((doc && doc.observacao) || ''),
+            data: dataExistente || hojeISO(),
+            nome: (doc && (doc.nome || doc.titulo)) || '',
+            bairro: (doc && doc.bairro) || '',
+            categoria: (doc && doc.categoria) || 'Outro',
+            faixa_preco: (doc && doc.faixa_preco) || '$$',
+            prato_pedido: (doc && doc.prato_pedido) || '',
+            foto_prato: (doc && doc.foto_prato) || '',
+            nota_comida: Number((doc && doc.nota_comida) || 5),
+            nota_atendimento: Number((doc && doc.nota_atendimento) || 5),
+            nota_ambiente: Number((doc && doc.nota_ambiente) || 4),
+            nota_custo: Number((doc && doc.nota_custo) || 4),
+            contar_role: origem === 'lazer_restaurantes' && !jaAvaliado,
+            autor_diretor: (doc && doc.autor_diretor) || '',
+            ano: (doc && doc.ano) || '',
+            genero: (doc && doc.genero) || '',
+            partidas: Number((doc && doc.partidas) || 0),
+            local: (doc && doc.local) || '',
+            com_quem: (doc && doc.com_quem) || '',
+            categoria_role: (doc && doc.categoria) || 'bar_restaurante'
+        });
+        setModalAvaliar({ origem, doc, novo });
+    };
+
+    const handleUploadFotoAvaliar = async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+            const b64 = await comprimirImagem(file, 720, 0.72);
+            setFormAvaliar((prev) => ({ ...prev, foto_prato: b64 }));
+        } catch (err) {
+            mostrarToast('Erro ao processar imagem do prato.', 'erro');
+        }
+    };
+
+    const aplicarMedia4Criterios = () => {
+        const raw = (Number(formAvaliar.nota_comida) + Number(formAvaliar.nota_atendimento) + Number(formAvaliar.nota_ambiente) + Number(formAvaliar.nota_custo)) / 4;
+        const arred = Math.max(0.5, Math.min(5, Math.round(raw * 2) / 2));
+        setFormAvaliar((p) => ({ ...p, nota: arred }));
+        setErroAvaliar('');
+    };
+
+    const salvarAvaliacao = async (e) => {
+        e.preventDefault();
+        if (!modalAvaliar) return;
+        const notaNum = Number(formAvaliar.nota || 0);
+        if (notaNum < 0.5 || notaNum > 5) {
+            setErroAvaliar('Escolha uma nota entre 0,5 e 5 estrelas para salvar.');
+            return;
+        }
+        if (modalAvaliar.novo && !formAvaliar.nome.trim()) {
+            setErroAvaliar('Informe o nome do lugar ou item.');
+            return;
+        }
+        const agora = Date.now();
+        const { origem, doc } = modalAvaliar;
+        const dataSalva = formAvaliar.data || hojeISO();
+
+        await executar(async () => {
+            if (origem === 'lazer_restaurantes') {
+                const id = doc ? doc.id : `rst_${agora}_${Math.floor(Math.random() * 1000)}`;
+                const payload = {
+                    ...(doc || {}),
+                    id,
+                    nome: (doc ? doc.nome : formAvaliar.nome).trim(),
+                    bairro: formAvaliar.bairro.trim(),
+                    categoria: formAvaliar.categoria,
+                    faixa_preco: formAvaliar.faixa_preco,
+                    endereco: (doc && doc.endereco) || '',
+                    link_maps: (doc && doc.link_maps) || '',
+                    status: 'avaliado',
+                    prato_pedido: formAvaliar.prato_pedido.trim(),
+                    foto_prato: formAvaliar.foto_prato || '',
+                    nota_comida: Number(formAvaliar.nota_comida || 0),
+                    nota_atendimento: Number(formAvaliar.nota_atendimento || 0),
+                    nota_ambiente: Number(formAvaliar.nota_ambiente || 0),
+                    nota_custo: Number(formAvaliar.nota_custo || 0),
+                    nota: notaNum,
+                    nota_media: notaNum,
+                    veredito: formAvaliar.veredito || '',
+                    dica_proxima: formAvaliar.comentario.trim(),
+                    visitado_em: dataSalva,
+                    criado_em: doc ? doc.criado_em : agora,
+                    atualizado_em: agora
+                };
+                const ops = [{ col: 'lazer_restaurantes', id, data: payload }];
+                if (formAvaliar.contar_role) {
+                    const roleId = `rol_rst_${agora}`;
+                    const localRole = payload.bairro
+                        ? (cidadeUsuario ? `${payload.bairro}, ${cidadeUsuario}` : payload.bairro)
+                        : (cidadeUsuario || 'Local não informado');
+                    ops.push({
+                        col: 'lazer_roles',
+                        id: roleId,
+                        data: {
+                            id: roleId, titulo: `Restaurante: ${payload.nome}`, categoria: 'bar_restaurante',
+                            local: localRole, data: dataSalva, com_quem: '', status: 'feito',
+                            link: payload.link_maps || '', criado_em: agora, atualizado_em: agora
+                        }
+                    });
+                }
+                await CB.batchOps(ops, escopoPessoal);
+            } else if (origem === 'lazer_midia') {
+                const payload = {
+                    ...doc,
+                    status: 'concluido',
+                    nota: notaNum,
+                    veredito: formAvaliar.veredito || '',
+                    observacao: formAvaliar.comentario.trim(),
+                    concluido_em: dataSalva,
+                    autor_diretor: formAvaliar.autor_diretor.trim(),
+                    ano: formAvaliar.ano.trim(),
+                    genero: formAvaliar.genero.trim(),
+                    partidas: Number(formAvaliar.partidas || 0),
+                    atualizado_em: agora
+                };
+                await CB.saveDoc('lazer_midia', doc.id, payload, escopoPessoal);
+            } else {
+                const payload = {
+                    ...doc,
+                    status: 'feito',
+                    nota: notaNum,
+                    veredito: formAvaliar.veredito || '',
+                    observacao: formAvaliar.comentario.trim(),
+                    data: dataSalva,
+                    local: formAvaliar.local.trim(),
+                    com_quem: formAvaliar.com_quem.trim(),
+                    categoria: formAvaliar.categoria_role,
+                    atualizado_em: agora
+                };
+                await CB.saveDoc('lazer_roles', doc.id, payload, escopoPessoal);
+            }
+            mostrarToast(`Avaliação salva: ${formatarNotaBR(notaNum)} ★`);
+            setModalAvaliar(null);
+        }, 'Erro ao salvar avaliação.');
+    };
+
     const aceitarSorteado = async (it) => {
         if (!it) return;
         if (it.origem === 'lazer_midia') {
@@ -746,7 +1034,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 mostrarToast(`"${it.titulo}" agendado em Em andamento!`);
             }, 'Erro ao aceitar rolê.');
         } else {
-            abrirReviewRestaurante('avaliar_wishlist', it.raw);
+            abrirAvaliar('lazer_restaurantes', it.raw);
         }
     };
 
@@ -1541,7 +1829,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                                                 <button type="button" onClick={() => abrirModalMidia('editar', m)} className="lazer-btn min-h-[44px] px-3 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }} aria-label={`Editar ${m.titulo}`}>
                                                                     <Icon name="edit" className="w-4 h-4" />
                                                                 </button>
-                                                                <button type="button" onClick={() => avancarMidia(m, { status: 'concluido', concluido_em: hojeISO(), nota: m.nota || 5 }, `"${m.titulo}" concluído!`)} className="lazer-btn min-h-[44px] flex-1 px-3.5 text-xs" style={{ background: palette.ok, color: palette.okInk }}>
+                                                                <button type="button" onClick={() => abrirAvaliar('lazer_midia', m)} className="lazer-btn min-h-[44px] flex-1 px-3.5 text-xs" style={{ background: palette.ok, color: palette.okInk }}>
                                                                     Concluir
                                                                 </button>
                                                             </div>
@@ -1562,7 +1850,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                                         </div>
                                                         <button
                                                             type="button"
-                                                            onClick={() => executar(() => CB.saveDoc('lazer_roles', r.id, { ...r, status: 'feito', data: r.data || hojeISO(), atualizado_em: Date.now() }, escopoPessoal).then(() => mostrarToast('Rolê concluído!')), 'Erro.')}
+                                                            onClick={() => abrirAvaliar('lazer_roles', r)}
                                                             className="lazer-btn min-h-[44px] px-3.5 text-xs shrink-0"
                                                             style={{ background: palette.ok, color: palette.okInk }}
                                                         >
@@ -1839,11 +2127,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                                     )}
                                                     <button
                                                         type="button"
-                                                        onClick={() => {
-                                                            if (it.origem === 'lazer_restaurantes') abrirReviewRestaurante('avaliar_wishlist', it.raw);
-                                                            else if (it.origem === 'lazer_midia') avancarMidia(it.raw, { status: 'concluido', concluido_em: hojeISO(), nota: it.raw.nota || 5 }, `"${it.titulo}" concluído!`);
-                                                            else executar(() => CB.saveDoc('lazer_roles', it.id, { ...it.raw, status: 'feito', data: it.raw.data || hojeISO(), atualizado_em: Date.now() }, escopoPessoal).then(() => mostrarToast('Rolê concluído!')), 'Erro.');
-                                                        }}
+                                                        onClick={() => abrirAvaliar(it.origem, it.raw)}
                                                         className="lazer-btn min-h-[44px] flex-1 px-3.5 text-xs"
                                                         style={{ background: palette.ok, color: palette.okInk }}
                                                     >
@@ -1919,46 +2203,180 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                             </div>
                         )}
 
-                        {/* ==================== ABA 3: JÁ FIZ (PROVISÓRIA ATÉ PARTE 3) ==================== */}
+                        {/* ==================== ABA 3: JÁ FIZ ==================== */}
                         {abaAtiva === 'ja_fiz' && (
-                            <div className="space-y-4">
+                            <div className="space-y-5">
                                 <header className="flex flex-wrap items-center justify-between gap-2">
                                     <div>
                                         <p className="text-xs font-medium" style={{ color: palette.muted }}>Lazer & Social</p>
                                         <h1 className="lazer-title text-2xl sm:text-3xl mt-0.5">Já fiz</h1>
                                     </div>
-                                    <button type="button" onClick={() => abrirReviewRestaurante('avaliado')} className="lazer-btn min-h-[44px] px-4 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>
-                                        + Avaliar restaurante
+                                    <button type="button" onClick={() => abrirAvaliar('lazer_restaurantes', null)} className="lazer-btn min-h-[44px] px-4 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>
+                                        + Avaliar lugar
                                     </button>
                                 </header>
-                                {itensJaFiz.length === 0 ? (
+
+                                {/* Resumo do mês + Top do Mês */}
+                                <section className="lazer-card p-4 space-y-3">
+                                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                                        <h2 className="text-sm font-bold">Resumo do mês</h2>
+                                        <span className="text-xs font-semibold tabular-nums" style={{ color: palette.muted }}>
+                                            {resumoMesJaFiz.total} {resumoMesJaFiz.total === 1 ? 'registro' : 'registros'}
+                                            {resumoMesJaFiz.media > 0 ? ` · Média ${formatarNotaBR(resumoMesJaFiz.media)} ★` : ''}
+                                        </span>
+                                    </div>
+                                    <div className="flex flex-wrap gap-2 text-xs">
+                                        {FILTROS_CATEGORIA.filter((f) => f.id !== 'todos').map((f) => (
+                                            <span key={f.id} className="lazer-badge px-2.5 py-1 tabular-nums" style={{ background: palette.chipBg, color: palette.chipInk }}>
+                                                {f.label}: {resumoMesJaFiz.porCat[f.id] || 0}
+                                            </span>
+                                        ))}
+                                    </div>
+                                    {(resumoMesJaFiz.melhorObra || resumoMesJaFiz.melhorRest) && (
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-xs">
+                                            <div className="lazer-card-alt p-2.5 flex items-center justify-between gap-2">
+                                                <span className="font-semibold" style={{ color: palette.muted }}>Melhor do mês</span>
+                                                <span className="font-bold truncate">
+                                                    {resumoMesJaFiz.melhorObra ? `${resumoMesJaFiz.melhorObra.titulo} (${formatarNotaBR(resumoMesJaFiz.melhorObra.nota)}★)` : '—'}
+                                                </span>
+                                            </div>
+                                            <div className="lazer-card-alt p-2.5 flex items-center justify-between gap-2">
+                                                <span className="font-semibold" style={{ color: palette.muted }}>Melhor restaurante</span>
+                                                <span className="font-bold truncate">
+                                                    {resumoMesJaFiz.melhorRest ? `${resumoMesJaFiz.melhorRest.nome} (${formatarNotaBR(obterNotaUnificada('lazer_restaurantes', resumoMesJaFiz.melhorRest))}★)` : '—'}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    )}
+                                </section>
+
+                                {/* Filtros, busca e ordenação */}
+                                <div className="space-y-3">
+                                    <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Filtrar itens concluídos">
+                                        {FILTROS_CATEGORIA.map((f) => {
+                                            const ativo = filtroJaFiz === f.id;
+                                            return (
+                                                <button
+                                                    key={f.id}
+                                                    type="button"
+                                                    role="tab"
+                                                    aria-selected={ativo}
+                                                    onClick={() => setFiltroJaFiz(f.id)}
+                                                    className="lazer-chip min-h-[44px] px-4 text-xs whitespace-nowrap shrink-0"
+                                                    style={{
+                                                        background: ativo ? palette.accent : palette.chipBg,
+                                                        color: ativo ? palette.accentInk : palette.chipInk
+                                                    }}
+                                                >
+                                                    {f.label}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                    <div className="flex flex-col sm:flex-row gap-2">
+                                        <input
+                                            type="text"
+                                            value={buscaJaFiz}
+                                            onChange={(e) => setBuscaJaFiz(e.target.value)}
+                                            placeholder="Buscar nome, bairro, prato ou comentário…"
+                                            aria-label="Buscar em Já fiz"
+                                            className="flex-1 min-h-[44px] px-3.5 text-sm rounded-xl"
+                                        />
+                                        <div className="grid grid-cols-2 gap-1.5 shrink-0">
+                                            <button
+                                                type="button"
+                                                onClick={() => setOrdemJaFiz('data')}
+                                                className="lazer-btn min-h-[44px] px-3.5 text-xs"
+                                                style={{
+                                                    background: ordemJaFiz === 'data' ? palette.accent : palette.chipBg,
+                                                    color: ordemJaFiz === 'data' ? palette.accentInk : palette.chipInk
+                                                }}
+                                            >
+                                                Por data
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setOrdemJaFiz('nota')}
+                                                className="lazer-btn min-h-[44px] px-3.5 text-xs"
+                                                style={{
+                                                    background: ordemJaFiz === 'nota' ? palette.accent : palette.chipBg,
+                                                    color: ordemJaFiz === 'nota' ? palette.accentInk : palette.chipInk
+                                                }}
+                                            >
+                                                Por nota
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Lista Já fiz */}
+                                {jaFizFiltrados.length === 0 ? (
                                     <div className="lazer-card p-8 text-center space-y-2">
-                                        <p className="text-sm font-bold">Nenhum item concluído ainda</p>
-                                        <p className="text-xs" style={{ color: palette.muted }}>Quando terminar algo em Agora ou Quero, ele aparece aqui.</p>
+                                        <p className="text-sm font-bold">Nenhum registro encontrado</p>
+                                        <p className="text-xs" style={{ color: palette.muted }}>
+                                            {itensJaFiz.length === 0
+                                                ? 'Conclua e avalie itens em Agora ou Quero para montar seu histórico.'
+                                                : 'Tente mudar o filtro ou o termo de busca.'}
+                                        </p>
                                     </div>
                                 ) : (
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                        {itensJaFiz.map((it) => (
-                                            <article key={it.chave} className="lazer-card p-4 space-y-2">
-                                                <div className="flex items-start justify-between gap-2">
-                                                    <div className="min-w-0">
-                                                        <span className="lazer-badge px-2 py-0.5 text-[11px]" style={{ background: palette.chipBg, color: palette.chipInk }}>{CAT_LABEL[it.cat]}</span>
-                                                        <h3 className="text-base font-normal mt-1" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{it.titulo}</h3>
-                                                        <p className="text-xs" style={{ color: palette.muted }}>{it.sub}{it.data ? ` · ${formatarDataCurtaBR(it.data)}` : ''}</p>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                                        {jaFizFiltrados.map((it) => {
+                                            const verTxt = rotuloVeredito(it.veredito, it.cat);
+                                            const ehRest = it.origem === 'lazer_restaurantes';
+                                            const tem4Criterios = ehRest && (Number(it.raw.nota_comida || 0) > 0 || Number(it.raw.nota_atendimento || 0) > 0);
+                                            return (
+                                                <article key={it.chave} className="lazer-card p-4 flex flex-col justify-between gap-3">
+                                                    <div className="space-y-2.5">
+                                                        <div className="flex items-start gap-3">
+                                                            {it.capa_url ? (
+                                                                <img src={it.capa_url} alt={it.titulo} className="w-14 h-16 object-cover rounded-xl shrink-0 border" style={{ borderColor: palette.stroke }} />
+                                                            ) : (
+                                                                <MiniArte cat={it.cat} tamanho="w-12 h-14" />
+                                                            )}
+                                                            <div className="min-w-0 flex-1 space-y-1">
+                                                                <div className="flex items-start justify-between gap-2">
+                                                                    <h3 className="text-base font-normal leading-snug break-words" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{it.titulo}</h3>
+                                                                    {it.nota > 0 && (
+                                                                        <span className="lazer-badge px-2.5 py-0.5 text-xs tabular-nums shrink-0" style={{ background: palette.warn, color: '#141B2D' }}>
+                                                                            {formatarNotaBR(it.nota)} ★
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                                <p className="text-xs" style={{ color: palette.muted }}>
+                                                                    {CAT_LABEL[it.cat]} · {it.sub}{it.data ? ` · ${formatarDataCurtaBR(it.data)}` : ''}
+                                                                </p>
+                                                                {verTxt && (
+                                                                    <span className="lazer-badge px-2 py-0.5 text-[11px]" style={{ background: palette.chipBg, color: palette.chipInk }}>
+                                                                        {verTxt}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                        {ehRest && it.raw.prato_pedido && (
+                                                            <p className="text-xs font-semibold">Prato: {it.raw.prato_pedido}</p>
+                                                        )}
+                                                        {it.comentario && <p className="text-xs italic opacity-85">“{it.comentario}”</p>}
+                                                        {tem4Criterios && (
+                                                            <div className="lazer-card-alt p-2.5 grid grid-cols-2 gap-1 text-[11px] font-semibold tabular-nums">
+                                                                <span>Comida: {formatarNotaBR(it.raw.nota_comida)}★</span>
+                                                                <span>Atend.: {formatarNotaBR(it.raw.nota_atendimento)}★</span>
+                                                                <span>Ambiente: {formatarNotaBR(it.raw.nota_ambiente)}★</span>
+                                                                <span>Custo-ben.: {formatarNotaBR(it.raw.nota_custo)}★</span>
+                                                            </div>
+                                                        )}
                                                     </div>
-                                                    {it.nota > 0 && (
-                                                        <span className="lazer-badge px-2.5 py-1 text-xs tabular-nums" style={{ background: palette.warn, color: '#141B2D' }}>
-                                                            {Number(it.nota).toFixed(1).replace('.', ',')} ★
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                {it.comentario && <p className="text-xs opacity-85">{it.comentario}</p>}
-                                                <div className="flex gap-2 pt-2 border-t border-black/10">
-                                                    <button type="button" onClick={() => editarItem(it)} className="lazer-btn min-h-[44px] px-3.5 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>Editar</button>
-                                                    <button type="button" onClick={() => removerItem(it)} className="lazer-btn min-h-[44px] px-3.5 text-xs" style={{ background: palette.chipBg, color: palette.danger }}>Remover</button>
-                                                </div>
-                                            </article>
-                                        ))}
+                                                    <div className="flex gap-2 pt-2 border-t border-black/10">
+                                                        <button type="button" onClick={() => abrirAvaliar(it.origem, it.raw)} className="lazer-btn min-h-[44px] flex-1 px-3.5 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>
+                                                            Editar avaliação
+                                                        </button>
+                                                        <button type="button" onClick={() => removerItem(it)} className="lazer-btn min-h-[44px] min-w-[44px] flex items-center justify-center" style={{ background: palette.chipBg, color: palette.danger }} aria-label={`Remover ${it.titulo}`}>
+                                                            <Icon name="trash-2" className="w-4 h-4" />
+                                                        </button>
+                                                    </div>
+                                                </article>
+                                            );
+                                        })}
                                     </div>
                                 )}
                             </div>
@@ -2071,7 +2489,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                                             <Icon name="trash-2" className="w-4 h-4" />
                                                         </button>
                                                     </div>
-                                                    <button type="button" onClick={() => executar(() => CB.saveDoc('lazer_roles', r.id, { ...r, status: 'feito', data: r.data || hojeISO(), atualizado_em: Date.now() }, escopoPessoal).then(() => mostrarToast('Rolê concluído!')), 'Erro.')} className="lazer-btn min-h-[44px] w-full text-xs" style={{ background: palette.ok, color: palette.okInk }}>
+                                                    <button type="button" onClick={() => abrirAvaliar('lazer_roles', r)} className="lazer-btn min-h-[44px] w-full text-xs" style={{ background: palette.ok, color: palette.okInk }}>
                                                         Marcar como feito
                                                     </button>
                                                 </div>
@@ -2359,6 +2777,226 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                             <button type="button" onClick={() => setModalRole(null)} className="lazer-btn min-h-[44px] px-4 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>Cancelar</button>
                             <button type="submit" className="lazer-btn min-h-[44px] px-4 text-xs" style={{ background: palette.ok, color: palette.okInk }}>Salvar</button>
                         </div>
+                    </form>
+                </div>
+            )}
+
+            {modalAvaliar && (
+                <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto" onClick={() => setModalAvaliar(null)}>
+                    <form onSubmit={salvarAvaliacao} onClick={(e) => e.stopPropagation()} className="lazer-modal w-full max-w-md p-5 space-y-4 my-auto">
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                                <p className="text-xs font-medium" style={{ color: palette.muted }}>Registrar experiência</p>
+                                <h3 className="lazer-title text-xl truncate">Avaliar</h3>
+                            </div>
+                            <button type="button" onClick={() => setModalAvaliar(null)} className="min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0" aria-label="Fechar">
+                                <Icon name="x" className="w-5 h-5" />
+                            </button>
+                        </div>
+
+                        {modalAvaliar.novo ? (
+                            <input
+                                type="text"
+                                required
+                                placeholder="Nome do restaurante ou lugar…"
+                                value={formAvaliar.nome}
+                                onChange={(e) => setFormAvaliar((p) => ({ ...p, nome: e.target.value }))}
+                                className="w-full min-h-[46px] px-3.5 text-sm font-bold rounded-xl"
+                            />
+                        ) : (
+                            <div className="lazer-card-alt p-3 flex items-center gap-3">
+                                <MiniArte cat={modalAvaliar.origem === 'lazer_restaurantes' ? 'comer' : (modalAvaliar.origem === 'lazer_roles' ? 'ir' : categoriaDeMidia(modalAvaliar.doc.tipo))} />
+                                <div className="min-w-0">
+                                    <p className="text-lg font-normal leading-snug truncate" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
+                                        {modalAvaliar.doc.nome || modalAvaliar.doc.titulo}
+                                    </p>
+                                    <p className="text-xs truncate" style={{ color: palette.muted }}>
+                                        {modalAvaliar.origem === 'lazer_restaurantes'
+                                            ? `Comer · ${[modalAvaliar.doc.categoria, modalAvaliar.doc.bairro].filter(Boolean).join(', ') || 'Restaurante'}`
+                                            : modalAvaliar.origem === 'lazer_roles'
+                                                ? `Ir · ${modalAvaliar.doc.local || 'Passeio'}`
+                                                : `${CAT_LABEL[categoriaDeMidia(modalAvaliar.doc.tipo)]} · ${rotuloTipoMidia(modalAvaliar.doc.tipo)}`}
+                                    </p>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Nota com meia estrela (único campo obrigatório) */}
+                        <div className="lazer-card-alt p-3.5 space-y-2">
+                            <div className="flex items-baseline justify-between gap-2">
+                                <span className="text-sm font-bold">Sua nota *</span>
+                                <span className="text-lg font-bold tabular-nums">
+                                    {formAvaliar.nota > 0 ? `${formatarNotaBR(formAvaliar.nota)} de 5` : 'Escolha'}
+                                </span>
+                            </div>
+                            <EstrelasMeiaInput
+                                valor={formAvaliar.nota}
+                                onChange={(v) => { setFormAvaliar((p) => ({ ...p, nota: v })); setErroAvaliar(''); }}
+                                palette={palette}
+                                idPrefix="modal_main"
+                            />
+                            <p className="text-[11px]" style={{ color: palette.muted }}>Toque na metade esquerda ou direita de cada estrela.</p>
+                            {erroAvaliar && <p className="text-xs font-bold" role="alert" style={{ color: palette.danger }}>{erroAvaliar}</p>}
+                        </div>
+
+                        {/* Voltaria? / Faria de novo? */}
+                        <div className="space-y-2">
+                            <p className="text-sm font-bold">
+                                {(modalAvaliar.origem === 'lazer_restaurantes' || modalAvaliar.origem === 'lazer_roles') ? 'Voltaria?' : 'Faria de novo?'}
+                                <span className="text-xs font-normal ml-1" style={{ color: palette.muted }}>(opcional)</span>
+                            </p>
+                            <div className="grid grid-cols-3 gap-2" role="radiogroup">
+                                {[
+                                    ['voltaria', 'Sim'],
+                                    ['talvez', 'Talvez'],
+                                    ['nao_voltaria', 'Não']
+                                ].map(([val, lbl]) => {
+                                    const ativo = formAvaliar.veredito === val;
+                                    return (
+                                        <button
+                                            key={val}
+                                            type="button"
+                                            role="radio"
+                                            aria-checked={ativo}
+                                            onClick={() => setFormAvaliar((p) => ({ ...p, veredito: p.veredito === val ? '' : val }))}
+                                            className="lazer-btn min-h-[46px] text-sm"
+                                            style={{
+                                                background: ativo ? palette.accent : palette.chipBg,
+                                                color: ativo ? palette.accentInk : palette.chipInk
+                                            }}
+                                        >
+                                            {lbl}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        {/* Comentário opcional */}
+                        <div className="space-y-1.5">
+                            <label htmlFor="avaliar-comentario" className="text-sm font-bold block">
+                                Comentário <span className="text-xs font-normal" style={{ color: palette.muted }}>(opcional)</span>
+                            </label>
+                            <textarea
+                                id="avaliar-comentario"
+                                rows="3"
+                                value={formAvaliar.comentario}
+                                onChange={(e) => setFormAvaliar((p) => ({ ...p, comentario: e.target.value }))}
+                                placeholder="O que mais curtiu ou vale lembrar na próxima vez?"
+                                className="w-full p-3 text-sm rounded-xl resize-none"
+                            />
+                        </div>
+
+                        {/* Data opcional */}
+                        <div className="space-y-1">
+                            <label htmlFor="avaliar-data" className="text-xs font-bold block">Data (opcional)</label>
+                            <input
+                                id="avaliar-data"
+                                type="date"
+                                value={formAvaliar.data}
+                                onChange={(e) => setFormAvaliar((p) => ({ ...p, data: e.target.value }))}
+                                className="w-full min-h-[44px] px-3 text-sm rounded-xl"
+                            />
+                        </div>
+
+                        {/* Mais detalhes (recolhido por padrão) */}
+                        <div className="lazer-card-alt overflow-hidden">
+                            <button
+                                type="button"
+                                onClick={() => setDetalhesAvaliarAberto((v) => !v)}
+                                aria-expanded={detalhesAvaliarAberto}
+                                className="w-full min-h-[48px] px-3.5 flex items-center justify-between gap-2 text-left"
+                            >
+                                <div>
+                                    <p className="text-sm font-bold">Mais detalhes</p>
+                                    <p className="text-[11px]" style={{ color: palette.muted }}>
+                                        {modalAvaliar.origem === 'lazer_restaurantes'
+                                            ? '4 critérios, prato pedido, foto e bairro'
+                                            : modalAvaliar.origem === 'lazer_roles'
+                                                ? 'Local, companhia e categoria'
+                                                : 'Autor/diretor, ano e gênero'}
+                                    </p>
+                                </div>
+                                <Icon name={detalhesAvaliarAberto ? 'chevron-up' : 'chevron-down'} className="w-4 h-4 shrink-0" />
+                            </button>
+
+                            {detalhesAvaliarAberto && modalAvaliar.origem === 'lazer_restaurantes' && (
+                                <div className="px-3.5 pb-3.5 pt-2 border-t border-black/10 space-y-3 text-xs">
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <input type="text" placeholder="Bairro" value={formAvaliar.bairro} onChange={(e) => setFormAvaliar((p) => ({ ...p, bairro: e.target.value }))} className="min-h-[44px] px-3 rounded-xl" />
+                                        <select value={formAvaliar.categoria} onChange={(e) => setFormAvaliar((p) => ({ ...p, categoria: e.target.value }))} className="min-h-[44px] px-3 rounded-xl font-semibold">
+                                            {CATEGORIAS_RESTAURANTE.map((c) => <option key={c} value={c}>{c}</option>)}
+                                        </select>
+                                        <input type="text" placeholder="Prato pedido" value={formAvaliar.prato_pedido} onChange={(e) => setFormAvaliar((p) => ({ ...p, prato_pedido: e.target.value }))} className="min-h-[44px] px-3 rounded-xl" />
+                                        <select value={formAvaliar.faixa_preco} onChange={(e) => setFormAvaliar((p) => ({ ...p, faixa_preco: e.target.value }))} className="min-h-[44px] px-3 rounded-xl font-semibold">
+                                            <option value="$">$ (Econômico)</option>
+                                            <option value="$$">$$ (Médio)</option>
+                                            <option value="$$$">$$$ (Especial)</option>
+                                        </select>
+                                    </div>
+                                    <div className="space-y-2 pt-1">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="font-bold">4 critérios</span>
+                                            <button type="button" onClick={aplicarMedia4Criterios} className="min-h-[44px] px-2 text-[11px] font-bold underline">
+                                                Usar média na nota
+                                            </button>
+                                        </div>
+                                        {[
+                                            ['nota_comida', 'Comida'],
+                                            ['nota_atendimento', 'Atendimento'],
+                                            ['nota_ambiente', 'Ambiente'],
+                                            ['nota_custo', 'Custo-benefício']
+                                        ].map(([k, lbl]) => (
+                                            <div key={k} className="flex items-center justify-between gap-2">
+                                                <span className="font-semibold">{lbl}</span>
+                                                <EstrelasInput valor={formAvaliar[k]} onChange={(v) => setFormAvaliar((p) => ({ ...p, [k]: v }))} palette={palette} />
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <div className="flex items-center gap-3 flex-wrap">
+                                        <label className="lazer-btn min-h-[44px] px-3 cursor-pointer flex items-center gap-1.5" style={{ background: palette.secondary, color: palette.secondaryInk }}>
+                                            <Icon name="camera" className="w-4 h-4" />
+                                            <span>{formAvaliar.foto_prato ? 'Trocar foto' : 'Foto do prato'}</span>
+                                            <input type="file" accept="image/*" onChange={handleUploadFotoAvaliar} className="hidden" />
+                                        </label>
+                                        {formAvaliar.foto_prato && <img src={formAvaliar.foto_prato} alt="Preview" className="w-12 h-12 object-cover rounded border" style={{ borderColor: palette.stroke }} />}
+                                    </div>
+                                    <label className="flex items-center gap-2 font-semibold cursor-pointer min-h-[44px]">
+                                        <input type="checkbox" checked={formAvaliar.contar_role} onChange={(e) => setFormAvaliar((p) => ({ ...p, contar_role: e.target.checked }))} className="w-4 h-4" />
+                                        <span>Contar +1 na meta de rolês do mês</span>
+                                    </label>
+                                </div>
+                            )}
+
+                            {detalhesAvaliarAberto && modalAvaliar.origem === 'lazer_midia' && (
+                                <div className="px-3.5 pb-3.5 pt-2 border-t border-black/10 grid grid-cols-2 gap-2 text-xs">
+                                    <input type="text" placeholder="Autor / diretor" value={formAvaliar.autor_diretor} onChange={(e) => setFormAvaliar((p) => ({ ...p, autor_diretor: e.target.value }))} className="col-span-2 min-h-[44px] px-3 rounded-xl" />
+                                    <input type="text" placeholder="Ano" value={formAvaliar.ano} onChange={(e) => setFormAvaliar((p) => ({ ...p, ano: e.target.value }))} className="min-h-[44px] px-3 rounded-xl" />
+                                    <input type="text" placeholder="Gênero" value={formAvaliar.genero} onChange={(e) => setFormAvaliar((p) => ({ ...p, genero: e.target.value }))} className="min-h-[44px] px-3 rounded-xl" />
+                                    {modalAvaliar.doc && modalAvaliar.doc.tipo === 'jogo' && (
+                                        <input type="number" min="0" placeholder="Partidas" value={formAvaliar.partidas} onChange={(e) => setFormAvaliar((p) => ({ ...p, partidas: e.target.value }))} className="col-span-2 min-h-[44px] px-3 rounded-xl" />
+                                    )}
+                                </div>
+                            )}
+
+                            {detalhesAvaliarAberto && modalAvaliar.origem === 'lazer_roles' && (
+                                <div className="px-3.5 pb-3.5 pt-2 border-t border-black/10 grid grid-cols-2 gap-2 text-xs">
+                                    <input type="text" placeholder="Local" value={formAvaliar.local} onChange={(e) => setFormAvaliar((p) => ({ ...p, local: e.target.value }))} className="min-h-[44px] px-3 rounded-xl" />
+                                    <input type="text" placeholder="Com quem" value={formAvaliar.com_quem} onChange={(e) => setFormAvaliar((p) => ({ ...p, com_quem: e.target.value }))} className="min-h-[44px] px-3 rounded-xl" />
+                                    <select value={formAvaliar.categoria_role} onChange={(e) => setFormAvaliar((p) => ({ ...p, categoria_role: e.target.value }))} className="col-span-2 min-h-[44px] px-3 rounded-xl font-semibold">
+                                        {CATEGORIAS_ROLE.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                                    </select>
+                                </div>
+                            )}
+                        </div>
+
+                        <button
+                            type="submit"
+                            className="lazer-btn w-full min-h-[48px] text-sm font-bold"
+                            style={{ background: palette.accent, color: palette.accentInk }}
+                        >
+                            Salvar avaliação
+                        </button>
                     </form>
                 </div>
             )}
