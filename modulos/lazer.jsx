@@ -231,7 +231,6 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
     const [gameplayDias, setGameplayDias] = useState([]);
 
     const [configPronto, setConfigPronto] = useState(false);
-    const seedRef = useRef(false);
 
     // Panorama: controles rápidos & roleta
     const [humorLivre, setHumorLivre] = useState('casa'); // 'casa' | 'sair'
@@ -338,79 +337,40 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
         return () => unsubs.forEach((u) => u && u());
     }, [uid, escopoPessoal]);
 
-    // ==================== SEED INICIAL LEVE ====================
-    useEffect(() => {
-        if (!uid || !escopoPessoal || !configPronto) return;
-        if (configDoc.seed_aplicado || seedRef.current) return;
-        if (midias.length > 0 || contatos.length > 0 || roles.length > 0 || restaurantes.length > 0) return;
+    // ==================== LIMPEZA SEGURA DE EXEMPLOS ANTIGOS ====================
+    const ehSeedIntocado = (doc, col, logs) => {
+        if (!doc || !String(doc.id || '').includes('_seed_')) return false;
+        if (col === 'lazer_contatos') {
+            if (doc.atualizado_em) return false;
+            if ((doc.aniversario_mmdd || '').trim() || (doc.notas || '').trim()) return false;
+            if (!['Grupo da Galera', 'Família'].includes(doc.nome)) return false;
+            if ((logs || []).some((l) => l.contato_id === doc.id)) return false;
+            return true;
+        }
+        if (Number(doc.atualizado_em || 0) > Number(doc.criado_em || 0)) return false;
+        if (['concluido', 'avaliado', 'feito'].includes(doc.status)) return false;
+        return true;
+    };
 
-        seedRef.current = true;
-        const agora = Date.now();
-        const hoje = hojeISO();
-        const d10 = fmtLocal(new Date(Date.now() - 10 * 86400000));
-        const d4 = fmtLocal(new Date(Date.now() - 4 * 86400000));
+    const itensSeedIntocados = useMemo(() => {
+        const lista = [];
+        midias.forEach((d) => { if (ehSeedIntocado(d, 'lazer_midia', mensagensLog)) lista.push({ col: 'lazer_midia', id: d.id }); });
+        contatos.forEach((d) => { if (ehSeedIntocado(d, 'lazer_contatos', mensagensLog)) lista.push({ col: 'lazer_contatos', id: d.id }); });
+        roles.forEach((d) => { if (ehSeedIntocado(d, 'lazer_roles', mensagensLog)) lista.push({ col: 'lazer_roles', id: d.id }); });
+        restaurantes.forEach((d) => { if (ehSeedIntocado(d, 'lazer_restaurantes', mensagensLog)) lista.push({ col: 'lazer_restaurantes', id: d.id }); });
+        return lista;
+    }, [midias, contatos, roles, restaurantes, mensagensLog]);
 
-        const ops = [
-            {
-                col: 'lazer_midia', id: `mid_seed_1_${agora}`,
-                data: {
-                    id: `mid_seed_1_${agora}`, tipo: 'livro', titulo: 'O Hobbit', autor_diretor: 'J.R.R. Tolkien',
-                    capa_url: '', ano: '1937', genero: 'Fantasia', status: 'em_andamento',
-                    pagina_atual: 112, paginas_total: 320, temporada_atual: 1, episodio_atual: 1,
-                    nota: 0, concluido_em: '', observacao: '', criado_em: agora, atualizado_em: agora
-                }
-            },
-            {
-                col: 'lazer_midia', id: `mid_seed_2_${agora}`,
-                data: {
-                    id: `mid_seed_2_${agora}`, tipo: 'filme', titulo: 'Duna: Parte Dois', autor_diretor: 'Denis Villeneuve',
-                    capa_url: '', ano: '2024', genero: 'Ficção Científica', status: 'watchlist',
-                    pagina_atual: 0, paginas_total: 0, temporada_atual: 1, episodio_atual: 1,
-                    nota: 0, concluido_em: '', observacao: '', criado_em: agora + 1, atualizado_em: agora + 1
-                }
-            },
-            {
-                col: 'lazer_midia', id: `mid_seed_3_${agora}`,
-                data: {
-                    id: `mid_seed_3_${agora}`, tipo: 'serie', titulo: 'Severance (Ruptura)', autor_diretor: 'Dan Erickson',
-                    capa_url: '', ano: '2022', genero: 'Suspense', status: 'em_andamento',
-                    pagina_atual: 0, paginas_total: 0, temporada_atual: 2, episodio_atual: 3,
-                    nota: 0, concluido_em: '', observacao: '', criado_em: agora + 2, atualizado_em: agora + 2
-                }
-            },
-            {
-                col: 'lazer_contatos', id: `ctt_seed_1_${agora}`,
-                data: { id: `ctt_seed_1_${agora}`, nome: 'Grupo da Galera', grupo_relacao: 'Amigos', ultimo_contato: d10, aniversario_mmdd: '', notas: '', criado_em: agora }
-            },
-            {
-                col: 'lazer_contatos', id: `ctt_seed_2_${agora}`,
-                data: { id: `ctt_seed_2_${agora}`, nome: 'Família', grupo_relacao: 'Família', ultimo_contato: d4, aniversario_mmdd: '', notas: '', criado_em: agora + 1 }
-            },
-            {
-                col: 'lazer_roles', id: `rol_seed_1_${agora}`,
-                data: { id: `rol_seed_1_${agora}`, titulo: 'Pôr do sol no parque', categoria: 'parque_ar_livre', local: '', data: '', com_quem: '', status: 'wishlist', link: '', criado_em: agora, atualizado_em: agora }
-            },
-            {
-                col: 'lazer_roles', id: `rol_seed_2_${agora}`,
-                data: { id: `rol_seed_2_${agora}`, titulo: 'Bate-volta no fim de semana', categoria: 'bate_volta', local: '', data: '', com_quem: '', status: 'wishlist', link: '', criado_em: agora + 1, atualizado_em: agora + 1 }
-            },
-            {
-                col: 'lazer_restaurantes', id: `rst_seed_1_${agora}`,
-                data: {
-                    id: `rst_seed_1_${agora}`, nome: 'Restaurante Favorito', bairro: 'Centro', categoria: 'Churrasco / Carnes',
-                    faixa_preco: '$$$', endereco: '', link_maps: '', status: 'wishlist',
-                    prato_pedido: '', foto_prato: '', nota_comida: 0, nota_atendimento: 0, nota_ambiente: 0, nota_custo: 0, nota_media: 0,
-                    veredito: 'voltaria', dica_proxima: '', visitado_em: hoje, criado_em: agora, atualizado_em: agora
-                }
-            },
-            {
-                col: 'lazer_config', id: 'principal',
-                data: { ...configDoc, id: 'principal', seed_aplicado: true, metas: { ...METAS_PADRAO } }
-            }
-        ];
-
-        CB.batchOps(ops, escopoPessoal).catch((e) => console.warn('Seed lazer:', e));
-    }, [uid, escopoPessoal, configPronto, configDoc.seed_aplicado, midias.length, contatos.length, roles.length, restaurantes.length]);
+    const apagarExemplos = async () => {
+        const qtd = itensSeedIntocados.length;
+        if (!qtd) return;
+        if (!confirm(`Apagar ${qtd} item(ns) de exemplo ainda não editados? Itens que você criou ou editou serão mantidos.`)) return;
+        await executar(async () => {
+            const ops = itensSeedIntocados.map((it) => ({ type: 'delete', col: it.col, id: it.id }));
+            await CB.batchOps(ops, escopoPessoal);
+            mostrarToast(`${qtd} exemplo(s) removido(s)!`);
+        }, 'Erro ao apagar exemplos.');
+    };
 
     // ==================== MÉTRICAS & DERIVADOS ====================
     const mesAtualChave = chaveMesAtual();
@@ -640,7 +600,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
         const logId = `msg_${agora}_${Math.floor(Math.random() * 1000)}`;
         await executar(async () => {
             await CB.batchOps([
-                { col: 'lazer_contatos', id: c.id, data: { ...c, ultimo_contato: hoje } },
+                { col: 'lazer_contatos', id: c.id, data: { ...c, ultimo_contato: hoje, atualizado_em: agora } },
                 { col: 'lazer_mensagens_log', id: logId, data: { id: logId, contato_id: c.id, contato_nome: c.nome, data: hoje, criado_em: agora } }
             ], escopoPessoal);
             mostrarToast(`Mensagem registrada para ${c.nome}! (+1 na meta semanal)`);
@@ -656,12 +616,12 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 const id = `ctt_${agora}_${Math.floor(Math.random() * 1000)}`;
                 await CB.saveDoc('lazer_contatos', id, {
                     ...formContato, id, nome: formContato.nome.trim(),
-                    ultimo_contato: formContato.ultimo_contato || hojeISO(), criado_em: agora
+                    ultimo_contato: formContato.ultimo_contato || hojeISO(), criado_em: agora, atualizado_em: agora
                 }, escopoPessoal);
                 mostrarToast('Contato adicionado ao radar!');
             } else {
                 const orig = modalContato.dados;
-                await CB.saveDoc('lazer_contatos', orig.id, { ...orig, ...formContato, nome: formContato.nome.trim() }, escopoPessoal);
+                await CB.saveDoc('lazer_contatos', orig.id, { ...orig, ...formContato, nome: formContato.nome.trim(), atualizado_em: agora }, escopoPessoal);
                 mostrarToast('Contato atualizado!');
             }
             setModalContato(null);
@@ -985,6 +945,21 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                     </div>
                 ) : (
                     <>
+                        {itensSeedIntocados.length > 0 && (
+                            <div className="lazer-card-alt p-3.5 flex flex-wrap items-center justify-between gap-3">
+                                <p className="text-xs font-semibold">
+                                    Encontramos <strong>{itensSeedIntocados.length}</strong> item(ns) de exemplo ainda não editados.
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={apagarExemplos}
+                                    className="lazer-btn min-h-[44px] px-4 py-2 text-xs font-bold shrink-0"
+                                    style={{ background: palette.danger, color: palette.dangerInk }}
+                                >
+                                    Apagar exemplos
+                                </button>
+                            </div>
+                        )}
                         {/* BARRA DE METAS COMPACTA */}
                         <section className="lazer-card p-4">
                             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -1030,7 +1005,12 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                                 </div>
                                             ))}
                                             {contatosOrdenados.length === 0 && (
-                                                <p className="text-xs opacity-70">Nenhum contato no radar ainda.</p>
+                                                <div className="lazer-card-alt p-4 space-y-2 text-center">
+                                                    <p className="text-xs font-semibold opacity-80">Adicione amigos ou família para lembrar de mandar mensagem.</p>
+                                                    <button type="button" onClick={() => { setSubSocial('contatos'); setAbaAtiva('social'); }} className="lazer-btn min-h-[44px] px-4 py-2 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>
+                                                        Adicionar contato
+                                                    </button>
+                                                </div>
                                             )}
                                         </div>
 
@@ -1189,7 +1169,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                                    {midiasFiltradas.map((m) => {
+                                                    {midiasFiltradas.map((m) => {
                                         const pctLivro = m.tipo === 'livro' && Number(m.paginas_total) > 0
                                             ? Math.min(100, Math.round((Number(m.pagina_atual || 0) / Number(m.paginas_total)) * 100))
                                             : 0;
@@ -1261,6 +1241,15 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                             </div>
                                         );
                                     })}
+                                    {midiasFiltradas.length === 0 && (
+                                        <div className="col-span-full lazer-card p-8 text-center space-y-3">
+                                            <p className="text-sm font-bold">Nenhuma mídia por aqui ainda.</p>
+                                            <p className="text-xs opacity-75">Guarde filmes, séries ou livros que quer acompanhar ou já terminou.</p>
+                                            <button type="button" onClick={() => abrirModalMidia('criar', null, filtroMidiaTipo === 'todos' ? 'filme' : filtroMidiaTipo)} className="lazer-btn min-h-[44px] px-4 py-2 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>
+                                                Adicionar mídia
+                                            </button>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         )}
@@ -1315,6 +1304,15 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                                 </div>
                                             </div>
                                         ))}
+                                        {contatosOrdenados.length === 0 && (
+                                            <div className="col-span-full lazer-card p-8 text-center space-y-3">
+                                                <p className="text-sm font-bold">Seu radar de contatos está vazio.</p>
+                                                <p className="text-xs opacity-75">Cadastre amigos ou familiares para acompanhar há quanto tempo não conversam e aniversários.</p>
+                                                <button type="button" onClick={() => { setFormContato({ nome: '', grupo_relacao: 'Amigos', ultimo_contato: hojeISO(), aniversario_mmdd: '', notas: '' }); setModalContato({ modo: 'criar' }); }} className="lazer-btn min-h-[44px] px-4 py-2 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>
+                                                    Novo contato
+                                                </button>
+                                            </div>
+                                        )}
                                     </div>
                                 )}
 
@@ -1351,6 +1349,15 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                                     )}
                                                 </div>
                                             ))}
+                                            {roles.filter((r) => r.status === filtroRoleStatus).length === 0 && (
+                                                <div className="col-span-full lazer-card p-8 text-center space-y-3">
+                                                    <p className="text-sm font-bold">Nenhum rolê nesta lista ainda.</p>
+                                                    <p className="text-xs opacity-75">Guarde ideias de passeios, shows ou bate-voltas para fazer com a galera.</p>
+                                                    <button type="button" onClick={() => { setFormRole({ titulo: '', categoria: 'bar_restaurante', local: cidadeUsuario, data: '', com_quem: '', status: filtroRoleStatus, link: '' }); setModalRole({ modo: 'criar' }); }} className="lazer-btn min-h-[44px] px-4 py-2 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>
+                                                        Novo rolê
+                                                    </button>
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
                                 )}
@@ -1507,6 +1514,15 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                                 )}
                                             </div>
                                         ))}
+                                        {restaurantesFiltrados.length === 0 && (
+                                            <div className="col-span-full lazer-card p-8 text-center space-y-3">
+                                                <p className="text-sm font-bold">{subRest === 'wishlist' ? 'Nenhum lugar na lista para conhecer.' : 'Nenhuma avaliação registrada ainda.'}</p>
+                                                <p className="text-xs opacity-75">Adicione um restaurante manualmente ou use a aba Descobrir.</p>
+                                                <button type="button" onClick={() => abrirReviewRestaurante(subRest === 'wishlist' ? 'wishlist' : 'avaliado')} className="lazer-btn min-h-[44px] px-4 py-2 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>
+                                                    {subRest === 'wishlist' ? 'Adicionar à lista' : 'Registrar avaliação'}
+                                                </button>
+                                            </div>
+                                        )}
                                     </div>
                                 )}
                             </div>
