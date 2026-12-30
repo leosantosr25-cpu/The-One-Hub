@@ -6,6 +6,12 @@ const {
 } = window;
 
 // ==================== TEMAS & CONSTANTES ====================
+const ARTES_LAZER = {
+    comic: { lazer: 'art/lazer.jpg', social: 'art/social.jpg' },
+    aventura: { lazer: 'art/aventura/lazer.jpg', social: 'art/aventura/social.jpg' },
+    gumball: { lazer: 'art/gumball/lazer.jpg', social: 'art/gumball/social.jpg' }
+};
+
 const LAZER_THEMES = {
     comic: {
         isComic: true,
@@ -408,6 +414,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
     const modoLocal = CB.mode === 'local';
     const escopoPessoal = useMemo(() => (uid ? { escopo: 'pessoal', uid } : null), [uid]);
     const palette = LAZER_THEMES[temaAtivo] || LAZER_THEMES.padrao;
+    const arteTema = ARTES_LAZER[temaAtivo] || null;
 
     const [abaAtiva, setAbaAtiva] = useState(() => mapearAbaInicial(subAbaInicial && subAbaInicial.aba));
     const [gameplayAberto, setGameplayAberto] = useState(() => Boolean(subAbaInicial && subAbaInicial.aba === 'gameplay'));
@@ -1595,47 +1602,93 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                         {/* ==================== ABA 1: AGORA ==================== */}
                         {abaAtiva === 'agora' && (
                             <div className="space-y-5">
-                                <header className="flex flex-wrap items-end justify-between gap-3">
-                                    <div>
-                                        <p className="text-xs font-medium" style={{ color: palette.muted }}>
-                                            Lazer & Social{cidadeUsuario ? ` · ${cidadeUsuario}` : ''}
-                                            {configDoc.modo_pausa_ativo ? ' · Semana corrida ativa' : ''}
-                                        </p>
-                                        <h1 className="lazer-title text-2xl sm:text-3xl mt-0.5">O que fazer agora?</h1>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <button
-                                            type="button"
-                                            onClick={() => { setCidadeInput(configDoc.cidade || ''); setModalApisAberto(true); }}
-                                            className="lazer-btn min-h-[44px] px-3 text-xs flex items-center gap-1.5 md:hidden"
-                                            style={{ background: palette.chipBg, color: palette.chipInk }}
-                                            aria-label="Configurações e APIs"
-                                        >
-                                            <Icon name="key" className="w-4 h-4" />
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => salvarConfigParcial({ modo_pausa_ativo: !configDoc.modo_pausa_ativo, modo_pausa_desde: !configDoc.modo_pausa_ativo ? hojeISO() : '' }, configDoc.modo_pausa_ativo ? 'Modo Semana Corrida desativado.' : 'Modo Semana Corrida ativado.')}
-                                            className="lazer-btn min-h-[44px] px-3.5 text-xs flex items-center gap-1.5"
-                                            style={{ background: configDoc.modo_pausa_ativo ? palette.secondary : palette.chipBg, color: configDoc.modo_pausa_ativo ? palette.secondaryInk : palette.chipInk }}
-                                        >
-                                            <Icon name="plane" className="w-3.5 h-3.5" />
-                                            <span>{configDoc.modo_pausa_ativo ? 'Pausado' : 'Semana corrida'}</span>
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => { setFormMetas({ ...metas }); setModalMetasAberto(true); }}
-                                            className="lazer-btn min-h-[44px] px-3.5 text-xs flex items-center gap-1.5"
-                                            style={{ background: palette.accent, color: palette.accentInk }}
-                                        >
-                                            <Icon name="target" className="w-3.5 h-3.5" />
-                                            <span>Metas</span>
-                                        </button>
-                                    </div>
-                                </header>
+                                {arteTema && arteTema.lazer ? (
+                                    <header className="lazer-banner p-4 sm:p-5 flex items-center justify-between gap-3">
+                                        <div className="min-w-0 flex-1 space-y-2">
+                                            <div>
+                                                <span className="lazer-kicker">
+                                                    Lazer & Social{cidadeUsuario ? ` · ${cidadeUsuario}` : ''}
+                                                    {configDoc.modo_pausa_ativo ? ' · Pausado' : ''}
+                                                </span>
+                                                <h1 className="lazer-title text-2xl sm:text-3xl mt-1.5">O que fazer agora?</h1>
+                                            </div>
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => { setCidadeInput(configDoc.cidade || ''); setModalApisAberto(true); }}
+                                                    className="lazer-btn min-h-[44px] px-3 text-xs flex items-center gap-1.5 md:hidden"
+                                                    style={{ background: palette.chipBg, color: palette.chipInk }}
+                                                    aria-label="Configurações e APIs"
+                                                >
+                                                    <Icon name="key" className="w-4 h-4" />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => salvarConfigParcial({ modo_pausa_ativo: !configDoc.modo_pausa_ativo, modo_pausa_desde: !configDoc.modo_pausa_ativo ? hojeISO() : '' }, configDoc.modo_pausa_ativo ? 'Modo Semana Corrida desativado.' : 'Modo Semana Corrida ativado.')}
+                                                    className="lazer-btn min-h-[44px] px-3.5 text-xs flex items-center gap-1.5"
+                                                    style={{ background: configDoc.modo_pausa_ativo ? palette.secondary : palette.chipBg, color: configDoc.modo_pausa_ativo ? palette.secondaryInk : palette.chipInk }}
+                                                >
+                                                    <Icon name="plane" className="w-3.5 h-3.5" />
+                                                    <span>{configDoc.modo_pausa_ativo ? 'Pausado' : 'Semana corrida'}</span>
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => { setFormMetas({ ...metas }); setModalMetasAberto(true); }}
+                                                    className="lazer-btn min-h-[44px] px-3.5 text-xs flex items-center gap-1.5"
+                                                    style={{ background: palette.accent, color: palette.accentInk }}
+                                                >
+                                                    <Icon name="target" className="w-3.5 h-3.5" />
+                                                    <span>Metas</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div className="lazer-art-card w-20 h-20 sm:w-28 sm:h-28">
+                                            <img src={arteTema.lazer} alt="" width="112" height="112" className="w-full h-full object-cover" />
+                                        </div>
+                                    </header>
+                                ) : (
+                                    <header className="flex flex-wrap items-end justify-between gap-3">
+                                        <div>
+                                            <p className="text-xs font-medium" style={{ color: palette.muted }}>
+                                                Lazer & Social{cidadeUsuario ? ` · ${cidadeUsuario}` : ''}
+                                                {configDoc.modo_pausa_ativo ? ' · Semana corrida ativa' : ''}
+                                            </p>
+                                            <h1 className="lazer-title text-2xl sm:text-3xl mt-0.5">O que fazer agora?</h1>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => { setCidadeInput(configDoc.cidade || ''); setModalApisAberto(true); }}
+                                                className="lazer-btn min-h-[44px] px-3 text-xs flex items-center gap-1.5 md:hidden"
+                                                style={{ background: palette.chipBg, color: palette.chipInk }}
+                                                aria-label="Configurações e APIs"
+                                            >
+                                                <Icon name="key" className="w-4 h-4" />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => salvarConfigParcial({ modo_pausa_ativo: !configDoc.modo_pausa_ativo, modo_pausa_desde: !configDoc.modo_pausa_ativo ? hojeISO() : '' }, configDoc.modo_pausa_ativo ? 'Modo Semana Corrida desativado.' : 'Modo Semana Corrida ativado.')}
+                                                className="lazer-btn min-h-[44px] px-3.5 text-xs flex items-center gap-1.5"
+                                                style={{ background: configDoc.modo_pausa_ativo ? palette.secondary : palette.chipBg, color: configDoc.modo_pausa_ativo ? palette.secondaryInk : palette.chipInk }}
+                                            >
+                                                <Icon name="plane" className="w-3.5 h-3.5" />
+                                                <span>{configDoc.modo_pausa_ativo ? 'Pausado' : 'Semana corrida'}</span>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => { setFormMetas({ ...metas }); setModalMetasAberto(true); }}
+                                                className="lazer-btn min-h-[44px] px-3.5 text-xs flex items-center gap-1.5"
+                                                style={{ background: palette.accent, color: palette.accentInk }}
+                                            >
+                                                <Icon name="target" className="w-3.5 h-3.5" />
+                                                <span>Metas</span>
+                                            </button>
+                                        </div>
+                                    </header>
+                                )}
 
                                 {/* Filtro Em casa / Sair */}
-                                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl max-w-md" style={{ background: 'rgba(15,23,42,0.06)' }} role="tablist" aria-label="Onde você quer aproveitar">
+                                <div className="lazer-segment grid grid-cols-2 gap-1.5 max-w-md" role="tablist" aria-label="Onde você quer aproveitar">
                                     <button
                                         type="button"
                                         role="tab"
@@ -1668,10 +1721,9 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                     {/* Cartão sorteado */}
                                     <div className="lg:col-span-6">
                                         {itemSorteado ? (
-                                            <article
-                                                className="rounded-3xl p-5 space-y-4 shadow-md"
-                                                style={{ background: palette.ticketBg, color: palette.ticketInk }}
-                                            >
+                                            <article className="lazer-ticket p-5 space-y-4">
+                                                <div className="lazer-ticket-notch-l" aria-hidden="true" />
+                                                <div className="lazer-ticket-notch-r" aria-hidden="true" />
                                                 <div className="flex items-start justify-between gap-4">
                                                     <div className="min-w-0 flex-1 space-y-1.5">
                                                         <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold" style={{ background: 'rgba(255,255,255,0.14)', color: palette.ticketInk }}>
@@ -1680,12 +1732,12 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                                         <p className="text-xs font-medium pt-1" style={{ color: palette.ticketMuted }}>
                                                             {CAT_LABEL[itemSorteado.cat]} · {itemSorteado.sub}
                                                         </p>
-                                                        <h2 className="text-2xl sm:text-3xl font-bold leading-tight break-words" style={{ fontFamily: "Georgia, 'Times New Roman', serif", color: palette.ticketInk }}>
+                                                        <h2 className="lazer-item-title text-2xl sm:text-3xl leading-tight break-words" style={{ color: palette.ticketInk }}>
                                                             {itemSorteado.titulo}
                                                         </h2>
                                                     </div>
                                                     {itemSorteado.capa_url ? (
-                                                        <img src={itemSorteado.capa_url} alt={itemSorteado.titulo} className="w-16 h-20 object-cover rounded-xl shrink-0 border border-white/20" />
+                                                        <img src={itemSorteado.capa_url} alt={itemSorteado.titulo} width="64" height="80" className="w-16 h-20 object-cover rounded-xl shrink-0 border border-white/20" />
                                                     ) : (
                                                         <MiniArte cat={itemSorteado.cat} escuro={true} tamanho="w-16 h-20" />
                                                     )}
@@ -1703,7 +1755,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                                     )}
                                                 </div>
 
-                                                <div className="pt-3 border-t border-white/20 border-dashed grid grid-cols-2 gap-2.5">
+                                                <div className="lazer-ticket-perf pt-3.5 grid grid-cols-2 gap-2.5">
                                                     <button
                                                         type="button"
                                                         onClick={() => aceitarSorteado(itemSorteado)}
@@ -1787,7 +1839,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                                                 )}
                                                                 <div className="min-w-0 flex-1 space-y-1">
                                                                     <div className="flex items-start justify-between gap-2">
-                                                                        <h3 className="text-base font-normal leading-snug truncate" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{m.titulo}</h3>
+                                                                        <h3 className="lazer-item-title text-base leading-snug truncate">{m.titulo}</h3>
                                                                         <span className="text-xs font-medium shrink-0" style={{ color: palette.muted }}>{rotuloTipoMidia(m.tipo)}</span>
                                                                     </div>
                                                                     {m.tipo === 'livro' && (
@@ -1849,7 +1901,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                                         <div className="flex items-center gap-3 min-w-0">
                                                             <MiniArte cat="ir" />
                                                             <div className="min-w-0">
-                                                                <h3 className="text-base font-normal leading-snug truncate" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{r.titulo}</h3>
+                                                                <h3 className="lazer-item-title text-base leading-snug truncate">{r.titulo}</h3>
                                                                 <p className="text-xs font-medium truncate" style={{ color: palette.muted }}>
                                                                     Agendado {r.data ? `· ${formatarDataCurtaBR(r.data)}` : ''} {r.local ? `· ${r.local}` : ''}
                                                                 </p>
@@ -1922,7 +1974,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                                 <div className="space-y-1.5">
                                                     <label className="text-xs font-bold block">O que está jogando agora?</label>
                                                     <div className="flex gap-2">
-                                                        <input type="text" value={jogoInput} onChange={(e) => setJogoInput(e.target.value)} placeholder="Ex.: Xadrez, Zelda…" className="flex-1 min-h-[44px] px-3 text-sm rounded-xl" />
+                                                        <input id="gameplay-jogo-atual" name="jogoAtual" type="text" value={jogoInput} onChange={(e) => setJogoInput(e.target.value)} placeholder="Ex.: Xadrez, Zelda…" className="flex-1 min-h-[44px] px-3 text-sm rounded-xl" />
                                                         <button type="button" onClick={() => salvarConfigParcial({ jogo_atual: jogoInput.trim() }, 'Jogo atual salvo!')} className="lazer-btn min-h-[44px] px-4 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>
                                                             Salvar
                                                         </button>
@@ -1991,6 +2043,8 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                 <form onSubmit={adicionarRapido} className="lazer-card p-3.5 space-y-3">
                                     <div className="flex flex-col sm:flex-row gap-2">
                                         <input
+                                            id="quero-rapido-nome"
+                                            name="rapidoNome"
                                             type="text"
                                             value={rapidoNome}
                                             onChange={(e) => setRapidoNome(e.target.value)}
@@ -2000,6 +2054,8 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                         />
                                         <div className="flex gap-2">
                                             <select
+                                                id="quero-rapido-tipo"
+                                                name="rapidoTipo"
                                                 value={rapidoTipo}
                                                 onChange={(e) => setRapidoTipo(e.target.value)}
                                                 aria-label="Tipo do item"
@@ -2046,19 +2102,19 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
 
                                     {opcionaisAberto && (
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-black/10 text-xs">
-                                            <input type="text" value={rapidoIndicado} onChange={(e) => setRapidoIndicado(e.target.value)} placeholder="Quem indicou? (opcional)" className="min-h-[44px] px-3 rounded-xl" />
-                                            <select value={rapidoPrioridade} onChange={(e) => setRapidoPrioridade(e.target.value)} className="min-h-[44px] px-3 rounded-xl font-semibold">
+                                            <input id="quero-opt-indicado" name="rapidoIndicado" type="text" value={rapidoIndicado} onChange={(e) => setRapidoIndicado(e.target.value)} placeholder="Quem indicou? (opcional)" className="min-h-[44px] px-3 rounded-xl" />
+                                            <select id="quero-opt-prioridade" name="rapidoPrioridade" value={rapidoPrioridade} onChange={(e) => setRapidoPrioridade(e.target.value)} className="min-h-[44px] px-3 rounded-xl font-semibold">
                                                 {PRIORIDADES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
                                             </select>
                                             {(rapidoTipo === 'restaurante' || rapidoTipo === 'role') && (
-                                                <input type="text" value={rapidoLocal} onChange={(e) => setRapidoLocal(e.target.value)} placeholder={rapidoTipo === 'restaurante' ? 'Bairro (opcional)' : 'Local / bairro (opcional)'} className="min-h-[44px] px-3 rounded-xl" />
+                                                <input id="quero-opt-local" name="rapidoLocal" type="text" value={rapidoLocal} onChange={(e) => setRapidoLocal(e.target.value)} placeholder={rapidoTipo === 'restaurante' ? 'Bairro (opcional)' : 'Local / bairro (opcional)'} className="min-h-[44px] px-3 rounded-xl" />
                                             )}
                                             {rapidoTipo === 'restaurante' && (
-                                                <select value={rapidoCatRest} onChange={(e) => setRapidoCatRest(e.target.value)} className="min-h-[44px] px-3 rounded-xl font-semibold">
+                                                <select id="quero-opt-catrest" name="rapidoCatRest" value={rapidoCatRest} onChange={(e) => setRapidoCatRest(e.target.value)} className="min-h-[44px] px-3 rounded-xl font-semibold">
                                                     {CATEGORIAS_RESTAURANTE.map((c) => <option key={c} value={c}>{c}</option>)}
                                                 </select>
                                             )}
-                                            <input type="text" value={rapidoObs} onChange={(e) => setRapidoObs(e.target.value)} placeholder="Observação rápida (opcional)" className="sm:col-span-2 min-h-[44px] px-3 rounded-xl" />
+                                            <input id="quero-opt-obs" name="rapidoObs" type="text" value={rapidoObs} onChange={(e) => setRapidoObs(e.target.value)} placeholder="Observação rápida (opcional)" className="sm:col-span-2 min-h-[44px] px-3 rounded-xl" />
                                         </div>
                                     )}
                                 </form>
@@ -2108,7 +2164,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                                     )}
                                                     <div className="min-w-0 flex-1 space-y-1">
                                                         <div className="flex items-start justify-between gap-2">
-                                                            <h3 className="text-base font-normal leading-snug break-words" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{it.titulo}</h3>
+                                                            <h3 className="lazer-item-title text-base leading-snug break-words">{it.titulo}</h3>
                                                             <span className="lazer-badge px-2.5 py-0.5 text-[11px] shrink-0" style={{ background: palette.chipBg, color: palette.chipInk }}>
                                                                 {CAT_LABEL[it.cat]}
                                                             </span>
@@ -2286,6 +2342,8 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                     </div>
                                     <div className="flex flex-col sm:flex-row gap-2">
                                         <input
+                                            id="jafiz-busca"
+                                            name="buscaJaFiz"
                                             type="text"
                                             value={buscaJaFiz}
                                             onChange={(e) => setBuscaJaFiz(e.target.value)}
@@ -2293,7 +2351,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                             aria-label="Buscar em Já fiz"
                                             className="flex-1 min-h-[44px] px-3.5 text-sm rounded-xl"
                                         />
-                                        <div className="grid grid-cols-2 gap-1.5 shrink-0">
+                                        <div className="lazer-segment grid grid-cols-2 gap-1.5 shrink-0">
                                             <button
                                                 type="button"
                                                 onClick={() => setOrdemJaFiz('data')}
@@ -2347,7 +2405,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                                             )}
                                                             <div className="min-w-0 flex-1 space-y-1">
                                                                 <div className="flex items-start justify-between gap-2">
-                                                                    <h3 className="text-base font-normal leading-snug break-words" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{it.titulo}</h3>
+                                                                    <h3 className="lazer-item-title text-base leading-snug break-words">{it.titulo}</h3>
                                                                     {it.nota > 0 && (
                                                                         <span className="lazer-badge px-2.5 py-0.5 text-xs tabular-nums shrink-0" style={{ background: palette.warn, color: '#141B2D' }}>
                                                                             {formatarNotaBR(it.nota)} ★
@@ -2396,20 +2454,42 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                         {/* ==================== ABA 4: GALERA ==================== */}
                         {abaAtiva === 'galera' && (
                             <div className="space-y-5">
-                                <header className="flex flex-wrap items-center justify-between gap-2">
-                                    <div>
-                                        <p className="text-xs font-medium" style={{ color: palette.muted }}>Lazer & Social</p>
-                                        <h1 className="lazer-title text-2xl sm:text-3xl mt-0.5">Galera</h1>
-                                    </div>
-                                    <div className="flex gap-2">
-                                        <button type="button" onClick={() => { setFormContato({ nome: '', grupo_relacao: 'Amigos', ultimo_contato: hojeISO(), aniversario_mmdd: '', notas: '' }); setModalContato({ modo: 'criar' }); }} className="lazer-btn min-h-[44px] px-3.5 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>
-                                            + Contato
-                                        </button>
-                                        <button type="button" onClick={() => { setFormRole({ titulo: '', categoria: 'bar_restaurante', local: cidadeUsuario, data: '', com_quem: '', status: 'agendado', link: '', indicado_por: '', prioridade: '', observacao: '' }); setModalRole({ modo: 'criar' }); }} className="lazer-btn min-h-[44px] px-3.5 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>
-                                            + Rolê
-                                        </button>
-                                    </div>
-                                </header>
+                                {arteTema && arteTema.social ? (
+                                    <header className="lazer-banner p-4 sm:p-5 flex items-center justify-between gap-3">
+                                        <div className="min-w-0 flex-1 space-y-2">
+                                            <div>
+                                                <span className="lazer-kicker">Lazer & Social · {metricas.msgsSemana}/{metas.mensagens_semana} msgs</span>
+                                                <h1 className="lazer-title text-2xl sm:text-3xl mt-1.5">Galera</h1>
+                                            </div>
+                                            <div className="flex gap-2 flex-wrap">
+                                                <button type="button" onClick={() => { setFormContato({ nome: '', grupo_relacao: 'Amigos', ultimo_contato: hojeISO(), aniversario_mmdd: '', notas: '' }); setModalContato({ modo: 'criar' }); }} className="lazer-btn min-h-[44px] px-3.5 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>
+                                                    + Contato
+                                                </button>
+                                                <button type="button" onClick={() => { setFormRole({ titulo: '', categoria: 'bar_restaurante', local: cidadeUsuario, data: '', com_quem: '', status: 'agendado', link: '', indicado_por: '', prioridade: '', observacao: '' }); setModalRole({ modo: 'criar' }); }} className="lazer-btn min-h-[44px] px-3.5 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>
+                                                    + Rolê
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div className="lazer-art-card w-20 h-20 sm:w-28 sm:h-28">
+                                            <img src={arteTema.social} alt="" width="112" height="112" loading="lazy" className="w-full h-full object-cover" />
+                                        </div>
+                                    </header>
+                                ) : (
+                                    <header className="flex flex-wrap items-center justify-between gap-2">
+                                        <div>
+                                            <p className="text-xs font-medium" style={{ color: palette.muted }}>Lazer & Social</p>
+                                            <h1 className="lazer-title text-2xl sm:text-3xl mt-0.5">Galera</h1>
+                                        </div>
+                                        <div className="flex gap-2">
+                                            <button type="button" onClick={() => { setFormContato({ nome: '', grupo_relacao: 'Amigos', ultimo_contato: hojeISO(), aniversario_mmdd: '', notas: '' }); setModalContato({ modo: 'criar' }); }} className="lazer-btn min-h-[44px] px-3.5 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>
+                                                + Contato
+                                            </button>
+                                            <button type="button" onClick={() => { setFormRole({ titulo: '', categoria: 'bar_restaurante', local: cidadeUsuario, data: '', com_quem: '', status: 'agendado', link: '', indicado_por: '', prioridade: '', observacao: '' }); setModalRole({ modo: 'criar' }); }} className="lazer-btn min-h-[44px] px-3.5 text-xs" style={{ background: palette.chipBg, color: palette.chipInk }}>
+                                                + Rolê
+                                            </button>
+                                        </div>
+                                    </header>
+                                )}
 
                                 {/* Aniversários próximos */}
                                 {aniversariosProximos.length > 0 && (
@@ -2491,7 +2571,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                                             <span className="lazer-badge px-2 py-0.5 text-[11px]" style={{ background: palette.chipBg, color: palette.chipInk }}>
                                                                 {(CATEGORIAS_ROLE.find((c) => c.id === r.categoria) || {}).label || 'Rolê'}
                                                             </span>
-                                                            <h3 className="text-base font-normal mt-1" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{r.titulo}</h3>
+                                                            <h3 className="lazer-item-title text-base mt-1">{r.titulo}</h3>
                                                             <p className="text-xs" style={{ color: palette.muted }}>
                                                                 {[r.local || cidadeUsuario || 'Local não informado', r.data ? formatarDataCurtaBR(r.data) : '', r.com_quem ? `com ${r.com_quem}` : ''].filter(Boolean).join(' · ')}
                                                             </p>
@@ -2541,16 +2621,14 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
             </main>
 
             {/* Mobile Bottom Nav */}
-            <nav className="fixed bottom-3 left-3 right-3 neu-mobile-nav rounded-[24px] py-1.5 px-2 z-30 md:hidden" aria-label="Navegação Lazer e Social">
+            <nav className="lazer-bottom-nav fixed bottom-3 left-3 right-3 z-30 md:hidden" aria-label="Navegação Lazer e Social">
                 <div className="grid grid-cols-4 gap-1">
                     {abasNav.map((a) => (
                         <button
                             key={a.id}
                             type="button"
                             onClick={() => setAbaAtiva(a.id)}
-                            className={`min-h-[48px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-xs font-semibold relative transition ${
-                                abaAtiva === a.id ? 'neu-nav-active font-bold' : 'text-slate-600'
-                            }`}
+                            className={`lazer-bottom-tab ${abaAtiva === a.id ? 'ativo' : ''}`}
                             aria-current={abaAtiva === a.id ? 'page' : undefined}
                         >
                             <Icon name={a.icon} className="w-5 h-5" />
@@ -2818,7 +2896,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                             <div className="lazer-card-alt p-3 flex items-center gap-3">
                                 <MiniArte cat={modalAvaliar.origem === 'lazer_restaurantes' ? 'comer' : (modalAvaliar.origem === 'lazer_roles' ? 'ir' : categoriaDeMidia(modalAvaliar.doc.tipo))} />
                                 <div className="min-w-0">
-                                    <p className="text-lg font-normal leading-snug truncate" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
+                                    <p className="lazer-item-title text-lg leading-snug truncate">
                                         {modalAvaliar.doc.nome || modalAvaliar.doc.titulo}
                                     </p>
                                     <p className="text-xs truncate" style={{ color: palette.muted }}>
