@@ -773,7 +773,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 raw: x
             }));
         const rl = roles
-            .filter((x) => x.status === 'feito')
+            .filter((x) => x.status === 'feito' && !String(x.id || '').startsWith('rol_rst_'))
             .map((x) => ({
                 chave: `lazer_roles:${x.id}`, origem: 'lazer_roles', id: x.id,
                 cat: 'ir', titulo: x.titulo || '',
@@ -884,7 +884,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 : (doc && doc.data);
         setFormAvaliar({
             nota: notaExistente,
-            veredito: (doc && doc.veredito) || '',
+            veredito: jaAvaliado ? ((doc && doc.veredito) || '') : '',
             comentario: origem === 'lazer_restaurantes'
                 ? ((doc && (doc.dica_proxima || doc.observacao)) || '')
                 : ((doc && doc.observacao) || ''),
@@ -895,10 +895,10 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
             faixa_preco: (doc && doc.faixa_preco) || '$$',
             prato_pedido: (doc && doc.prato_pedido) || '',
             foto_prato: (doc && doc.foto_prato) || '',
-            nota_comida: Number((doc && doc.nota_comida) || 5),
-            nota_atendimento: Number((doc && doc.nota_atendimento) || 5),
-            nota_ambiente: Number((doc && doc.nota_ambiente) || 4),
-            nota_custo: Number((doc && doc.nota_custo) || 4),
+            nota_comida: Number((doc && doc.nota_comida) || 0),
+            nota_atendimento: Number((doc && doc.nota_atendimento) || 0),
+            nota_ambiente: Number((doc && doc.nota_ambiente) || 0),
+            nota_custo: Number((doc && doc.nota_custo) || 0),
             contar_role: origem === 'lazer_restaurantes' && !jaAvaliado,
             autor_diretor: (doc && doc.autor_diretor) || '',
             ano: (doc && doc.ano) || '',
@@ -923,7 +923,14 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
     };
 
     const aplicarMedia4Criterios = () => {
-        const raw = (Number(formAvaliar.nota_comida) + Number(formAvaliar.nota_atendimento) + Number(formAvaliar.nota_ambiente) + Number(formAvaliar.nota_custo)) / 4;
+        const vals = [formAvaliar.nota_comida, formAvaliar.nota_atendimento, formAvaliar.nota_ambiente, formAvaliar.nota_custo]
+            .map((v) => Number(v || 0))
+            .filter((v) => v > 0);
+        if (!vals.length) {
+            setErroAvaliar('Preencha ao menos um dos 4 critérios para calcular a média.');
+            return;
+        }
+        const raw = vals.reduce((a, b) => a + b, 0) / vals.length;
         const arred = Math.max(0.5, Math.min(5, Math.round(raw * 2) / 2));
         setFormAvaliar((p) => ({ ...p, nota: arred }));
         setErroAvaliar('');
@@ -1070,7 +1077,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                     faixa_preco: '$$', endereco: '', link_maps: '', status: 'wishlist',
                     prato_pedido: '', foto_prato: '',
                     nota_comida: 0, nota_atendimento: 0, nota_ambiente: 0, nota_custo: 0, nota_media: 0,
-                    veredito: 'voltaria', dica_proxima: '', visitado_em: '',
+                    veredito: '', dica_proxima: '', visitado_em: '',
                     ...extras, criado_em: agora, atualizado_em: agora
                 }, escopoPessoal);
             } else if (rapidoTipo === 'role') {
@@ -2234,18 +2241,22 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                     </div>
                                     {(resumoMesJaFiz.melhorObra || resumoMesJaFiz.melhorRest) && (
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-xs">
-                                            <div className="lazer-card-alt p-2.5 flex items-center justify-between gap-2">
-                                                <span className="font-semibold" style={{ color: palette.muted }}>Melhor do mês</span>
-                                                <span className="font-bold truncate">
-                                                    {resumoMesJaFiz.melhorObra ? `${resumoMesJaFiz.melhorObra.titulo} (${formatarNotaBR(resumoMesJaFiz.melhorObra.nota)}★)` : '—'}
-                                                </span>
-                                            </div>
-                                            <div className="lazer-card-alt p-2.5 flex items-center justify-between gap-2">
-                                                <span className="font-semibold" style={{ color: palette.muted }}>Melhor restaurante</span>
-                                                <span className="font-bold truncate">
-                                                    {resumoMesJaFiz.melhorRest ? `${resumoMesJaFiz.melhorRest.nome} (${formatarNotaBR(obterNotaUnificada('lazer_restaurantes', resumoMesJaFiz.melhorRest))}★)` : '—'}
-                                                </span>
-                                            </div>
+                                            {resumoMesJaFiz.melhorObra && (
+                                                <div className="lazer-card-alt p-2.5 flex items-center justify-between gap-2">
+                                                    <span className="font-semibold" style={{ color: palette.muted }}>Melhor obra do mês</span>
+                                                    <span className="font-bold truncate">
+                                                        {`${resumoMesJaFiz.melhorObra.titulo} (${formatarNotaBR(resumoMesJaFiz.melhorObra.nota)}★)`}
+                                                    </span>
+                                                </div>
+                                            )}
+                                            {resumoMesJaFiz.melhorRest && (
+                                                <div className="lazer-card-alt p-2.5 flex items-center justify-between gap-2">
+                                                    <span className="font-semibold" style={{ color: palette.muted }}>Melhor restaurante</span>
+                                                    <span className="font-bold truncate">
+                                                        {`${resumoMesJaFiz.melhorRest.nome} (${formatarNotaBR(obterNotaUnificada('lazer_restaurantes', resumoMesJaFiz.melhorRest))}★)`}
+                                                    </span>
+                                                </div>
+                                            )}
                                         </div>
                                     )}
                                 </section>
