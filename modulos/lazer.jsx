@@ -163,6 +163,99 @@ const PRIORIDADE_LABEL = { alta: 'Prioridade alta', media: 'Prioridade média', 
 const CAT_LABEL = { assistir: 'Assistir', ler: 'Ler', comer: 'Comer', ir: 'Ir', jogar: 'Jogar' };
 const MESES_PT = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 
+const TIPOS_AVALIAR_NOVO = [
+    { id: 'filme', label: 'Filme', origem: 'lazer_midia' },
+    { id: 'serie', label: 'Série', origem: 'lazer_midia' },
+    { id: 'livro', label: 'Livro', origem: 'lazer_midia' },
+    { id: 'jogo', label: 'Jogo', origem: 'lazer_midia' },
+    { id: 'restaurante', label: 'Restaurante', origem: 'lazer_restaurantes' },
+    { id: 'role', label: 'Rolê', origem: 'lazer_roles' }
+];
+
+const CRITERIOS_POR_TIPO = {
+    restaurante: [
+        ['nota_comida', 'Comida'],
+        ['nota_atendimento', 'Atendimento'],
+        ['nota_ambiente', 'Ambiente'],
+        ['nota_custo', 'Custo-benefício']
+    ],
+    filme: [
+        ['historia', 'História / roteiro'],
+        ['atuacao', 'Atuação / personagens'],
+        ['visual', 'Visual / fotografia'],
+        ['ritmo', 'Ritmo / envolvimento']
+    ],
+    serie: [
+        ['historia', 'História / roteiro'],
+        ['atuacao', 'Atuação / personagens'],
+        ['visual', 'Visual / fotografia'],
+        ['ritmo', 'Ritmo / envolvimento']
+    ],
+    livro: [
+        ['historia', 'História / conteúdo'],
+        ['escrita', 'Escrita / estilo'],
+        ['ritmo', 'Fluidez / ritmo'],
+        ['impacto', 'Impacto / reflexão']
+    ],
+    jogo: [
+        ['jogabilidade', 'Jogabilidade'],
+        ['diversao', 'Diversão / replay'],
+        ['visual_som', 'Visual e som'],
+        ['historia', 'História / desafio']
+    ],
+    role: [
+        ['ambiente', 'Clima / ambiente'],
+        ['companhia', 'Companhia / vibe'],
+        ['organizacao', 'Local / acesso'],
+        ['custo', 'Custo-benefício']
+    ]
+};
+
+function parseCustoPorPessoa(raw) {
+    if (raw === null || raw === undefined) return { ok: true, valor: null };
+    const txt = String(raw).replace(/R\$\s*/gi, '').trim();
+    if (!txt) return { ok: true, valor: null };
+    let norm = txt;
+    if (norm.includes(',') && norm.includes('.')) {
+        norm = norm.replace(/\./g, '').replace(',', '.');
+    } else if (norm.includes(',')) {
+        norm = norm.replace(',', '.');
+    }
+    const n = Number(norm);
+    if (!Number.isFinite(n) || n < 0) return { ok: false, valor: null };
+    return { ok: true, valor: Math.round(n * 100) / 100 };
+}
+
+function temCustoValido(v) {
+    return v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) && Number(v) >= 0;
+}
+
+function formatarReaisBR(v) {
+    return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+function formatarInputCusto(v) {
+    return temCustoValido(v) ? Number(v).toFixed(2).replace('.', ',') : '';
+}
+
+function perguntaRepetir(tipo) {
+    if (tipo === 'restaurante' || tipo === 'role') return 'Voltaria?';
+    if (tipo === 'filme' || tipo === 'serie') return 'Assistiria de novo?';
+    if (tipo === 'livro') return 'Leria de novo?';
+    if (tipo === 'jogo') return 'Jogaria de novo?';
+    return 'Faria de novo?';
+}
+
+function obterCriteriosDoDoc(origem, doc) {
+    if (!doc) return [];
+    const tipo = origem === 'lazer_restaurantes' ? 'restaurante' : (origem === 'lazer_roles' ? 'role' : (doc.tipo || 'filme'));
+    const defs = CRITERIOS_POR_TIPO[tipo] || CRITERIOS_POR_TIPO.filme;
+    const fonte = origem === 'lazer_restaurantes' ? doc : (doc.criterios || {});
+    return defs
+        .map(([k, label]) => ({ key: k, label, valor: Number(fonte[k] || 0) }))
+        .filter((c) => c.valor > 0);
+}
+
 // ==================== HELPERS DE DATA & CLASSIFICAÇÃO ====================
 function parseISOData(iso) {
     if (!iso) return null;
@@ -313,26 +406,53 @@ function obterNotaUnificada(origem, doc) {
     return Number(doc.nota || 0);
 }
 
-function rotuloVeredito(veredito, cat) {
-    const lugar = cat === 'comer' || cat === 'ir';
-    if (veredito === 'voltaria') return lugar ? 'Voltaria' : 'Faria de novo';
+function rotuloVeredito(veredito, tipoOuCat) {
+    if (tipoOuCat === 'restaurante' || tipoOuCat === 'role' || tipoOuCat === 'comer' || tipoOuCat === 'ir') {
+        if (veredito === 'voltaria') return 'Voltaria';
+        if (veredito === 'talvez') return 'Talvez';
+        if (veredito === 'nao_voltaria') return 'Não voltaria';
+        return '';
+    }
+    if (tipoOuCat === 'filme' || tipoOuCat === 'serie' || tipoOuCat === 'assistir') {
+        if (veredito === 'voltaria') return 'Assistiria de novo';
+        if (veredito === 'talvez') return 'Talvez';
+        if (veredito === 'nao_voltaria') return 'Não assistiria';
+        return '';
+    }
+    if (tipoOuCat === 'livro' || tipoOuCat === 'ler') {
+        if (veredito === 'voltaria') return 'Leria de novo';
+        if (veredito === 'talvez') return 'Talvez';
+        if (veredito === 'nao_voltaria') return 'Não leria de novo';
+        return '';
+    }
+    if (tipoOuCat === 'jogo' || tipoOuCat === 'jogar') {
+        if (veredito === 'voltaria') return 'Jogaria de novo';
+        if (veredito === 'talvez') return 'Talvez';
+        if (veredito === 'nao_voltaria') return 'Não jogaria de novo';
+        return '';
+    }
+    if (veredito === 'voltaria') return 'Faria de novo';
     if (veredito === 'talvez') return 'Talvez';
-    if (veredito === 'nao_voltaria') return lugar ? 'Não voltaria' : 'Não faria de novo';
+    if (veredito === 'nao_voltaria') return 'Não faria de novo';
     return '';
 }
 
-function EstrelasMeiaInput({ valor, onChange, palette, idPrefix = 'star' }) {
+function EstrelasMeiaInput({ valor, onChange, palette, idPrefix = 'star', compacto = false }) {
     const atual = Number(valor || 0);
     const pathD = 'M12 2.4l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.3l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.4z';
+    const boxCls = compacto
+        ? 'relative w-9 h-9 min-w-[36px] min-h-[36px] flex items-center justify-center shrink-0'
+        : 'relative w-12 h-12 min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0';
+    const svgSize = compacto ? 24 : 34;
     return (
-        <div className="flex items-center justify-between gap-1" role="group" aria-label="Nota de 0,5 a 5 estrelas em passos de meia estrela">
+        <div className={`flex items-center ${compacto ? 'gap-0' : 'justify-between gap-1'}`} role="group" aria-label="Nota de 0,5 a 5 estrelas em passos de meia estrela">
             {[1, 2, 3, 4, 5].map((i) => {
                 const cheia = atual >= i;
                 const meia = !cheia && atual >= i - 0.5;
                 const gradId = `${idPrefix}_half_${i}`;
                 return (
-                    <div key={i} className="relative w-12 h-12 min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0">
-                        <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true">
+                    <div key={i} className={boxCls}>
+                        <svg width={svgSize} height={svgSize} viewBox="0 0 24 24" aria-hidden="true">
                             {meia && (
                                 <defs>
                                     <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="0">
@@ -418,9 +538,10 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
 
     const [abaAtiva, setAbaAtiva] = useState(() => mapearAbaInicial(subAbaInicial && subAbaInicial.aba));
     const [gameplayAberto, setGameplayAberto] = useState(() => Boolean(subAbaInicial && subAbaInicial.aba === 'gameplay'));
-    const [metasAbertas, setMetasAbertas] = useState(false);
     const [descobrirAberto, setDescobrirAberto] = useState(false);
     const [opcionaisAberto, setOpcionaisAberto] = useState(false);
+    const [modalRegistrarMsg, setModalRegistrarMsg] = useState(false);
+    const [msgAvulsaNome, setMsgAvulsaNome] = useState('');
 
     useEffect(() => {
         if (subAbaInicial && subAbaInicial.aba) {
@@ -495,6 +616,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
         status: 'avaliado', prato_pedido: '', foto_prato: '',
         nota_comida: 5, nota_atendimento: 5, nota_ambiente: 4, nota_custo: 4,
         veredito: 'voltaria', dica_proxima: '', visitado_em: hojeISO(), contar_role: true,
+        custo_por_pessoa: '',
         indicado_por: '', prioridade: '', observacao: ''
     });
     const [buscaLugarRest, setBuscaLugarRest] = useState('');
@@ -511,11 +633,14 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
     const [detalhesAvaliarAberto, setDetalhesAvaliarAberto] = useState(false);
     const [erroAvaliar, setErroAvaliar] = useState('');
     const [formAvaliar, setFormAvaliar] = useState({
+        tipoNovo: 'filme',
         nota: 0, veredito: '', comentario: '', data: hojeISO(),
+        custo_por_pessoa: '',
+        criterios: {},
         // restaurante
         nome: '', bairro: '', categoria: 'Outro', faixa_preco: '$$',
         prato_pedido: '', foto_prato: '',
-        nota_comida: 5, nota_atendimento: 5, nota_ambiente: 4, nota_custo: 4,
+        nota_comida: 0, nota_atendimento: 0, nota_ambiente: 0, nota_custo: 0,
         contar_role: false,
         // mídia / jogo
         autor_diretor: '', ano: '', genero: '', partidas: 0,
@@ -757,11 +882,13 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
             .filter((x) => x.status === 'concluido')
             .map((x) => ({
                 chave: `lazer_midia:${x.id}`, origem: 'lazer_midia', id: x.id,
-                cat: categoriaDeMidia(x.tipo), titulo: x.titulo || '',
+                cat: categoriaDeMidia(x.tipo), tipoAvaliar: x.tipo || 'filme', titulo: x.titulo || '',
                 sub: [rotuloTipoMidia(x.tipo), x.genero, x.ano].filter(Boolean).join(' · '),
                 nota: obterNotaUnificada('lazer_midia', x),
                 veredito: x.veredito || '',
                 data: x.concluido_em || '',
+                custo_por_pessoa: temCustoValido(x.custo_por_pessoa) ? Number(x.custo_por_pessoa) : null,
+                criteriosAvaliados: obterCriteriosDoDoc('lazer_midia', x),
                 comentario: x.observacao || '',
                 capa_url: x.capa_url || '',
                 raw: x
@@ -770,11 +897,13 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
             .filter((x) => x.status === 'avaliado')
             .map((x) => ({
                 chave: `lazer_restaurantes:${x.id}`, origem: 'lazer_restaurantes', id: x.id,
-                cat: 'comer', titulo: x.nome || '',
-                sub: [x.categoria, x.bairro || cidadeUsuario].filter(Boolean).join(', ') || 'Restaurante',
+                cat: 'comer', tipoAvaliar: 'restaurante', titulo: x.nome || '',
+                sub: [x.categoria, x.bairro || cidadeUsuario, x.faixa_preco].filter(Boolean).join(', ') || 'Restaurante',
                 nota: obterNotaUnificada('lazer_restaurantes', x),
                 veredito: x.veredito || '',
                 data: x.visitado_em || '',
+                custo_por_pessoa: temCustoValido(x.custo_por_pessoa) ? Number(x.custo_por_pessoa) : null,
+                criteriosAvaliados: obterCriteriosDoDoc('lazer_restaurantes', x),
                 comentario: x.dica_proxima || x.observacao || '',
                 capa_url: x.foto_prato || '',
                 raw: x
@@ -783,11 +912,13 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
             .filter((x) => x.status === 'feito' && !String(x.id || '').startsWith('rol_rst_'))
             .map((x) => ({
                 chave: `lazer_roles:${x.id}`, origem: 'lazer_roles', id: x.id,
-                cat: 'ir', titulo: x.titulo || '',
+                cat: 'ir', tipoAvaliar: 'role', titulo: x.titulo || '',
                 sub: [x.local, x.com_quem ? `com ${x.com_quem}` : ''].filter(Boolean).join(' · ') || 'Passeio',
                 nota: obterNotaUnificada('lazer_roles', x),
                 veredito: x.veredito || '',
                 data: x.data || '',
+                custo_por_pessoa: temCustoValido(x.custo_por_pessoa) ? Number(x.custo_por_pessoa) : null,
+                criteriosAvaliados: obterCriteriosDoDoc('lazer_roles', x),
                 comentario: x.observacao || '',
                 capa_url: '',
                 raw: x
@@ -816,6 +947,8 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
         const media = comNota.length > 0
             ? comNota.reduce((s, it) => s + it.nota, 0) / comNota.length
             : 0;
+        const comCusto = doMes.filter((it) => it.custo_por_pessoa !== null);
+        const totalCustoMes = comCusto.reduce((s, it) => s + it.custo_por_pessoa, 0);
         const porCat = { assistir: 0, ler: 0, comer: 0, ir: 0, jogar: 0 };
         doMes.forEach((it) => { if (porCat[it.cat] !== undefined) porCat[it.cat] += 1; });
         const melhorObra = midias
@@ -824,7 +957,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
         const melhorRest = restaurantes
             .filter((r) => r.status === 'avaliado' && obterNotaUnificada('lazer_restaurantes', r) > 0)
             .sort((a, b) => obterNotaUnificada('lazer_restaurantes', b) - obterNotaUnificada('lazer_restaurantes', a))[0] || null;
-        return { total: doMes.length, media, porCat, melhorObra, melhorRest };
+        return { total: doMes.length, media, totalCustoMes, qtdComCustoMes: comCusto.length, porCat, melhorObra, melhorRest };
     }, [itensJaFiz, mesAtualChave, midias, restaurantes]);
 
     // ==================== AÇÕES CONFIG & METAS ====================
@@ -878,44 +1011,71 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
     };
 
     // ==================== MODAL UNIFICADO DE AVALIAÇÃO ====================
-    const abrirAvaliar = (origem, doc = null) => {
+    const abrirAvaliarNova = (tipoInicial = 'filme') => {
         setErroAvaliar('');
         setDetalhesAvaliarAberto(false);
-        const novo = !doc;
-        const jaAvaliado = doc && ['concluido', 'avaliado', 'feito'].includes(doc.status);
-        const notaExistente = doc ? obterNotaUnificada(origem, doc) : 0;
-        const dataExistente = origem === 'lazer_restaurantes'
-            ? (doc && doc.visitado_em)
-            : origem === 'lazer_midia'
-                ? (doc && doc.concluido_em)
-                : (doc && doc.data);
+        const meta = TIPOS_AVALIAR_NOVO.find((t) => t.id === tipoInicial) || TIPOS_AVALIAR_NOVO[0];
         setFormAvaliar({
-            nota: notaExistente,
-            veredito: jaAvaliado ? ((doc && doc.veredito) || '') : '',
-            comentario: origem === 'lazer_restaurantes'
-                ? ((doc && (doc.dica_proxima || doc.observacao)) || '')
-                : ((doc && doc.observacao) || ''),
-            data: dataExistente || hojeISO(),
-            nome: (doc && (doc.nome || doc.titulo)) || '',
-            bairro: (doc && doc.bairro) || '',
-            categoria: (doc && doc.categoria) || 'Outro',
-            faixa_preco: (doc && doc.faixa_preco) || '$$',
-            prato_pedido: (doc && doc.prato_pedido) || '',
-            foto_prato: (doc && doc.foto_prato) || '',
-            nota_comida: Number((doc && doc.nota_comida) || 0),
-            nota_atendimento: Number((doc && doc.nota_atendimento) || 0),
-            nota_ambiente: Number((doc && doc.nota_ambiente) || 0),
-            nota_custo: Number((doc && doc.nota_custo) || 0),
-            contar_role: origem === 'lazer_restaurantes' && !jaAvaliado,
-            autor_diretor: (doc && doc.autor_diretor) || '',
-            ano: (doc && doc.ano) || '',
-            genero: (doc && doc.genero) || '',
-            partidas: Number((doc && doc.partidas) || 0),
-            local: (doc && doc.local) || '',
-            com_quem: (doc && doc.com_quem) || '',
-            categoria_role: (doc && doc.categoria) || 'bar_restaurante'
+            tipoNovo: meta.id,
+            nota: 0, veredito: '', comentario: '', data: hojeISO(),
+            custo_por_pessoa: '',
+            criterios: {},
+            nome: '', bairro: '', categoria: 'Outro', faixa_preco: '$$',
+            prato_pedido: '', foto_prato: '',
+            nota_comida: 0, nota_atendimento: 0, nota_ambiente: 0, nota_custo: 0,
+            contar_role: meta.id === 'restaurante',
+            autor_diretor: '', ano: '', genero: '', partidas: 0,
+            local: cidadeUsuario || '', com_quem: '', categoria_role: 'bar_restaurante'
         });
-        setModalAvaliar({ origem, doc, novo });
+        setModalAvaliar({ origem: meta.origem, doc: null, novo: true });
+    };
+
+    const abrirAvaliar = (origem, doc = null) => {
+        if (!doc) {
+            const tipoPadrao = origem === 'lazer_restaurantes' ? 'restaurante' : (origem === 'lazer_roles' ? 'role' : 'filme');
+            abrirAvaliarNova(tipoPadrao);
+            return;
+        }
+        setErroAvaliar('');
+        setDetalhesAvaliarAberto(false);
+        const jaAvaliado = ['concluido', 'avaliado', 'feito'].includes(doc.status);
+        const notaExistente = obterNotaUnificada(origem, doc);
+        const dataExistente = origem === 'lazer_restaurantes'
+            ? doc.visitado_em
+            : origem === 'lazer_midia'
+                ? doc.concluido_em
+                : doc.data;
+        const tipoExistente = origem === 'lazer_restaurantes' ? 'restaurante' : (origem === 'lazer_roles' ? 'role' : (doc.tipo || 'filme'));
+        setFormAvaliar({
+            tipoNovo: tipoExistente,
+            nota: notaExistente,
+            veredito: jaAvaliado ? (doc.veredito || '') : '',
+            comentario: origem === 'lazer_restaurantes'
+                ? (doc.dica_proxima || doc.observacao || '')
+                : (doc.observacao || ''),
+            data: dataExistente || hojeISO(),
+            custo_por_pessoa: formatarInputCusto(doc.custo_por_pessoa),
+            criterios: { ...(doc.criterios || {}) },
+            nome: doc.nome || doc.titulo || '',
+            bairro: doc.bairro || '',
+            categoria: doc.categoria || 'Outro',
+            faixa_preco: doc.faixa_preco || '$$',
+            prato_pedido: doc.prato_pedido || '',
+            foto_prato: doc.foto_prato || '',
+            nota_comida: Number(doc.nota_comida || 0),
+            nota_atendimento: Number(doc.nota_atendimento || 0),
+            nota_ambiente: Number(doc.nota_ambiente || 0),
+            nota_custo: Number(doc.nota_custo || 0),
+            contar_role: origem === 'lazer_restaurantes' && !jaAvaliado,
+            autor_diretor: doc.autor_diretor || '',
+            ano: doc.ano || '',
+            genero: doc.genero || '',
+            partidas: Number(doc.partidas || 0),
+            local: doc.local || '',
+            com_quem: doc.com_quem || '',
+            categoria_role: doc.categoria || 'bar_restaurante'
+        });
+        setModalAvaliar({ origem, doc, novo: false });
     };
 
     const handleUploadFotoAvaliar = async (e) => {
@@ -929,12 +1089,22 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
         }
     };
 
+    const obterTipoAvaliarAtual = () => {
+        if (!modalAvaliar) return 'filme';
+        if (modalAvaliar.novo) return formAvaliar.tipoNovo || 'filme';
+        if (modalAvaliar.origem === 'lazer_restaurantes') return 'restaurante';
+        if (modalAvaliar.origem === 'lazer_roles') return 'role';
+        return (modalAvaliar.doc && modalAvaliar.doc.tipo) || 'filme';
+    };
+
     const aplicarMedia4Criterios = () => {
-        const vals = [formAvaliar.nota_comida, formAvaliar.nota_atendimento, formAvaliar.nota_ambiente, formAvaliar.nota_custo]
-            .map((v) => Number(v || 0))
+        const tipoAtual = obterTipoAvaliarAtual();
+        const defs = CRITERIOS_POR_TIPO[tipoAtual] || CRITERIOS_POR_TIPO.filme;
+        const vals = defs
+            .map(([k]) => tipoAtual === 'restaurante' ? Number(formAvaliar[k] || 0) : Number((formAvaliar.criterios && formAvaliar.criterios[k]) || 0))
             .filter((v) => v > 0);
         if (!vals.length) {
-            setErroAvaliar('Preencha ao menos um dos 4 critérios para calcular a média.');
+            setErroAvaliar('Preencha ao menos um critério para calcular a média.');
             return;
         }
         const raw = vals.reduce((a, b) => a + b, 0) / vals.length;
@@ -952,15 +1122,31 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
             return;
         }
         if (modalAvaliar.novo && !formAvaliar.nome.trim()) {
-            setErroAvaliar('Informe o nome do lugar ou item.');
+            setErroAvaliar('Informe o nome do item.');
             return;
         }
+        const custoParsed = parseCustoPorPessoa(formAvaliar.custo_por_pessoa);
+        if (!custoParsed.ok) {
+            setErroAvaliar('Custo por pessoa inválido. Use apenas números (ex.: 45,50) ou deixe em branco.');
+            return;
+        }
+        const custoValor = custoParsed.valor;
         const agora = Date.now();
-        const { origem, doc } = modalAvaliar;
+        const { doc, novo } = modalAvaliar;
+        const tipoAtual = obterTipoAvaliarAtual();
+        const origemSalvar = tipoAtual === 'restaurante' ? 'lazer_restaurantes' : (tipoAtual === 'role' ? 'lazer_roles' : 'lazer_midia');
         const dataSalva = formAvaliar.data || hojeISO();
 
+        const criteriosLimpos = {};
+        if (tipoAtual !== 'restaurante') {
+            (CRITERIOS_POR_TIPO[tipoAtual] || []).forEach(([k]) => {
+                const v = Number((formAvaliar.criterios && formAvaliar.criterios[k]) || 0);
+                if (v > 0) criteriosLimpos[k] = v;
+            });
+        }
+
         await executar(async () => {
-            if (origem === 'lazer_restaurantes') {
+            if (origemSalvar === 'lazer_restaurantes') {
                 const id = doc ? doc.id : `rst_${agora}_${Math.floor(Math.random() * 1000)}`;
                 const payload = {
                     ...(doc || {}),
@@ -980,6 +1166,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                     nota_custo: Number(formAvaliar.nota_custo || 0),
                     nota: notaNum,
                     nota_media: notaNum,
+                    custo_por_pessoa: custoValor,
                     veredito: formAvaliar.veredito || '',
                     dica_proxima: formAvaliar.comentario.trim(),
                     visitado_em: dataSalva,
@@ -1003,37 +1190,56 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                     });
                 }
                 await CB.batchOps(ops, escopoPessoal);
-            } else if (origem === 'lazer_midia') {
+            } else if (origemSalvar === 'lazer_midia') {
+                const id = doc ? doc.id : `mid_${agora}_${Math.floor(Math.random() * 1000)}`;
                 const payload = {
-                    ...doc,
+                    ...(doc || {}),
+                    id,
+                    tipo: tipoAtual,
+                    titulo: (doc ? doc.titulo : formAvaliar.nome).trim(),
+                    capa_url: (doc && doc.capa_url) || '',
+                    pagina_atual: Number((doc && doc.pagina_atual) || 0),
+                    paginas_total: Number((doc && doc.paginas_total) || 0),
+                    temporada_atual: Number((doc && doc.temporada_atual) || 1),
+                    episodio_atual: Number((doc && doc.episodio_atual) || 1),
                     status: 'concluido',
                     nota: notaNum,
                     veredito: formAvaliar.veredito || '',
                     observacao: formAvaliar.comentario.trim(),
+                    custo_por_pessoa: custoValor,
+                    criterios: criteriosLimpos,
                     concluido_em: dataSalva,
                     autor_diretor: formAvaliar.autor_diretor.trim(),
                     ano: formAvaliar.ano.trim(),
                     genero: formAvaliar.genero.trim(),
                     partidas: Number(formAvaliar.partidas || 0),
+                    criado_em: doc ? doc.criado_em : agora,
                     atualizado_em: agora
                 };
-                await CB.saveDoc('lazer_midia', doc.id, payload, escopoPessoal);
+                await CB.saveDoc('lazer_midia', id, payload, escopoPessoal);
             } else {
+                const id = doc ? doc.id : `rol_${agora}_${Math.floor(Math.random() * 1000)}`;
                 const payload = {
-                    ...doc,
+                    ...(doc || {}),
+                    id,
+                    titulo: (doc ? doc.titulo : formAvaliar.nome).trim(),
                     status: 'feito',
                     nota: notaNum,
                     veredito: formAvaliar.veredito || '',
                     observacao: formAvaliar.comentario.trim(),
+                    custo_por_pessoa: custoValor,
+                    criterios: criteriosLimpos,
                     data: dataSalva,
                     local: formAvaliar.local.trim(),
                     com_quem: formAvaliar.com_quem.trim(),
                     categoria: formAvaliar.categoria_role,
+                    link: (doc && doc.link) || '',
+                    criado_em: doc ? doc.criado_em : agora,
                     atualizado_em: agora
                 };
-                await CB.saveDoc('lazer_roles', doc.id, payload, escopoPessoal);
+                await CB.saveDoc('lazer_roles', id, payload, escopoPessoal);
             }
-            mostrarToast(`Avaliação salva: ${formatarNotaBR(notaNum)} ★`);
+            mostrarToast(`${novo ? 'Salvo em Já fiz' : 'Avaliação salva'}: ${formatarNotaBR(notaNum)} ★`);
             setModalAvaliar(null);
         }, 'Erro ao salvar avaliação.');
     };
@@ -1286,6 +1492,20 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
         }, 'Erro ao registrar mensagem.');
     };
 
+    const registrarMensagemAvulsa = async (e) => {
+        e.preventDefault();
+        const nome = msgAvulsaNome.trim() || 'Contato';
+        const hoje = hojeISO();
+        const agora = Date.now();
+        const logId = `msg_${agora}_${Math.floor(Math.random() * 1000)}`;
+        await executar(async () => {
+            await CB.saveDoc('lazer_mensagens_log', logId, { id: logId, contato_id: '', contato_nome: nome, data: hoje, criado_em: agora }, escopoPessoal);
+            setMsgAvulsaNome('');
+            setModalRegistrarMsg(false);
+            mostrarToast(`Mensagem registrada (${nome})! (+1 na meta semanal)`);
+        }, 'Erro ao registrar mensagem.');
+    };
+
     const salvarContato = async (e) => {
         e.preventDefault();
         if (!formContato.nome.trim()) return;
@@ -1340,6 +1560,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 status: 'avaliado', prato_pedido: '', foto_prato: '',
                 nota_comida: 5, nota_atendimento: 5, nota_ambiente: 4, nota_custo: 4,
                 veredito: 'voltaria', dica_proxima: '', visitado_em: hojeISO(), contar_role: true,
+                custo_por_pessoa: formatarInputCusto(item.custo_por_pessoa),
                 indicado_por: item.indicado_por || '', prioridade: item.prioridade || '', observacao: item.observacao || ''
             });
             setModalRest({ modo: 'editar', dados: item });
@@ -1352,6 +1573,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 nota_ambiente: Number(item.nota_ambiente || 4), nota_custo: Number(item.nota_custo || 4),
                 veredito: item.veredito || 'voltaria', dica_proxima: item.dica_proxima || '',
                 visitado_em: item.visitado_em || hojeISO(), contar_role: false,
+                custo_por_pessoa: formatarInputCusto(item.custo_por_pessoa),
                 indicado_por: item.indicado_por || '', prioridade: item.prioridade || '', observacao: item.observacao || ''
             });
             setModalRest({ modo: 'editar', dados: item });
@@ -1361,6 +1583,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 status: modo === 'wishlist' ? 'wishlist' : 'avaliado', prato_pedido: '', foto_prato: '',
                 nota_comida: 5, nota_atendimento: 5, nota_ambiente: 4, nota_custo: 4,
                 veredito: 'voltaria', dica_proxima: '', visitado_em: hojeISO(), contar_role: modo !== 'wishlist',
+                custo_por_pessoa: '',
                 indicado_por: '', prioridade: '', observacao: ''
             });
             setModalRest({ modo: 'criar', dados: null });
@@ -1381,6 +1604,11 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
     const salvarModalRest = async (e) => {
         e.preventDefault();
         if (!formRest.nome.trim()) return;
+        const custoParsed = parseCustoPorPessoa(formRest.custo_por_pessoa);
+        if (!custoParsed.ok) {
+            mostrarToast('Custo por pessoa inválido. Use números (ex.: 45,50) ou deixe em branco.', 'erro');
+            return;
+        }
         const agora = Date.now();
         const media = formRest.status === 'avaliado'
             ? Number(((Number(formRest.nota_comida) + Number(formRest.nota_atendimento) + Number(formRest.nota_ambiente) + Number(formRest.nota_custo)) / 4).toFixed(1))
@@ -1405,6 +1633,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 nota_ambiente: Number(formRest.nota_ambiente || 0),
                 nota_custo: Number(formRest.nota_custo || 0),
                 nota_media: media,
+                custo_por_pessoa: custoParsed.valor,
                 veredito: formRest.veredito,
                 dica_proxima: formRest.dica_proxima.trim(),
                 visitado_em: formRest.visitado_em || hojeISO(),
@@ -1687,6 +1916,45 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                     </header>
                                 )}
 
+                                {/* Resumo compacto de metas (sempre visível) */}
+                                <section className="lazer-card p-3.5 space-y-3" aria-label="Metas da semana e do mês">
+                                    <div className="flex flex-wrap items-center justify-between gap-2.5">
+                                        <div className="min-w-0 flex-1 space-y-1">
+                                            <div className="flex items-baseline gap-2 flex-wrap">
+                                                <span className="text-xs font-bold">Mensagens da semana</span>
+                                                <span className="text-sm font-extrabold tabular-nums" style={{ color: metricas.msgsSemana >= metas.mensagens_semana ? palette.ok : 'inherit' }}>
+                                                    {metricas.msgsSemana}/{metas.mensagens_semana}
+                                                </span>
+                                            </div>
+                                            <div className="lazer-bar-track max-w-sm">
+                                                <div
+                                                    className="lazer-bar-fill"
+                                                    style={{
+                                                        width: `${Math.min(100, Math.round((metricas.msgsSemana / Math.max(1, Number(metas.mensagens_semana || 1))) * 100))}%`,
+                                                        background: metricas.msgsSemana >= metas.mensagens_semana ? palette.ok : palette.accent
+                                                    }}
+                                                />
+                                            </div>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => { setMsgAvulsaNome(''); setModalRegistrarMsg(true); }}
+                                            className="lazer-btn min-h-[44px] px-3.5 text-xs font-bold shrink-0 flex items-center gap-1.5"
+                                            style={{ background: palette.ok, color: palette.okInk }}
+                                        >
+                                            <Icon name="message-circle" className="w-4 h-4" />
+                                            <span>Registrar mensagem</span>
+                                        </button>
+                                    </div>
+                                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2 border-t border-black/10">
+                                        <BarraMeta label="Filmes (mês)" atual={metricas.filmesMes} meta={metas.filmes_mes} cor={palette.accent} palette={palette} />
+                                        <BarraMeta label="Séries (mês)" atual={metricas.seriesMes} meta={metas.series_mes} cor={palette.secondary} palette={palette} />
+                                        <BarraMeta label="Livros (mês)" atual={metricas.livrosMes} meta={metas.livros_mes} cor={palette.warn} palette={palette} />
+                                        <BarraMeta label="Rolês (mês)" atual={metricas.rolesMes} meta={metas.roles_mes} cor={palette.secondary} palette={palette} />
+                                        <BarraMeta label="Games (mês)" atual={metricas.gameplayMes} meta={metas.gameplay_mes} cor={palette.accent} palette={palette} />
+                                    </div>
+                                </section>
+
                                 {/* Filtro Em casa / Sair */}
                                 <div className="lazer-segment grid grid-cols-2 gap-1.5 max-w-md" role="tablist" aria-label="Onde você quer aproveitar">
                                     <button
@@ -1921,36 +2189,6 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                         )}
                                     </div>
                                 </div>
-
-                                {/* Seção recolhível: Metas */}
-                                <section className="lazer-card overflow-hidden">
-                                    <button
-                                        type="button"
-                                        onClick={() => setMetasAbertas((v) => !v)}
-                                        aria-expanded={metasAbertas}
-                                        className="w-full min-h-[52px] px-4 flex items-center justify-between gap-3 text-left"
-                                    >
-                                        <div className="min-w-0">
-                                            <p className="text-sm font-bold">Metas do mês e da semana</p>
-                                            <p className="text-xs truncate" style={{ color: palette.muted }}>
-                                                {metricas.filmesMes}/{metas.filmes_mes} filmes · {metricas.livrosMes}/{metas.livros_mes} livros · {metricas.msgsSemana}/{metas.mensagens_semana} msgs · {metricas.gameplayMes}/{metas.gameplay_mes} games
-                                            </p>
-                                        </div>
-                                        <Icon name={metasAbertas ? 'chevron-up' : 'chevron-down'} className="w-4 h-4 shrink-0" />
-                                    </button>
-                                    {metasAbertas && (
-                                        <div className="px-4 pb-4 pt-2 border-t border-black/10 space-y-3">
-                                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                                                <BarraMeta label="Filmes (mês)" atual={metricas.filmesMes} meta={metas.filmes_mes} cor={palette.accent} palette={palette} />
-                                                <BarraMeta label="Séries (mês)" atual={metricas.seriesMes} meta={metas.series_mes} cor={palette.secondary} palette={palette} />
-                                                <BarraMeta label="Livros (mês)" atual={metricas.livrosMes} meta={metas.livros_mes} cor={palette.warn} palette={palette} />
-                                                <BarraMeta label="Msgs (sem.)" atual={metricas.msgsSemana} meta={metas.mensagens_semana} cor={palette.ok} palette={palette} />
-                                                <BarraMeta label="Rolês (mês)" atual={metricas.rolesMes} meta={metas.roles_mes} cor={palette.secondary} palette={palette} />
-                                                <BarraMeta label="Games (mês)" atual={metricas.gameplayMes} meta={metas.gameplay_mes} cor={palette.accent} palette={palette} />
-                                            </div>
-                                        </div>
-                                    )}
-                                </section>
 
                                 {/* Seção recolhível: Gameplay & Calendário */}
                                 <section className="lazer-card overflow-hidden">
@@ -2274,8 +2512,8 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                         <p className="text-xs font-medium" style={{ color: palette.muted }}>Lazer & Social</p>
                                         <h1 className="lazer-title text-2xl sm:text-3xl mt-0.5">Já fiz</h1>
                                     </div>
-                                    <button type="button" onClick={() => abrirAvaliar('lazer_restaurantes', null)} className="lazer-btn min-h-[44px] px-4 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>
-                                        + Avaliar lugar
+                                    <button type="button" onClick={() => abrirAvaliarNova('filme')} className="lazer-btn min-h-[44px] px-4 text-xs" style={{ background: palette.accent, color: palette.accentInk }}>
+                                        + Avaliar
                                     </button>
                                 </header>
 
@@ -2286,6 +2524,7 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                         <span className="text-xs font-semibold tabular-nums" style={{ color: palette.muted }}>
                                             {resumoMesJaFiz.total} {resumoMesJaFiz.total === 1 ? 'registro' : 'registros'}
                                             {resumoMesJaFiz.media > 0 ? ` · Média ${formatarNotaBR(resumoMesJaFiz.media)} ★` : ''}
+                                            {resumoMesJaFiz.qtdComCustoMes > 0 ? ` · Total ${formatarReaisBR(resumoMesJaFiz.totalCustoMes)}` : ''}
                                         </span>
                                     </div>
                                     <div className="flex flex-wrap gap-2 text-xs">
@@ -2391,9 +2630,9 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                 ) : (
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                                         {jaFizFiltrados.map((it) => {
-                                            const verTxt = rotuloVeredito(it.veredito, it.cat);
+                                            const verTxt = rotuloVeredito(it.veredito, it.tipoAvaliar || it.cat);
                                             const ehRest = it.origem === 'lazer_restaurantes';
-                                            const tem4Criterios = ehRest && (Number(it.raw.nota_comida || 0) > 0 || Number(it.raw.nota_atendimento || 0) > 0);
+                                            const criteriosList = it.criteriosAvaliados || [];
                                             return (
                                                 <article key={it.chave} className="lazer-card p-4 flex flex-col justify-between gap-3">
                                                     <div className="space-y-2.5">
@@ -2415,10 +2654,19 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                                                 <p className="text-xs" style={{ color: palette.muted }}>
                                                                     {CAT_LABEL[it.cat]} · {it.sub}{it.data ? ` · ${formatarDataCurtaBR(it.data)}` : ''}
                                                                 </p>
-                                                                {verTxt && (
-                                                                    <span className="lazer-badge px-2 py-0.5 text-[11px]" style={{ background: palette.chipBg, color: palette.chipInk }}>
-                                                                        {verTxt}
-                                                                    </span>
+                                                                {(verTxt || it.custo_por_pessoa !== null) && (
+                                                                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                                                                        {verTxt && (
+                                                                            <span className="lazer-badge px-2 py-0.5 text-[11px]" style={{ background: palette.chipBg, color: palette.chipInk }}>
+                                                                                {verTxt}
+                                                                            </span>
+                                                                        )}
+                                                                        {it.custo_por_pessoa !== null && (
+                                                                            <span className="lazer-badge px-2 py-0.5 text-[11px] tabular-nums" style={{ background: palette.chipBg, color: palette.chipInk }}>
+                                                                                {formatarReaisBR(it.custo_por_pessoa)} / pessoa
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
                                                                 )}
                                                             </div>
                                                         </div>
@@ -2426,12 +2674,11 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                                             <p className="text-xs font-semibold">Prato: {it.raw.prato_pedido}</p>
                                                         )}
                                                         {it.comentario && <p className="text-xs italic opacity-85">“{it.comentario}”</p>}
-                                                        {tem4Criterios && (
+                                                        {criteriosList.length > 0 && (
                                                             <div className="lazer-card-alt p-2.5 grid grid-cols-2 gap-1 text-[11px] font-semibold tabular-nums">
-                                                                <span>Comida: {formatarNotaBR(it.raw.nota_comida)}★</span>
-                                                                <span>Atend.: {formatarNotaBR(it.raw.nota_atendimento)}★</span>
-                                                                <span>Ambiente: {formatarNotaBR(it.raw.nota_ambiente)}★</span>
-                                                                <span>Custo-ben.: {formatarNotaBR(it.raw.nota_custo)}★</span>
+                                                                {criteriosList.map((cr) => (
+                                                                    <span key={cr.key} className="truncate">{cr.label}: {formatarNotaBR(cr.valor)}★</span>
+                                                                ))}
                                                             </div>
                                                         )}
                                                     </div>
@@ -2870,7 +3117,66 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                 </div>
             )}
 
-            {modalAvaliar && (
+            {modalRegistrarMsg && (
+                <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto" onClick={() => setModalRegistrarMsg(false)}>
+                    <div onClick={(e) => e.stopPropagation()} className="lazer-modal w-full max-w-md p-5 space-y-4 my-auto">
+                        <div className="flex items-center justify-between gap-2">
+                            <div>
+                                <p className="text-xs font-medium" style={{ color: palette.muted }}>Meta: {metricas.msgsSemana}/{metas.mensagens_semana} na semana</p>
+                                <h3 className="lazer-title text-xl">Registrar mensagem</h3>
+                            </div>
+                            <button type="button" onClick={() => setModalRegistrarMsg(false)} className="min-w-[44px] min-h-[44px] flex items-center justify-center" aria-label="Fechar">
+                                <Icon name="x" className="w-5 h-5" />
+                            </button>
+                        </div>
+
+                        {contatosOrdenados.length > 0 && (
+                            <div className="space-y-2 max-h-56 overflow-y-auto pr-0.5">
+                                <p className="text-xs font-bold" style={{ color: palette.muted }}>Seus contatos (mais tempo sem falar primeiro)</p>
+                                {contatosOrdenados.map((c) => (
+                                    <div key={c.id} className="lazer-card-alt p-2.5 flex items-center justify-between gap-2">
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-bold truncate">{c.nome}</p>
+                                            <p className="text-[11px]" style={{ color: palette.muted }}>Há {c.diasSemFalar} dia(s)</p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={async () => { await registrarMensagem(c); setModalRegistrarMsg(false); }}
+                                            className="lazer-btn min-h-[44px] px-3 text-xs shrink-0"
+                                            style={{ background: palette.ok, color: palette.okInk }}
+                                        >
+                                            Mandei msg
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+
+                        <form onSubmit={registrarMensagemAvulsa} className="space-y-2 pt-2 border-t border-black/10">
+                            <label htmlFor="msg-avulsa-nome" className="text-xs font-bold block">Ou registro rápido avulso</label>
+                            <div className="flex gap-2">
+                                <input
+                                    id="msg-avulsa-nome"
+                                    name="msgAvulsaNome"
+                                    type="text"
+                                    value={msgAvulsaNome}
+                                    onChange={(e) => setMsgAvulsaNome(e.target.value)}
+                                    placeholder="Para quem? (ex.: Ana, Família)"
+                                    className="flex-1 min-w-0 min-h-[44px] px-3 text-sm rounded-xl"
+                                />
+                                <button type="submit" className="lazer-btn min-h-[44px] px-4 text-xs shrink-0" style={{ background: palette.accent, color: palette.accentInk }}>
+                                    +1 msg
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {modalAvaliar && (() => {
+                const tipoAtual = obterTipoAvaliarAtual();
+                const defsCriterios = CRITERIOS_POR_TIPO[tipoAtual] || CRITERIOS_POR_TIPO.filme;
+                return (
                 <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto" onClick={() => setModalAvaliar(null)}>
                     <form onSubmit={salvarAvaliacao} onClick={(e) => e.stopPropagation()} className="lazer-modal w-full max-w-md p-5 space-y-4 my-auto">
                         <div className="flex items-center justify-between gap-2">
@@ -2884,27 +3190,63 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                         </div>
 
                         {modalAvaliar.novo ? (
-                            <input
-                                type="text"
-                                required
-                                placeholder="Nome do restaurante ou lugar…"
-                                value={formAvaliar.nome}
-                                onChange={(e) => setFormAvaliar((p) => ({ ...p, nome: e.target.value }))}
-                                className="w-full min-h-[46px] px-3.5 text-sm font-bold rounded-xl"
-                            />
+                            <div className="space-y-2.5">
+                                <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Tipo de avaliação">
+                                    {TIPOS_AVALIAR_NOVO.map((tp) => {
+                                        const ativo = formAvaliar.tipoNovo === tp.id;
+                                        return (
+                                            <button
+                                                key={tp.id}
+                                                type="button"
+                                                role="radio"
+                                                aria-checked={ativo}
+                                                onClick={() => setFormAvaliar((p) => ({
+                                                    ...p,
+                                                    tipoNovo: tp.id,
+                                                    criterios: {},
+                                                    contar_role: tp.id === 'restaurante'
+                                                }))}
+                                                className="lazer-btn min-h-[44px] px-2 text-xs"
+                                                style={{
+                                                    background: ativo ? palette.accent : palette.chipBg,
+                                                    color: ativo ? palette.accentInk : palette.chipInk
+                                                }}
+                                            >
+                                                {tp.label}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                                <input
+                                    id="avaliar-nome"
+                                    name="avaliarNome"
+                                    type="text"
+                                    required
+                                    placeholder={
+                                        tipoAtual === 'restaurante' ? 'Nome do restaurante…'
+                                            : tipoAtual === 'role' ? 'Nome do rolê ou lugar…'
+                                                : tipoAtual === 'livro' ? 'Título do livro…'
+                                                    : tipoAtual === 'jogo' ? 'Nome do jogo…'
+                                                        : 'Título…'
+                                    }
+                                    value={formAvaliar.nome}
+                                    onChange={(e) => setFormAvaliar((p) => ({ ...p, nome: e.target.value }))}
+                                    className="w-full min-h-[46px] px-3.5 text-sm font-bold rounded-xl"
+                                />
+                            </div>
                         ) : (
                             <div className="lazer-card-alt p-3 flex items-center gap-3">
-                                <MiniArte cat={modalAvaliar.origem === 'lazer_restaurantes' ? 'comer' : (modalAvaliar.origem === 'lazer_roles' ? 'ir' : categoriaDeMidia(modalAvaliar.doc.tipo))} />
+                                <MiniArte cat={tipoAtual === 'restaurante' ? 'comer' : (tipoAtual === 'role' ? 'ir' : categoriaDeMidia(tipoAtual))} />
                                 <div className="min-w-0">
                                     <p className="lazer-item-title text-lg leading-snug truncate">
                                         {modalAvaliar.doc.nome || modalAvaliar.doc.titulo}
                                     </p>
                                     <p className="text-xs truncate" style={{ color: palette.muted }}>
-                                        {modalAvaliar.origem === 'lazer_restaurantes'
+                                        {tipoAtual === 'restaurante'
                                             ? `Comer · ${[modalAvaliar.doc.categoria, modalAvaliar.doc.bairro].filter(Boolean).join(', ') || 'Restaurante'}`
-                                            : modalAvaliar.origem === 'lazer_roles'
+                                            : tipoAtual === 'role'
                                                 ? `Ir · ${modalAvaliar.doc.local || 'Passeio'}`
-                                                : `${CAT_LABEL[categoriaDeMidia(modalAvaliar.doc.tipo)]} · ${rotuloTipoMidia(modalAvaliar.doc.tipo)}`}
+                                                : `${CAT_LABEL[categoriaDeMidia(tipoAtual)]} · ${rotuloTipoMidia(tipoAtual)}`}
                                     </p>
                                 </div>
                             </div>
@@ -2924,14 +3266,14 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                 palette={palette}
                                 idPrefix="modal_main"
                             />
-                            <p className="text-[11px]" style={{ color: palette.muted }}>Toque na metade esquerda ou direita de cada estrela.</p>
+                            <p className="text-[11px]" style={{ color: palette.muted }}>Toque na metade esquerda ou direita de cada estrela (ex.: 3,5 ou 4,5).</p>
                             {erroAvaliar && <p className="text-xs font-bold" role="alert" style={{ color: palette.danger }}>{erroAvaliar}</p>}
                         </div>
 
-                        {/* Voltaria? / Faria de novo? */}
+                        {/* Voltaria? / Assistiria de novo? / Leria de novo? / Jogaria de novo? */}
                         <div className="space-y-2">
                             <p className="text-sm font-bold">
-                                {(modalAvaliar.origem === 'lazer_restaurantes' || modalAvaliar.origem === 'lazer_roles') ? 'Voltaria?' : 'Faria de novo?'}
+                                {perguntaRepetir(tipoAtual)}
                                 <span className="text-xs font-normal ml-1" style={{ color: palette.muted }}>(opcional)</span>
                             </p>
                             <div className="grid grid-cols-3 gap-2" role="radiogroup">
@@ -2968,7 +3310,8 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                             </label>
                             <textarea
                                 id="avaliar-comentario"
-                                rows="3"
+                                name="avaliarComentario"
+                                rows="2"
                                 value={formAvaliar.comentario}
                                 onChange={(e) => setFormAvaliar((p) => ({ ...p, comentario: e.target.value }))}
                                 placeholder="O que mais curtiu ou vale lembrar na próxima vez?"
@@ -2976,16 +3319,32 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                             />
                         </div>
 
-                        {/* Data opcional */}
-                        <div className="space-y-1">
-                            <label htmlFor="avaliar-data" className="text-xs font-bold block">Data (opcional)</label>
-                            <input
-                                id="avaliar-data"
-                                type="date"
-                                value={formAvaliar.data}
-                                onChange={(e) => setFormAvaliar((p) => ({ ...p, data: e.target.value }))}
-                                className="w-full min-h-[44px] px-3 text-sm rounded-xl"
-                            />
+                        {/* Custo por pessoa & Data (visíveis sem abrir Mais detalhes) */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div className="space-y-1">
+                                <label htmlFor="avaliar-custo" className="text-xs font-bold block">Custo por pessoa (R$, opcional)</label>
+                                <input
+                                    id="avaliar-custo"
+                                    name="custoPorPessoa"
+                                    type="text"
+                                    inputMode="decimal"
+                                    value={formAvaliar.custo_por_pessoa}
+                                    onChange={(e) => { setFormAvaliar((p) => ({ ...p, custo_por_pessoa: e.target.value })); setErroAvaliar(''); }}
+                                    placeholder="Ex.: 45,50"
+                                    className="w-full min-h-[44px] px-3 text-sm rounded-xl tabular-nums"
+                                />
+                            </div>
+                            <div className="space-y-1">
+                                <label htmlFor="avaliar-data" className="text-xs font-bold block">Data (opcional)</label>
+                                <input
+                                    id="avaliar-data"
+                                    name="avaliarData"
+                                    type="date"
+                                    value={formAvaliar.data}
+                                    onChange={(e) => setFormAvaliar((p) => ({ ...p, data: e.target.value }))}
+                                    className="w-full min-h-[44px] px-3 text-sm rounded-xl"
+                                />
+                            </div>
                         </div>
 
                         {/* Mais detalhes (recolhido por padrão) */}
@@ -2999,82 +3358,98 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                                 <div>
                                     <p className="text-sm font-bold">Mais detalhes</p>
                                     <p className="text-[11px]" style={{ color: palette.muted }}>
-                                        {modalAvaliar.origem === 'lazer_restaurantes'
-                                            ? '4 critérios, prato pedido, foto e bairro'
-                                            : modalAvaliar.origem === 'lazer_roles'
-                                                ? 'Local, companhia e categoria'
-                                                : 'Autor/diretor, ano e gênero'}
+                                        {tipoAtual === 'restaurante'
+                                            ? '4 critérios (meia estrela), prato, foto, bairro e faixa de preço'
+                                            : tipoAtual === 'role'
+                                                ? '4 critérios (meia estrela), local, companhia e categoria'
+                                                : '4 critérios (meia estrela), autor/diretor, ano e gênero'}
                                     </p>
                                 </div>
                                 <Icon name={detalhesAvaliarAberto ? 'chevron-up' : 'chevron-down'} className="w-4 h-4 shrink-0" />
                             </button>
 
-                            {detalhesAvaliarAberto && modalAvaliar.origem === 'lazer_restaurantes' && (
+                            {detalhesAvaliarAberto && (
                                 <div className="px-3.5 pb-3.5 pt-2 border-t border-black/10 space-y-3 text-xs">
-                                    <div className="grid grid-cols-2 gap-2">
-                                        <input type="text" placeholder="Bairro" value={formAvaliar.bairro} onChange={(e) => setFormAvaliar((p) => ({ ...p, bairro: e.target.value }))} className="min-h-[44px] px-3 rounded-xl" />
-                                        <select value={formAvaliar.categoria} onChange={(e) => setFormAvaliar((p) => ({ ...p, categoria: e.target.value }))} className="min-h-[44px] px-3 rounded-xl font-semibold">
-                                            {CATEGORIAS_RESTAURANTE.map((c) => <option key={c} value={c}>{c}</option>)}
-                                        </select>
-                                        <input type="text" placeholder="Prato pedido" value={formAvaliar.prato_pedido} onChange={(e) => setFormAvaliar((p) => ({ ...p, prato_pedido: e.target.value }))} className="min-h-[44px] px-3 rounded-xl" />
-                                        <select value={formAvaliar.faixa_preco} onChange={(e) => setFormAvaliar((p) => ({ ...p, faixa_preco: e.target.value }))} className="min-h-[44px] px-3 rounded-xl font-semibold">
-                                            <option value="$">$ (Econômico)</option>
-                                            <option value="$$">$$ (Médio)</option>
-                                            <option value="$$$">$$$ (Especial)</option>
-                                        </select>
-                                    </div>
-                                    <div className="space-y-2 pt-1">
+                                    {/* Critérios contextuais com meia estrela */}
+                                    <div className="space-y-2">
                                         <div className="flex items-center justify-between gap-2">
-                                            <span className="font-bold">4 critérios</span>
-                                            <button type="button" onClick={aplicarMedia4Criterios} className="min-h-[44px] px-2 text-[11px] font-bold underline">
+                                            <span className="font-bold">Critérios ({TIPOS_AVALIAR_NOVO.find((t) => t.id === tipoAtual)?.label || 'Avaliação'})</span>
+                                            <button type="button" onClick={aplicarMedia4Criterios} className="min-h-[36px] px-2 text-[11px] font-bold underline">
                                                 Usar média na nota
                                             </button>
                                         </div>
-                                        {[
-                                            ['nota_comida', 'Comida'],
-                                            ['nota_atendimento', 'Atendimento'],
-                                            ['nota_ambiente', 'Ambiente'],
-                                            ['nota_custo', 'Custo-benefício']
-                                        ].map(([k, lbl]) => (
-                                            <div key={k} className="flex items-center justify-between gap-2">
-                                                <span className="font-semibold">{lbl}</span>
-                                                <EstrelasInput valor={formAvaliar[k]} onChange={(v) => setFormAvaliar((p) => ({ ...p, [k]: v }))} palette={palette} />
+                                        {defsCriterios.map(([k, lbl]) => {
+                                            const val = tipoAtual === 'restaurante'
+                                                ? Number(formAvaliar[k] || 0)
+                                                : Number((formAvaliar.criterios && formAvaliar.criterios[k]) || 0);
+                                            const atualizar = (novaNota) => {
+                                                if (tipoAtual === 'restaurante') {
+                                                    setFormAvaliar((p) => ({ ...p, [k]: novaNota }));
+                                                } else {
+                                                    setFormAvaliar((p) => ({ ...p, criterios: { ...(p.criterios || {}), [k]: novaNota } }));
+                                                }
+                                            };
+                                            return (
+                                                <div key={k} className="flex items-center justify-between gap-2 flex-wrap">
+                                                    <div className="min-w-0">
+                                                        <span className="font-semibold block">{lbl}</span>
+                                                        {val > 0 && <span className="text-[11px] tabular-nums" style={{ color: palette.muted }}>{formatarNotaBR(val)}</span>}
+                                                    </div>
+                                                    <EstrelasMeiaInput valor={val} onChange={atualizar} palette={palette} idPrefix={`crit_${tipoAtual}_${k}`} compacto={true} />
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+
+                                    {tipoAtual === 'restaurante' && (
+                                        <>
+                                            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-black/10">
+                                                <input id="avaliar-bairro" name="avaliarBairro" type="text" placeholder="Bairro" value={formAvaliar.bairro} onChange={(e) => setFormAvaliar((p) => ({ ...p, bairro: e.target.value }))} className="min-h-[44px] px-3 rounded-xl" />
+                                                <select id="avaliar-cat-rest" name="avaliarCatRest" value={formAvaliar.categoria} onChange={(e) => setFormAvaliar((p) => ({ ...p, categoria: e.target.value }))} className="min-h-[44px] px-3 rounded-xl font-semibold">
+                                                    {CATEGORIAS_RESTAURANTE.map((c) => <option key={c} value={c}>{c}</option>)}
+                                                </select>
+                                                <input id="avaliar-prato" name="avaliarPrato" type="text" placeholder="Prato pedido" value={formAvaliar.prato_pedido} onChange={(e) => setFormAvaliar((p) => ({ ...p, prato_pedido: e.target.value }))} className="min-h-[44px] px-3 rounded-xl" />
+                                                <select id="avaliar-faixa" name="avaliarFaixa" value={formAvaliar.faixa_preco} onChange={(e) => setFormAvaliar((p) => ({ ...p, faixa_preco: e.target.value }))} className="min-h-[44px] px-3 rounded-xl font-semibold">
+                                                    <option value="$">$ (Econômico)</option>
+                                                    <option value="$$">$$ (Médio)</option>
+                                                    <option value="$$$">$$$ (Especial)</option>
+                                                </select>
                                             </div>
-                                        ))}
-                                    </div>
-                                    <div className="flex items-center gap-3 flex-wrap">
-                                        <label className="lazer-btn min-h-[44px] px-3 cursor-pointer flex items-center gap-1.5" style={{ background: palette.secondary, color: palette.secondaryInk }}>
-                                            <Icon name="camera" className="w-4 h-4" />
-                                            <span>{formAvaliar.foto_prato ? 'Trocar foto' : 'Foto do prato'}</span>
-                                            <input type="file" accept="image/*" onChange={handleUploadFotoAvaliar} className="hidden" />
-                                        </label>
-                                        {formAvaliar.foto_prato && <img src={formAvaliar.foto_prato} alt="Preview" className="w-12 h-12 object-cover rounded border" style={{ borderColor: palette.stroke }} />}
-                                    </div>
-                                    <label className="flex items-center gap-2 font-semibold cursor-pointer min-h-[44px]">
-                                        <input type="checkbox" checked={formAvaliar.contar_role} onChange={(e) => setFormAvaliar((p) => ({ ...p, contar_role: e.target.checked }))} className="w-4 h-4" />
-                                        <span>Contar +1 na meta de rolês do mês</span>
-                                    </label>
-                                </div>
-                            )}
-
-                            {detalhesAvaliarAberto && modalAvaliar.origem === 'lazer_midia' && (
-                                <div className="px-3.5 pb-3.5 pt-2 border-t border-black/10 grid grid-cols-2 gap-2 text-xs">
-                                    <input type="text" placeholder="Autor / diretor" value={formAvaliar.autor_diretor} onChange={(e) => setFormAvaliar((p) => ({ ...p, autor_diretor: e.target.value }))} className="col-span-2 min-h-[44px] px-3 rounded-xl" />
-                                    <input type="text" placeholder="Ano" value={formAvaliar.ano} onChange={(e) => setFormAvaliar((p) => ({ ...p, ano: e.target.value }))} className="min-h-[44px] px-3 rounded-xl" />
-                                    <input type="text" placeholder="Gênero" value={formAvaliar.genero} onChange={(e) => setFormAvaliar((p) => ({ ...p, genero: e.target.value }))} className="min-h-[44px] px-3 rounded-xl" />
-                                    {modalAvaliar.doc && modalAvaliar.doc.tipo === 'jogo' && (
-                                        <input type="number" min="0" placeholder="Partidas" value={formAvaliar.partidas} onChange={(e) => setFormAvaliar((p) => ({ ...p, partidas: e.target.value }))} className="col-span-2 min-h-[44px] px-3 rounded-xl" />
+                                            <div className="flex items-center gap-3 flex-wrap">
+                                                <label className="lazer-btn min-h-[44px] px-3 cursor-pointer flex items-center gap-1.5" style={{ background: palette.secondary, color: palette.secondaryInk }}>
+                                                    <Icon name="camera" className="w-4 h-4" />
+                                                    <span>{formAvaliar.foto_prato ? 'Trocar foto' : 'Foto do prato'}</span>
+                                                    <input type="file" accept="image/*" onChange={handleUploadFotoAvaliar} className="hidden" />
+                                                </label>
+                                                {formAvaliar.foto_prato && <img src={formAvaliar.foto_prato} alt="Preview" className="w-12 h-12 object-cover rounded border" style={{ borderColor: palette.stroke }} />}
+                                            </div>
+                                            <label className="flex items-center gap-2 font-semibold cursor-pointer min-h-[44px]">
+                                                <input type="checkbox" checked={formAvaliar.contar_role} onChange={(e) => setFormAvaliar((p) => ({ ...p, contar_role: e.target.checked }))} className="w-4 h-4" />
+                                                <span>Contar +1 na meta de rolês do mês</span>
+                                            </label>
+                                        </>
                                     )}
-                                </div>
-                            )}
 
-                            {detalhesAvaliarAberto && modalAvaliar.origem === 'lazer_roles' && (
-                                <div className="px-3.5 pb-3.5 pt-2 border-t border-black/10 grid grid-cols-2 gap-2 text-xs">
-                                    <input type="text" placeholder="Local" value={formAvaliar.local} onChange={(e) => setFormAvaliar((p) => ({ ...p, local: e.target.value }))} className="min-h-[44px] px-3 rounded-xl" />
-                                    <input type="text" placeholder="Com quem" value={formAvaliar.com_quem} onChange={(e) => setFormAvaliar((p) => ({ ...p, com_quem: e.target.value }))} className="min-h-[44px] px-3 rounded-xl" />
-                                    <select value={formAvaliar.categoria_role} onChange={(e) => setFormAvaliar((p) => ({ ...p, categoria_role: e.target.value }))} className="col-span-2 min-h-[44px] px-3 rounded-xl font-semibold">
-                                        {CATEGORIAS_ROLE.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-                                    </select>
+                                    {tipoAtual !== 'restaurante' && tipoAtual !== 'role' && (
+                                        <div className="grid grid-cols-2 gap-2 pt-2 border-t border-black/10">
+                                            <input id="avaliar-autor" name="avaliarAutor" type="text" placeholder="Autor / diretor" value={formAvaliar.autor_diretor} onChange={(e) => setFormAvaliar((p) => ({ ...p, autor_diretor: e.target.value }))} className="col-span-2 min-h-[44px] px-3 rounded-xl" />
+                                            <input id="avaliar-ano" name="avaliarAno" type="text" placeholder="Ano" value={formAvaliar.ano} onChange={(e) => setFormAvaliar((p) => ({ ...p, ano: e.target.value }))} className="min-h-[44px] px-3 rounded-xl" />
+                                            <input id="avaliar-genero" name="avaliarGenero" type="text" placeholder="Gênero" value={formAvaliar.genero} onChange={(e) => setFormAvaliar((p) => ({ ...p, genero: e.target.value }))} className="min-h-[44px] px-3 rounded-xl" />
+                                            {tipoAtual === 'jogo' && (
+                                                <input id="avaliar-partidas" name="avaliarPartidas" type="number" min="0" placeholder="Partidas" value={formAvaliar.partidas} onChange={(e) => setFormAvaliar((p) => ({ ...p, partidas: e.target.value }))} className="col-span-2 min-h-[44px] px-3 rounded-xl" />
+                                            )}
+                                        </div>
+                                    )}
+
+                                    {tipoAtual === 'role' && (
+                                        <div className="grid grid-cols-2 gap-2 pt-2 border-t border-black/10">
+                                            <input id="avaliar-local" name="avaliarLocal" type="text" placeholder="Local" value={formAvaliar.local} onChange={(e) => setFormAvaliar((p) => ({ ...p, local: e.target.value }))} className="min-h-[44px] px-3 rounded-xl" />
+                                            <input id="avaliar-comquem" name="avaliarComQuem" type="text" placeholder="Com quem" value={formAvaliar.com_quem} onChange={(e) => setFormAvaliar((p) => ({ ...p, com_quem: e.target.value }))} className="min-h-[44px] px-3 rounded-xl" />
+                                            <select id="avaliar-cat-role" name="avaliarCatRole" value={formAvaliar.categoria_role} onChange={(e) => setFormAvaliar((p) => ({ ...p, categoria_role: e.target.value }))} className="col-span-2 min-h-[44px] px-3 rounded-xl font-semibold">
+                                                {CATEGORIAS_ROLE.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                                            </select>
+                                        </div>
+                                    )}
                                 </div>
                             )}
                         </div>
@@ -3088,7 +3463,8 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                         </button>
                     </form>
                 </div>
-            )}
+                );
+            })()}
 
             {modalRest && (
                 <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto" onClick={() => setModalRest(null)}>
@@ -3118,11 +3494,19 @@ function ModuloLazer({ user, temaAtivo, mostrarToast, executar, sair, subAbaInic
                         {formRest.status === 'avaliado' && (
                             <div className="space-y-3 pt-1">
                                 <input type="text" placeholder="Prato pedido" value={formRest.prato_pedido} onChange={(e) => setFormRest((p) => ({ ...p, prato_pedido: e.target.value }))} className="w-full min-h-[44px] px-3 text-xs font-bold rounded-xl" />
-                                <div className="lazer-card-alt p-3 grid grid-cols-2 gap-2.5 text-xs font-bold">
-                                    <div className="flex items-center justify-between"><span>Comida</span><EstrelasInput valor={formRest.nota_comida} onChange={(v) => setFormRest((p) => ({ ...p, nota_comida: v }))} palette={palette} /></div>
-                                    <div className="flex items-center justify-between"><span>Atend.</span><EstrelasInput valor={formRest.nota_atendimento} onChange={(v) => setFormRest((p) => ({ ...p, nota_atendimento: v }))} palette={palette} /></div>
-                                    <div className="flex items-center justify-between"><span>Ambiente</span><EstrelasInput valor={formRest.nota_ambiente} onChange={(v) => setFormRest((p) => ({ ...p, nota_ambiente: v }))} palette={palette} /></div>
-                                    <div className="flex items-center justify-between"><span>Custo</span><EstrelasInput valor={formRest.nota_custo} onChange={(v) => setFormRest((p) => ({ ...p, nota_custo: v }))} palette={palette} /></div>
+                                <input id="rest-custo" name="restCustoPorPessoa" type="text" inputMode="decimal" placeholder="Custo por pessoa (R$, opcional — ex.: 45,50)" value={formRest.custo_por_pessoa} onChange={(e) => setFormRest((p) => ({ ...p, custo_por_pessoa: e.target.value }))} className="w-full min-h-[44px] px-3 text-xs font-semibold rounded-xl tabular-nums" />
+                                <div className="lazer-card-alt p-3 space-y-2 text-xs font-bold">
+                                    {[
+                                        ['nota_comida', 'Comida'],
+                                        ['nota_atendimento', 'Atendimento'],
+                                        ['nota_ambiente', 'Ambiente'],
+                                        ['nota_custo', 'Custo-benefício']
+                                    ].map(([k, lbl]) => (
+                                        <div key={k} className="flex items-center justify-between gap-2">
+                                            <span>{lbl}</span>
+                                            <EstrelasMeiaInput valor={formRest[k]} onChange={(v) => setFormRest((p) => ({ ...p, [k]: v }))} palette={palette} idPrefix={`rest_${k}`} compacto={true} />
+                                        </div>
+                                    ))}
                                 </div>
                                 <div className="flex items-center gap-3 flex-wrap">
                                     <label className="lazer-btn min-h-[44px] px-3 text-xs cursor-pointer flex items-center gap-1.5" style={{ background: palette.secondary, color: palette.secondaryInk }}>
